@@ -1667,7 +1667,7 @@ class BerandaScreenState extends State<BerandaScreen> {
                     letterSpacing: -1.2,
                     height: 1.15,
                     color: onGrad,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
               ),

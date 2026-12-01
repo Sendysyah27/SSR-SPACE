@@ -1,5 +1,13 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.83.1+302
+
+1. Perbaikan build: satu `const` berlebih di Beranda yang membuat rilis 2.83.1+301 gagal dibuild, plus penambahan `analysis_options.yaml` supaya pemeriksaan kode di laptop dan di CI selalu sama — tanpa perubahan tampilan atau perilaku.
+
+## What's new in 2.83.1+302
+
+1. Build fix: one redundant `const` in Home that broke the 2.83.1+301 release build, plus an added `analysis_options.yaml` so code checks match between local and CI — no visual or behavior changes.
+
 ## Yang baru di 2.83.1+301
 
 1. Perbaikan build: 4 peringatan kecil analyzer (const di Beranda dan Dompet, interpolasi string di Pelacakan) yang membuat rilis 2.83.1+300 gagal dibuild — tanpa perubahan tampilan atau perilaku.
@@ -42,7 +50,7 @@
 
 1. Internal cleanup (code hygiene, no behavior change) following the 2.83.0+297 security batch.
 
-Versi terpasang: 2.83.1+301.
+Versi terpasang: 2.83.1+302.
 
 ## Yang baru di 2.83.0+297
 
