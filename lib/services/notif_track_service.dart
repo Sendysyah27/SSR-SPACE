@@ -361,7 +361,7 @@ class NotifTrack {
       if (seen == 0) return tr('svc_scan_active_none');
       final found = tr('svc_scan_found').replaceFirst('{n}', '$seen');
       if (heldRate == 0 && heldQuota == 0) return found;
-      final parts = <String>[tr('st_saved') + ': $saved'];
+      final parts = <String>['${tr('st_saved')}: $saved'];
       if (heldRate > 0) parts.add('$rateStatus ($heldRate)');
       if (heldQuota > 0) parts.add('$quotaStatus ($heldQuota)');
       return '$found • ${parts.join(' • ')}';

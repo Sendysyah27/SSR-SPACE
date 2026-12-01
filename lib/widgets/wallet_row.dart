@@ -92,7 +92,7 @@ class WalletRow extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       fontSize: 13.5,
                       color: DribTokens.inkOf(context),
-                      fontFeatures: [
+                      fontFeatures: const [
                         FontFeature.tabularFigures()
                       ],
                     ),

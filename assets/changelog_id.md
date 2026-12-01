@@ -1,5 +1,13 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.83.1+301
+
+1. Perbaikan build: 4 peringatan kecil analyzer (const di Beranda dan Dompet, interpolasi string di Pelacakan) yang membuat rilis 2.83.1+300 gagal dibuild — tanpa perubahan tampilan atau perilaku.
+
+## What's new in 2.83.1+301
+
+1. Build fix: 4 minor analyzer infos (const in Home and Wallet, string interpolation in Tracking) that broke the 2.83.1+300 release build — no visual or behavior changes.
+
 ## Yang baru di 2.83.1+300
 
 1. Perbaikan build: kartu "gagal memuat, ketuk coba lagi" di Beranda kini tampil dengan benar — perbaikan kode yang membuat rilis 2.83.1+299 gagal dibuild.
@@ -34,7 +42,7 @@
 
 1. Internal cleanup (code hygiene, no behavior change) following the 2.83.0+297 security batch.
 
-Versi terpasang: 2.83.1+300.
+Versi terpasang: 2.83.1+301.
 
 ## Yang baru di 2.83.0+297
 

@@ -1660,7 +1660,7 @@ class BerandaScreenState extends State<BerandaScreen> {
                     : HitTestBehavior.opaque,
                 child: Text(
                   amt(surplus),
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontFamily: SsrFonts.body,
                     fontSize: 34,
                     fontWeight: FontWeight.w700,
