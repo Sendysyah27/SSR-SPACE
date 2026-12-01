@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.83.1+300
+
+1. Perbaikan build: kartu "gagal memuat, ketuk coba lagi" di Beranda kini tampil dengan benar — perbaikan kode yang membuat rilis 2.83.1+299 gagal dibuild.
+2. Perbaikan internal tanpa perubahan tampilan (pembersihan kode mati di cache Beranda dan penyesuaian tes kontras mode gelap).
+
+## What's new in 2.83.1+300
+
+1. Build fix: the Home "failed to load, tap to retry" card now renders correctly — fixing the code that broke the 2.83.1+299 release build.
+2. Internal cleanup with no visual changes (dead code removed from the Home cache and dark-mode contrast test adjustments).
+
 ## Yang baru di 2.83.1+299
 
 1. Pelacakan otomatis kini memindai notifikasi aktif setiap kali app dibuka atau dibuka kembali — transaksi dari notifikasi yang masuk saat app mati tidak lagi menunggu sampai kamu membuka layar Pelacakan.
@@ -24,7 +34,7 @@
 
 1. Internal cleanup (code hygiene, no behavior change) following the 2.83.0+297 security batch.
 
-Versi terpasang: 2.83.1+299.
+Versi terpasang: 2.83.1+300.
 
 ## Yang baru di 2.83.0+297
 

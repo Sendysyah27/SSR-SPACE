@@ -26,38 +26,44 @@ class NavTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = chip;
     final s = subtitle;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: _NavIconTile(icon),
-      title: Text(
-        title,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: DribTokens.inkOf(context),
-        ),
-      ),
-      subtitle: s != null
-          ? Text(
-              s,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: DribTokens.secondaryOf(context),
-              ),
-            )
-          : null,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (c != null) ...[c, const SizedBox(width: SsrSpace.sm)],
-          DuoIcon(
-            AppIcons.chevron,
-            color: Theme.of(context).textTheme.bodySmall?.color,
+    // Material transparan: ListTile melukis ink splash di Material
+    // terdekat — tanpa ini, DribCard (DecoratedBox berwarna) di atasnya
+    // menyembunyikan splash + assertion debug Flutter gagal di test.
+    return Material(
+      type: MaterialType.transparency,
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: _NavIconTile(icon),
+        title: Text(
+          title,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: DribTokens.inkOf(context),
           ),
-        ],
+        ),
+        subtitle: s != null
+            ? Text(
+                s,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: DribTokens.secondaryOf(context),
+                ),
+              )
+            : null,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (c != null) ...[c, const SizedBox(width: SsrSpace.sm)],
+            DuoIcon(
+              AppIcons.chevron,
+              color: Theme.of(context).textTheme.bodySmall?.color,
+            ),
+          ],
+        ),
+        onTap: onTap,
       ),
-      onTap: onTap,
     );
   }
 }

@@ -21,9 +21,9 @@ double _lin(int c) {
 }
 
 double _luminance(Color c) =>
-    0.2126 * _lin((c.value >> 16) & 0xFF) +
-    0.7152 * _lin((c.value >> 8) & 0xFF) +
-    0.0722 * _lin(c.value & 0xFF);
+    0.2126 * _lin((c.toARGB32() >> 16) & 0xFF) +
+    0.7152 * _lin((c.toARGB32() >> 8) & 0xFF) +
+    0.0722 * _lin(c.toARGB32() & 0xFF);
 
 /// Rasio kontras WCAG antara warna teks [fg] dan latar [bg].
 double contrast(Color fg, Color bg) {

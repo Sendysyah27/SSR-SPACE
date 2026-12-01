@@ -88,11 +88,6 @@ class _BudgetLimitsCache {
     _cached = List.of(v);
     _at = DateTime.now();
   }
-
-  static void invalidate() {
-    _cached = null;
-    _at = null;
-  }
 }
 
 /// Cache memori TTL 60 dtk untuk status gamifikasi server — pola
@@ -114,11 +109,6 @@ class _GamificationCache {
     _orgId = orgId;
     _cached = v;
     _at = DateTime.now();
-  }
-
-  static void invalidate() {
-    _cached = null;
-    _at = null;
   }
 }
 
@@ -1177,36 +1167,6 @@ class BerandaScreenState extends State<BerandaScreen> {
     }
     return rows;
   }
-
-  /// Kartu "gagal memuat, ketuk untuk coba lagi" (temuan #8): pola
-/// ErrorView yang sama (pesan + tombol Coba lagi), versi ringkas yang
-/// muat di dalam daftar kartu — bukan ErrorView halaman penuh.
-class _LoadFailedCard extends StatelessWidget {
-  final VoidCallback onRetry;
-
-  const _LoadFailedCard({required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return DribCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(tr('beranda_err'), style: theme.textTheme.bodyMedium),
-          const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: onRetry,
-              child: Text(tr('retry')),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Snapshot widget home: keluar hari ini + sisa budget bulan berjalan.
   /// Ditulis fire-and-forget agar UI tak menunggu IO prefs. Fail-open
@@ -3238,6 +3198,36 @@ class _ReminderCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Kartu "gagal memuat, ketuk untuk coba lagi" (temuan #8): pola
+/// ErrorView yang sama (pesan + tombol Coba lagi), versi ringkas yang
+/// muat di dalam daftar kartu — bukan ErrorView halaman penuh.
+class _LoadFailedCard extends StatelessWidget {
+  final VoidCallback onRetry;
+
+  const _LoadFailedCard({required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DribCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(tr('beranda_err'), style: theme.textTheme.bodyMedium),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: onRetry,
+              child: Text(tr('retry')),
+            ),
+          ),
+        ],
       ),
     );
   }
