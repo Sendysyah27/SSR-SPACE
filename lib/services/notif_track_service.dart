@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -19,6 +20,7 @@ import 'package:ssr_space/services/plan_limits.dart';
 import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/services/pg_trigger_codes.dart';
 import 'package:ssr_space/services/transaction_service.dart';
+import 'package:ssr_space/services/wallet_match.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 
 /// Channel mentah plugin: API `isServiceConnected` / `reconnectService` /
@@ -106,6 +108,30 @@ class NotifTrack {
   static final List<CapturedNotif> recent = [];
   static const ownPackage = 'com.ssr.space.ssr_space';
 
+  /// Throttle rescan shade: terakhir kali [refreshActive] benar-benar
+  /// memindai (bukan saat dilewati throttle).
+  static DateTime? _lastScan;
+
+  /// Throttle [rescanOnForeground]: terakhir kali rescan latar dipanggil.
+  static DateTime? _lastRescan;
+
+  /// Watchdog koneksi listener: tick 2 menit, hidup selama proses hidup.
+  static Timer? _watchdog;
+
+  /// Percobaan resubscribe beruntun sesudah stream error/done.
+  /// Maks 3, lalu serahkan ke watchdog + laporkan.
+  static int _streamRetries = 0;
+  static const int _maxStreamRetries = 3;
+
+  /// Antrean persisten event tertahan (SharedPreferences JSON).
+  /// Kunci + cap sama dengan cap `recent` (20).
+  static const heldQueueKey = 'notif_held_queue';
+  static const int _heldCap = 20;
+
+  /// Rantai tulis antrean: serialisasi read-modify-write SharedPreferences
+  /// supaya event beruntun tidak saling menimpa antrean.
+  static Future<void> _heldWriteChain = Future.value();
+
   static Future<bool> permissionGranted() async {
     if (!Platform.isAndroid) return false;
     try {
@@ -150,6 +176,9 @@ class NotifTrack {
 
   /// (Re)subscribe stream. Aman dipanggil ulang, subscription lama dibatalkan
   /// bila handle sudah basi (mis. setelah grant izin / resume).
+  /// Stream yang putus dijadwalkan resubscribe (5 dtk, maks 3 beruntun),
+  /// lalu diserahkan ke watchdog 2 menit. Watchdog dimulai dari sini
+  /// bila `track_master` ON + sesi aktif.
   static Future<void> ensureListening({bool force = false}) async {
     if (!Platform.isAndroid) return;
     if (_started && !force) return;
@@ -162,21 +191,93 @@ class NotifTrack {
       _sub = NotificationListenerService.notificationsStream.listen(
         _onEvent,
         onError: (Object err) {
-          debugPrint('track stream error: $err');
           _started = false;
+          _scheduleStreamRetry(err);
         },
         onDone: () {
           _started = false;
+          _scheduleStreamRetry(null);
         },
       );
       _started = true;
+      _streamRetries = 0;
       DiagLog.write('DIAG notif ensureListening ok');
       unawaited(_ensureNativeConnected());
+      unawaited(_maybeStartWatchdog());
     } catch (err) {
       DiagLog.write('DIAG notif ensureListening gagal: $err');
       debugPrint('track listen gagal: $err');
       _started = false;
     }
+  }
+
+  /// Retry resubscribe 5 detik sesudah stream error/done, maks 3 beruntun.
+  /// Sesudah itu serahkan ke watchdog berkala + laporkan (tanpa isi notif).
+  static void _scheduleStreamRetry(Object? err) {
+    if (_streamRetries >= _maxStreamRetries) {
+      unawaited(
+        ErrorReporter.capture(
+          err ?? StateError('notif stream closed'),
+          StackTrace.current,
+          context: 'notif_watchdog',
+        ),
+      );
+      return;
+    }
+    _streamRetries++;
+    Future.delayed(const Duration(seconds: 5), () {
+      if (!_started) unawaited(ensureListening(force: true));
+    });
+  }
+
+  /// Mulai watchdog 2 menit bila `track_master` ON + sesi aktif.
+  /// Guard static: timer yang sama tidak dibuat dua kali.
+  static Future<void> _maybeStartWatchdog() async {
+    if (_watchdog != null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool('track_master') ?? false)) return;
+      if (SupabaseConfig.client.auth.currentSession == null) return;
+    } catch (_) {
+      // best-effort: gagal baca prefs/sesi = jangan mulai watchdog.
+      return;
+    }
+    _watchdog = Timer.periodic(
+      const Duration(minutes: 2),
+      (_) => unawaited(_watchdogTick()),
+    );
+  }
+
+  /// Satu tick watchdog: service putus → rebind + resubscribe; service
+  /// nyambung tapi stream mati → resubscribe. Master OFF / sesi habis →
+  /// watchdog berhenti sendiri (dibangkitkan lagi oleh `ensureListening`
+  /// berikutnya saat MainShell init/resume).
+  static Future<void> _watchdogTick() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool('track_master') ?? false)) {
+        _stopWatchdog();
+        return;
+      }
+      if (SupabaseConfig.client.auth.currentSession == null) {
+        _stopWatchdog();
+        return;
+      }
+      if (!await isServiceConnected()) {
+        await reconnectService();
+        await ensureListening(force: true);
+      } else if (!_started) {
+        await ensureListening(force: true);
+      }
+    } catch (err, st) {
+      // best-effort: watchdog tidak boleh crash; laporkan ringkas.
+      unawaited(ErrorReporter.capture(err, st, context: 'notif_watchdog'));
+    }
+  }
+
+  static void _stopWatchdog() {
+    _watchdog?.cancel();
+    _watchdog = null;
   }
 
   /// Izin boleh aktif tapi service unbound (OEM kill) → stream + scan mati.
@@ -193,10 +294,19 @@ class NotifTrack {
   static bool get isListening => _started;
 
   /// Scan notifikasi yang masih aktif di shade. Return status singkat
-  /// untuk UI, bedakan “service mati” vs “shade kosong”.
+  /// untuk UI, bedakan "service mati" vs "shade kosong".
+  /// Throttle internal 60 detik: dipanggil beruntun (mis. tiap resume)
+  /// mengembalikan [tr] `svc_scan_recent` tanpa memindai ulang.
+  /// Status hasil menyebut jumlah tersimpan vs ditahan rate-limit/kuota
+  /// bila bisa dibedakan dari status tiap item.
   static Future<String> refreshActive() async {
     if (!Platform.isAndroid) return tr('svc_notandroid');
     if (!await permissionGranted()) return tr('svc_noperm');
+    final now = DateTime.now();
+    if (_lastScan != null &&
+        now.difference(_lastScan!) < const Duration(seconds: 60)) {
+      return tr('svc_scan_recent');
+    }
 
     if (!await isServiceConnected()) {
       await reconnectService();
@@ -205,6 +315,14 @@ class NotifTrack {
         if (await isServiceConnected()) break;
       }
       if (!await isServiceConnected()) {
+        // reconnectService gagal 3x: laporkan tanpa isi notifikasi.
+        unawaited(
+          ErrorReporter.capture(
+            StateError('reconnectService gagal 3x: ServiceUnavailable'),
+            StackTrace.current,
+            context: 'notif_refresh',
+          ),
+        );
         return scanErrorStatus('ServiceUnavailable');
       }
     }
@@ -214,20 +332,48 @@ class NotifTrack {
         'getActiveNotifications',
       );
       if (raw is! List) return tr('svc_scan_fail');
+      _lastScan = now;
       var seen = 0;
+      var saved = 0;
+      var heldRate = 0;
+      var heldQuota = 0;
+      final rateStatus = tr('svc_rate');
+      final quotaStatus = tr('q_auto').replaceFirst(
+        '{n}',
+        '${PlanLimits.freeAutoPerMonth}',
+      );
       for (final item in raw) {
         if (item is! Map) continue;
         seen++;
-        await _onEvent(_eventFromActiveMap(item));
+        final n = await _onEvent(_eventFromActiveMap(item));
+        if (n == null) continue;
+        if (n.status == tr('st_saved')) {
+          saved++;
+        } else if (n.status == rateStatus) {
+          heldRate++;
+        } else if (n.status == quotaStatus) {
+          heldQuota++;
+        }
       }
       if (seen == 0 && !await isServiceConnected()) {
         return scanErrorStatus('ServiceUnavailable');
       }
-      return seen == 0
-          ? tr('svc_scan_active_none')
-          : tr('svc_scan_found').replaceFirst('{n}', '$seen');
+      if (seen == 0) return tr('svc_scan_active_none');
+      final found = tr('svc_scan_found').replaceFirst('{n}', '$seen');
+      if (heldRate == 0 && heldQuota == 0) return found;
+      final parts = <String>[tr('st_saved') + ': $saved'];
+      if (heldRate > 0) parts.add('$rateStatus ($heldRate)');
+      if (heldQuota > 0) parts.add('$quotaStatus ($heldQuota)');
+      return '$found • ${parts.join(' • ')}';
     } on PlatformException catch (err) {
       if (!await isServiceConnected()) {
+        unawaited(
+          ErrorReporter.capture(
+            StateError('refreshActive ServiceUnavailable: ${err.code}'),
+            StackTrace.current,
+            context: 'notif_refresh',
+          ),
+        );
         return scanErrorStatus('ServiceUnavailable');
       }
       return scanErrorStatus(err.code, message: err.message);
@@ -238,6 +384,21 @@ class NotifTrack {
       }
       return tr('svc_scan_fail');
     }
+  }
+
+  /// Rescan shade saat app kembali foreground (dipanggil MainShell +
+  /// sinyal isolate foreground). Diam-diam, tanpa UI.
+  /// Throttle 60 detik ([_lastRescan]); [refreshActive] sendiri juga
+  /// di-throttle 60 detik, jadi pemanggilan beruntun aman.
+  static Future<void> rescanOnForeground() async {
+    final now = DateTime.now();
+    if (_lastRescan != null &&
+        now.difference(_lastRescan!) < const Duration(seconds: 60)) {
+      return;
+    }
+    _lastRescan = now;
+    await loadHeldQueue();
+    await refreshActive();
   }
 
   /// Map hasil `getActiveNotificationData` (Java) → event Dart.
@@ -272,6 +433,130 @@ class NotifTrack {
     );
     recent.insert(0, n);
     if (recent.length > 20) recent.removeLast();
+    // Event tertahan juga disimpan persisten (fire-and-forget) supaya
+    // tidak hilang bila proses mati sebelum user memetakan dompet /
+    // menekan Simpan manual. Dedup server tidak diubah.
+    if (_isHeldStatus(n.status)) unawaited(_enqueueHeld(n));
+  }
+
+  /// Status yang berarti "tertahan, coba lagi nanti" (bukan final).
+  static bool _isHeldStatus(String? s) {
+    if (s == null || s.isEmpty) return false;
+    if (s == tr('st_need_wallet') ||
+        s == tr('st_unread') ||
+        s == tr('st_nologin') ||
+        s == tr('st_noorg') ||
+        s == tr('st_pending_settle') ||
+        s == tr('svc_rate')) {
+      return true;
+    }
+    final quota = tr(
+      'q_auto',
+    ).replaceFirst('{n}', '${PlanLimits.freeAutoPerMonth}');
+    return s == quota;
+  }
+
+  static Map<String, dynamic> _heldJson(CapturedNotif n) => {
+    'package': n.package,
+    'title': n.title,
+    'content': n.content,
+    'at': n.at.toIso8601String(),
+    'appLabel': n.appLabel,
+    'amount': n.amount,
+    'type': n.type,
+    'status': n.status,
+    'hash': notifHash(n.package, n.title, n.content, at: n.at),
+  };
+
+  static CapturedNotif? _heldFromJson(Map<String, dynamic> m) {
+    try {
+      final storedLabel = m['appLabel'] as String?;
+      final n = CapturedNotif(
+        (m['package'] ?? '').toString(),
+        (storedLabel == null || storedLabel.isEmpty) ? null : storedLabel,
+        (m['title'] ?? '').toString(),
+        (m['content'] ?? '').toString(),
+        at: DateTime.tryParse((m['at'] ?? '').toString()) ?? DateTime.now(),
+      );
+      n.type = m['type'] as String? ?? n.type;
+      n.status = m['status'] as String?;
+      return n;
+    } catch (_) {
+      // best-effort: satu entri rusak jangan menggagalkan antrean.
+      return null;
+    }
+  }
+
+  static List<Map<String, dynamic>> _decodeHeld(String? raw) {
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+      return decoded.whereType<Map>().map((m) {
+        return m.map((k, v) => MapEntry(k.toString(), v));
+      }).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Simpan event tertahan ke antrean persisten (cap 20, terbaru dulu).
+  /// Rantai tulis diserialisasi supaya event beruntun tidak saling timpa.
+  static Future<void> _enqueueHeld(CapturedNotif n) {
+    _heldWriteChain = _heldWriteChain.then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final items = _decodeHeld(prefs.getString(heldQueueKey));
+        final entry = _heldJson(n);
+        items.removeWhere((m) => m['hash'] == entry['hash']);
+        items.insert(0, entry);
+        if (items.length > _heldCap) items.removeRange(_heldCap, items.length);
+        await prefs.setString(heldQueueKey, jsonEncode(items));
+      } catch (_) {
+        // best-effort: antrean gagal tulis = perilaku lama (RAM saja).
+        debugPrint('held queue enqueue gagal');
+      }
+    });
+    return _heldWriteChain;
+  }
+
+  /// Hapus satu entri antrean bila insert akhirnya berhasil (cocok hash).
+  /// Dipanggil fire-and-forget dari `_onEvent` (tersimpan/duplikat) dan
+  /// [forceSave]. Jangan ubah perilaku dedup server.
+  static Future<void> removeHeldByHash(String hash) {
+    _heldWriteChain = _heldWriteChain.then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final items = _decodeHeld(prefs.getString(heldQueueKey));
+        final before = items.length;
+        items.removeWhere((m) => m['hash'] == hash);
+        if (items.length != before) {
+          await prefs.setString(heldQueueKey, jsonEncode(items));
+        }
+      } catch (_) {
+        debugPrint('held queue remove gagal');
+      }
+    });
+    return _heldWriteChain;
+  }
+
+  /// Muat antrean persisten ke [recent] bila `recent` kosong (mis. proses
+  /// sempat mati). Dipanggil [rescanOnForeground] + layar settings `_load`.
+  /// Tidak menyentuh server; tombol Simpan manual tetap dari `recent`.
+  static Future<void> loadHeldQueue() async {
+    if (recent.isNotEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final items = _decodeHeld(prefs.getString(heldQueueKey));
+      for (final m in items) {
+        final n = _heldFromJson(m);
+        if (n != null) recent.add(n);
+      }
+      if (recent.length > 20) recent.removeRange(20, recent.length);
+    } catch (_) {
+      // best-effort: antrean rusak = recent tetap kosong.
+      debugPrint('held queue load gagal');
+    }
   }
 
   /// Pref key: wallet yang menerima transaksi dari app ini.
@@ -291,6 +576,7 @@ class NotifTrack {
     String label,
     SharedPreferences prefs,
   ) async {
+    // 1) Mapping eksplisit selalu menang (pilihan sadar user di dropdown).
     final mapped = prefs.getString(walletPrefKey(label));
     if (mapped != null && mapped.isNotEmpty) return mapped;
     final key = orgId + String.fromCharCode(124) + label.toLowerCase();
@@ -302,33 +588,24 @@ class NotifTrack {
     String? found;
     try {
       final wallets = await WalletService().list(orgId);
-      final target = label.toLowerCase();
-      for (final w in wallets) {
-        final n = w.name.toLowerCase();
-        if (n == target || n.contains(target)) {
-          found = w.id;
-          break;
-        }
-      }
-      if (found == null) {
-        final aliases = <String, List<String>>{
-          'mybca': ['bca'],
-          'livin mandiri': ['mandiri'],
-          'blu': ['blu', 'bca digital'],
-          'gopay': ['gopay', 'gojek'],
-          'shopeepay': ['shopee'],
-        };
-        var aliasHit = false;
-        for (final keys in aliases[target] ?? const <String>[]) {
-          if (aliasHit) break;
-          for (final w in wallets) {
-            if (w.name.toLowerCase().contains(keys)) {
-              found = w.id;
-              aliasHit = true;
-              break;
-            }
-          }
-        }
+      // 2) Satu sumber kebenaran: lib/services/wallet_match.dart
+      // (persis → contains → alias; alias myBCA→bca DIHAPUS,
+      // alias blu = ['blu'] saja).
+      final refs = wallets
+          .map((w) => (id: w.id, name: w.name))
+          .toList();
+      found = matchWalletName(label, refs);
+      // 3) Satu dompet diklaim 2+ label (mis. "Blue Bca" untuk BCA dan
+      //    Blu) → TAHAN insert daripada salah dompet: kembalikan null
+      //    supaya _onEvent memberi st_need_wallet + layar menampilkan
+      //    peringatan "Dompet ini dipakai 2 app".
+      if (found != null &&
+          walletClaimConflict(
+            label,
+            refs,
+            watchedApps.map((a) => a.label).toList(),
+          )) {
+        found = null;
       }
     } catch (_) {}
     _walletMemo[key] = (id: found, at: DateTime.now());
@@ -369,15 +646,18 @@ class NotifTrack {
     }
   }
 
-  static Future<void> _onEvent(ServiceNotificationEvent e) async {
+  /// Satu event notifikasi (live maupun rescan shade). Mengembalikan
+  /// [CapturedNotif] yang diproses (untuk hitung tersimpan vs ditahan di
+  /// [refreshActive]), atau null bila event diabaikan sebelum diproses.
+  static Future<CapturedNotif?> _onEvent(ServiceNotificationEvent e) async {
     DiagLog.write('DIAG notif event');
     try {
-      if (e.hasRemoved) return;
+      if (e.hasRemoved) return null;
       final pkg = e.packageName.trim();
-      if (pkg.isEmpty || pkg == ownPackage) return;
+      if (pkg.isEmpty || pkg == ownPackage) return null;
       final title = e.title.trim();
       final content = e.content.trim();
-      if (title.isEmpty && content.isEmpty) return;
+      if (title.isEmpty && content.isEmpty) return null;
       final n = CapturedNotif(
         pkg,
         matchWatchedApp(pkg),
@@ -388,34 +668,34 @@ class NotifTrack {
       if (n.appLabel == null) {
         n.status = tr('st_notwatched');
         _remember(n);
-        return;
+        return n;
       }
       final prefs = await SharedPreferences.getInstance();
       if (!(prefs.getBool('track_master') ?? false)) {
         n.status = tr('st_masteroff');
         _remember(n);
-        return;
+        return n;
       }
       if (!(prefs.getBool('track_${n.appLabel}') ?? true)) {
         n.status = tr('st_toggleoff').replaceFirst('{a}', n.appLabel ?? '');
         _remember(n);
-        return;
+        return n;
       }
       if (SupabaseConfig.client.auth.currentSession == null) {
         n.status = tr('st_nologin');
         _remember(n);
-        return;
+        return n;
       }
       final orgId = prefs.getString('active_org_id') ?? '';
       if (orgId.isEmpty) {
         n.status = tr('st_noorg');
         _remember(n);
-        return;
+        return n;
       }
       if (n.amount == null || n.amount! <= 0 || n.type == null) {
         n.status = tr('st_unread');
         _remember(n);
-        return;
+        return n;
       }
       if (isMerchantQrisPending(
         appLabel: n.appLabel!,
@@ -428,7 +708,7 @@ class NotifTrack {
         // user ketuk Simpan manual di recent saat dana benar masuk.
         n.status = tr('st_pending_settle');
         _remember(n);
-        return;
+        return n;
       }
       try {
         // Gate kuota server (migration_17) + fallback lokal bila RPC
@@ -437,7 +717,7 @@ class NotifTrack {
           n.status = tr('q_auto')
               .replaceFirst('{n}', '${PlanLimits.freeAutoPerMonth}');
           _remember(n);
-          return;
+          return n;
         }
       } catch (_) {
         debugPrint('track: cek kuota gagal, lanjut');
@@ -450,7 +730,7 @@ class NotifTrack {
         // (forceSave tetap mengizinkan simpan sadar tanpa dompet).
         n.status = tr('st_need_wallet');
         _remember(n);
-        return;
+        return n;
       }
       final category = prefs.getString(catPrefKey(n.appLabel!))?.trim();
       try {
@@ -499,11 +779,20 @@ class NotifTrack {
         );
         n.status = saveErrorStatus(err);
       }
+      // Berhasil tersimpan (atau ternyata duplikat = sudah tercatat):
+      // hapus dari antrean tertahan bila sempat masuk ke sana.
+      if (n.status == tr('st_saved') || n.status == tr('svc_dup')) {
+        unawaited(
+          removeHeldByHash(notifHash(pkg, title, content, at: n.at)),
+        );
+      }
       _remember(n);
+      return n;
     } catch (err, st) {
       ErrorReporter.capture(err, st, context: 'notif_pipeline');
       DiagLog.error('DIAG notif_pipeline', err, st);
       debugPrint('track: $err');
+      return null;
     }
   }
 
@@ -537,6 +826,10 @@ class NotifTrack {
       );
       n.type = type;
       n.status = tr('st_saved');
+      // Berhasil disimpan manual: hapus dari antrean tertahan.
+      unawaited(
+        removeHeldByHash(notifHash(n.package, n.title, n.content, at: n.at)),
+      );
       unawaited(BudgetAlertNotify.check(orgId));
       // Snapshot + refresh widget home: fail-silent.
       unawaited(refreshBudgetWidgetSnapshot(orgId).catchError((_) {}));

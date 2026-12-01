@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ssr_space/theme/app_theme.dart';
 
 /// Design tokens TAHAP 1 restyle (referensi Dribbble banking).
 ///
@@ -31,6 +32,28 @@ abstract final class DribTokens {
       Theme.of(context).brightness == Brightness.dark
           ? const Color(0xFF161713)
           : card;
+
+  /// Tinta teks utama sadar-tema: gelap -> Ind.inkD, terang -> navy.
+  /// Nilai terang = token lama persis (light mode tidak berubah).
+  static Color inkOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? Ind.inkD : navy;
+
+  /// Teks sekunder sadar-tema: gelap -> Ind.secondaryD, terang -> textSecondary.
+  static Color secondaryOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? Ind.secondaryD
+          : textSecondary;
+
+  /// Border/divider sadar-tema: gelap -> Ind.lineD, terang -> border.
+  static Color borderOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? Ind.lineD : border;
+
+  /// Aksen primer sadar-tema (ikon/teks aksen): gelap -> Ind.blueD,
+  /// terang -> primaryStrong.
+  static Color primaryOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? Ind.blueD
+          : primaryStrong;
 
   /// Aksen utama: tombol, aksen, link.
   static const Color primary = Color(0xFF0E4B44);

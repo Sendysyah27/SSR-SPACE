@@ -48,6 +48,9 @@ import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/utils/diag_log.dart';
 import 'package:ssr_space/services/app_settings.dart';
+import 'package:ssr_space/services/offline_cache.dart';
+import 'package:ssr_space/models/wallet.dart';
+import 'package:ssr_space/models/wallet_balance.dart';
 import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/screens/budget/budgets_screen.dart';
 import 'package:ssr_space/screens/transaksi/transactions_screen.dart';
@@ -64,6 +67,143 @@ import 'package:ssr_space/widgets/tx_row.dart';
 import 'package:ssr_space/widgets/tx_detail_sheet.dart';
 import 'package:ssr_space/theme/tokens.dart';
 import 'package:ssr_space/widgets/premium/premium_section_header.dart';
+
+/// Cache memori TTL 60 dtk untuk limit budget bulan berjalan — pola
+/// [WalletCache]. Beranda satu-satunya pemakai; diisi sesudah fetch,
+/// dilewati bila _load(force:true) (simpan/edit/hapus, burst realtime).
+class _BudgetLimitsCache {
+  static List<Budget>? _cached;
+  static String? _orgId;
+  static DateTime? _at;
+  static const _ttl = Duration(seconds: 60);
+
+  static List<Budget>? peek(String orgId) {
+    if (_orgId != orgId || _cached == null || _at == null) return null;
+    if (DateTime.now().difference(_at!) > _ttl) return null;
+    return _cached;
+  }
+
+  static void store(String orgId, List<Budget> v) {
+    _orgId = orgId;
+    _cached = List.of(v);
+    _at = DateTime.now();
+  }
+
+  static void invalidate() {
+    _cached = null;
+    _at = null;
+  }
+}
+
+/// Cache memori TTL 60 dtk untuk status gamifikasi server — pola
+/// [WalletCache]. Null (RPC belum ada/offline) TIDAK di-cache: fallback
+/// lokal yang menghitung ulang tiap load lebih jujur daripada null basi.
+class _GamificationCache {
+  static GamificationStatus? _cached;
+  static String? _orgId;
+  static DateTime? _at;
+  static const _ttl = Duration(seconds: 60);
+
+  static GamificationStatus? peek(String orgId) {
+    if (_orgId != orgId || _cached == null || _at == null) return null;
+    if (DateTime.now().difference(_at!) > _ttl) return null;
+    return _cached;
+  }
+
+  static void store(String orgId, GamificationStatus v) {
+    _orgId = orgId;
+    _cached = v;
+    _at = DateTime.now();
+  }
+
+  static void invalidate() {
+    _cached = null;
+    _at = null;
+  }
+}
+
+/// Agregat sebulan: RPC month_mix dulu, fallback listMonth bila RPC
+/// gagal (paritas perilaku _load lama). Dipakai F1 agar kedua jalur
+/// bisa jalan paralel di Future.wait.
+Future<MonthFigures> _monthFigures(String orgId, String month) async {
+  try {
+    final mix = await TransactionService().monthMix(orgId, month);
+    return foldMonthMix(
+      mix.rows,
+      otherLabel: tr('cat_other'),
+      totalN: mix.totalN,
+    );
+  } catch (_) {
+    final full = await TransactionService().listMonth(orgId, month);
+    return foldMonthMix(
+      mixRowsFromTx([
+        for (final t in full)
+          {'type': t.type, 'category': t.category, 'amount': t.amount},
+      ]),
+      otherLabel: tr('cat_other'),
+      totalN: full.length,
+    );
+  }
+}
+
+/// Dompet + saldo: [WalletCache.peek] dulu; bila miss, fetch list +
+/// balances paralel lalu isi cache (store sebelumnya hanya dipanggil
+/// form catat — Beranda kini ikut mengisi).
+Future<({List<Wallet> ws, Map<String, double> bals})> _walletSnapshot(
+  String orgId,
+  CachedWallets? peeked,
+) async {
+  if (peeked != null) {
+    return (ws: peeked.wallets, bals: peeked.balances);
+  }
+  final r = await Future.wait([
+    WalletService().list(orgId),
+    WalletService().balances(orgId),
+  ]);
+  final ws = r[0] as List<Wallet>;
+  final bals = r[1] as List<WalletBalance>;
+  final map = {for (final b in bals) b.walletId: b.balance};
+  WalletCache.store(orgId, ws, map);
+  return (ws: ws, bals: map);
+}
+
+/// Limit budget bulan berjalan dengan cache memori (lihat
+/// [_BudgetLimitsCache]). Null = fetch gagal (pemanggil fail-open).
+Future<List<Budget>?> _budgetLimitsCached(
+  String orgId,
+  List<Budget>? peeked,
+) async {
+  if (peeked != null) return peeked;
+  try {
+    final v = await fetchBudgetLimits(orgId);
+    _BudgetLimitsCache.store(orgId, v);
+    return v;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Status gamifikasi dengan cache memori (lihat [_GamificationCache]).
+Future<GamificationStatus?> _gamificationCached(
+  String orgId,
+  GamificationStatus? peeked,
+) async {
+  if (peeked != null) return peeked;
+  final s = await fetchGamification(orgId);
+  if (s != null) _GamificationCache.store(orgId, s);
+  return s;
+}
+
+/// Gradient hero kartu saldo sesuai [cardTheme] — pemetaan sama dengan
+/// BalanceCard._gradientFor (widget restyle itu tak dipakai layar mana
+/// pun; hero Beranda kini jadi konsumen tema ini). Teks di atasnya
+/// selalu DribTokens.onNavy.
+LinearGradient _heroGradient(String themeId) {
+  if (themeId == 'ocean') return DribTokens.oceanDeep;
+  if (themeId == 'midnight') return DribTokens.midnightBlue;
+  if (themeId == 'steel') return DribTokens.steelBlue;
+  return DribTokens.balanceGradient;
+}
 
 class BerandaScreen extends StatefulWidget {
   final VoidCallback? onCatat;
@@ -97,6 +237,22 @@ class BerandaScreenState extends State<BerandaScreen> {
   /// (due_reminder.dart). Nol query baru.
   List<RecurringBill> upcomingBills = [];
   bool loading = true;
+
+  /// Refresh latar (F3): konten lama tetap tampil + indikator kecil
+  /// "Memperbarui…" di atasnya; skeleton hanya bila belum ada data.
+  bool refreshing = false;
+
+  /// Generation counter (F4): hasil _load lama diabaikan bila _load
+  /// yang lebih baru sudah dimulai (bolak-balik tab cepat).
+  int _loadGen = 0;
+
+  /// Kartu gagal dimuat di load terakhir padahal datanya kosong
+  /// (temuan #8): tampilkan kartu "gagal memuat, ketuk coba lagi"
+  /// alih-alih SizedBox.shrink diam-diam. False = kartu sembunyi
+  /// karena memang tak ada data (bukan karena gagal).
+  bool healthFailed = false;
+  bool paceFailed = false;
+  bool dreamFailed = false;
   // NICE-TO-HAVE #N5: agregat turunan di-memoize — dihitung ulang hanya bila
   // identitas list transaksi berganti, bukan tiap build (DateTime.tryParse
   // per item itu mahal bila build sering).
@@ -146,7 +302,9 @@ class BerandaScreenState extends State<BerandaScreen> {
     _load();
   }
 
-  Future<void> reload() => _load();
+  /// Muat ulang Beranda. [force] = lewati cache memori TTL (dipakai
+  /// sesudah simpan/edit/hapus dan saat MainShell menandai tab kotor).
+  Future<void> reload({bool force = false}) => _load(force: force);
 
   void _openGoals() {
     Navigator.push(
@@ -213,12 +371,15 @@ class BerandaScreenState extends State<BerandaScreen> {
 
   /// Buka detail transaksi ala Ollo; muat ulang bila ada perubahan.
   Future<void> _openTxDetail(SaasTransaction tx) async {
-    if (await showOlloTxDetailSheet(context, tx) && mounted) _load();
+    if (await showOlloTxDetailSheet(context, tx) && mounted) {
+      _load(force: true);
+    }
   }
 
   /// Sheet daftar transaksi; tap item -> detail (lalu muat ulang bila berubah).
   Future<void> _showTxListSheet(
-      BuildContext context, String title, List<SaasTransaction> items) {
+      BuildContext context, String title, List<SaasTransaction> items,
+      {String? subtitle}) {
     return showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -226,6 +387,7 @@ class BerandaScreenState extends State<BerandaScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => _TxListSheet(
         title: title,
+        subtitle: subtitle,
         items: items,
         onTapItem: (tx) async {
           Navigator.of(ctx).pop();
@@ -236,20 +398,36 @@ class BerandaScreenState extends State<BerandaScreen> {
     );
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool force = false}) async {
     DiagLog.write('DIAG Beranda _load start');
-    snapBudgetLeft = null;
-    dashBudgets = [];
-    dashAvgOut = 0;
-    dashNet = null;
-    dashDebts = [];
-    setState(() {
-      loading = true;
-      err = null;
-    });
+    // F4: generation counter — hasil load lama diabaikan bila load
+    // yang lebih baru sudah dimulai.
+    final gen = ++_loadGen;
+    bool alive() => mounted && gen == _loadGen;
+    // F3: konten lama TIDAK dibuang di awal load (tak ada reset
+    // snapBudgetLeft/dashBudgets/dashNet/dashDebts, tak ada
+    // setState(loading:true) bila items sudah ada). Skeleton hanya
+    // bila benar-benar belum ada data (lihat _body).
+    final hadItems = items.isNotEmpty;
+    if (mounted) {
+      setState(() {
+        err = null;
+        if (hadItems) refreshing = true;
+      });
+    }
+    // Pembungkus fail-open per future paralel: gagal = null, pemanggil
+    // memakai nilai lama / menyembunyikan kartu — bukan ErrorView total.
+    Future<T?> safe<T>(Future<T> f) async {
+      try {
+        return await f;
+      } catch (_) {
+        return null;
+      }
+    }
+
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (!mounted) return;
+      if (!alive()) return;
       try {
         dashOrder = parseDashboardOrder(
           prefs.getStringList('dashboard_order'),
@@ -258,8 +436,10 @@ class BerandaScreenState extends State<BerandaScreen> {
       } catch (_) {}
       final orgId = prefs.getString('active_org_id') ?? '';
       if (orgId.isEmpty) {
+        if (!alive()) return;
         setState(() {
           loading = false;
+          refreshing = false;
           items = [];
           billsDue = [];
           figIn = 0;
@@ -268,44 +448,146 @@ class BerandaScreenState extends State<BerandaScreen> {
         });
         return;
       }
-      // Display: halaman terbaru saja (cukup untuk 7 bucket x 5).
-      // Matematika: agregat RPC eksak (tak peduli 200/2000 baris).
-      final txs = await TransactionService().listMonthPage(orgId, month);
-      MonthFigures fig;
-      try {
-        final mix = await TransactionService().monthMix(orgId, month);
-        fig = foldMonthMix(
-          mix.rows,
-          otherLabel: tr('cat_other'),
-          totalN: mix.totalN,
-        );
-      } catch (_) {
-        final full = await TransactionService().listMonth(orgId, month);
-        fig = foldMonthMix(
-          mixRowsFromTx([
-            for (final t in full)
-              {'type': t.type, 'category': t.category, 'amount': t.amount},
-          ]),
-          otherLabel: tr('cat_other'),
-          totalN: full.length,
-        );
-      }
-      final allBills = await loadBills();
-      try {
-        dashDebts = await loadDebts();
-      } catch (_) {
-        dashDebts = [];
-      }
-      NetWorth? nw;
-      if (month == currentMonth()) {
+      final isCur = month == currentMonth();
+      // F2 cache-first: first load tampilkan cache dulu (loading=false
+      // seketika), lalu fetch jaringan di bawah dan update bila berubah.
+      var cacheShown = false;
+      if (!hadItems) {
         try {
-          final ws = await WalletService().list(orgId);
-          final bals = await WalletService().balances(orgId);
-          final comp = composeComposition(
-            {for (final b in bals) b.walletId: b.balance},
-            {for (final w in ws) w.id: w.type},
+          final cachedTx = await readTxCache(orgId, month);
+          if (cachedTx != null && alive()) {
+            final cachedItems = cachedTx
+                .map(SaasTransaction.tryFromMap)
+                .whereType<SaasTransaction>()
+                .toList();
+            MonthFigures cf;
+            final cachedMix = await readMixCache(orgId, month, null);
+            if (cachedMix != null) {
+              final rows = cachedMix['rows'] is List
+                  ? [
+                      for (final r in (cachedMix['rows'] as List))
+                        if (r is Map)
+                          MonthMixRow.fromMap(
+                            Map<String, dynamic>.from(r),
+                          ),
+                    ]
+                  : const <MonthMixRow>[];
+              cf = foldMonthMix(
+                rows,
+                otherLabel: tr('cat_other'),
+                totalN: (cachedMix['total_n'] as num?)?.toInt() ?? 0,
+              );
+            } else {
+              cf = foldMonthMix(
+                mixRowsFromTx([
+                  for (final t in cachedTx)
+                    {
+                      'type': t['type'],
+                      'category': t['category'],
+                      'amount': t['amount'],
+                    },
+                ]),
+                otherLabel: tr('cat_other'),
+                totalN: cachedTx.length,
+              );
+            }
+            setState(() {
+              items = cachedItems;
+              figIn = cf.totalIn;
+              figOut = cf.totalOut;
+              figN = cf.totalN;
+              loading = false;
+            });
+            cacheShown = true;
+          }
+        } catch (_) {
+          // best-effort: cache rusak = lanjut jaringan seperti biasa.
+        }
+      }
+      // F1: query independen paralel (satu Future.wait) + dedup.
+      // - fetchBudgetLimits SEKALI (dipakai health + pace + clean30).
+      // - listMonth(cur) kedua untuk clean30 DIHAPUS: clean30 dihitung
+      //   dari hist 12 bulan (sudah dimuat, terurut terbaru dulu).
+      // - monthMix(prev) hanya bila bulan berjalan.
+      final now = DateTime.now();
+      final histStart = DateTime(now.year, now.month - 11, 1);
+      final histEnd = now.add(const Duration(days: 1));
+      final peekedWallets = force ? null : WalletCache.peek(orgId);
+      final peekedLimits = force ? null : _BudgetLimitsCache.peek(orgId);
+      final peekedGame = force ? null : _GamificationCache.peek(orgId);
+      final futs = await Future.wait([
+        safe(TransactionService().listMonthPage(orgId, month)), // 0 txs
+        safe(_monthFigures(orgId, month)), // 1 fig
+        isCur
+            ? safe(_monthFigures(orgId, prevMonth(month)))
+            : Future<MonthFigures?>.value(null), // 2 prevFig
+        safe(_walletSnapshot(orgId, peekedWallets)), // 3 wallets
+        safe(_gamificationCached(orgId, peekedGame)), // 4 game
+        safe(_budgetLimitsCached(orgId, peekedLimits)), // 5 limits
+        safe(TransactionService().listRange(
+          orgId,
+          _ymd(histStart),
+          _ymd(histEnd),
+          limit: 500,
+        )), // 6 hist
+        safe(loadBills()), // 7 bills
+        safe(loadDebts()), // 8 debts
+        safe(loadGoals()), // 9 goals
+      ]);
+      if (!alive()) return;
+      // --- Terapkan hasil: yang gagal = nilai lama dipertahankan. ---
+      final txs = futs[0] as List<SaasTransaction>?;
+      if (txs == null && items.isEmpty && !cacheShown) {
+        // Fatal hanya bila tak ada apa pun untuk ditampilkan.
+        throw StateError('beranda: listMonthPage gagal tanpa cache');
+      }
+      MonthFigures? figNew = futs[1] as MonthFigures?;
+      // RPC + fallback listMonth gagal tapi halaman tampil ada: lipat
+      // dari halaman itu (maks 100 baris — perkiraan, bukan eksak).
+      figNew ??= txs != null
+          ? foldMonthMix(
+              mixRowsFromTx([
+                for (final t in txs)
+                  {
+                    'type': t.type,
+                    'category': t.category,
+                    'amount': t.amount,
+                  },
+              ]),
+              otherLabel: tr('cat_other'),
+              totalN: txs.length,
+            )
+          : null;
+      final fig = figNew ??
+          MonthFigures(
+            totalIn: figIn,
+            totalOut: figOut,
+            savingOut: 0,
+            spendOut: 0,
+            net: figIn - figOut,
+            catTotals: const {},
+            catTotalsNoSaving: const {},
+            totalN: figN,
           );
-          final t = debtTotals(dashDebts);
+      final prevFig = futs[2] as MonthFigures?;
+      // null = fetch gagal (bedakan dari sukses berisi kosong):
+      // data lama dipertahankan / kartu retry ditampilkan.
+      final billsOk = futs[7] != null;
+      final histOk = futs[6] != null;
+      final goalsOk = futs[9] != null;
+      final allBills = (futs[7] as List<RecurringBill>?) ?? [];
+      final debts = (futs[8] as List<DebtRecord>?) ?? dashDebts;
+      final goals = (futs[9] as List<SavingsGoal>?) ?? [];
+      // Kekayaan bersih (bulan berjalan saja, preseden lama).
+      var nw = dashNet;
+      final snap = futs[3] as ({List<Wallet> ws, Map<String, double> bals})?;
+      if (isCur && snap != null) {
+        try {
+          final comp = composeComposition(
+            snap.bals,
+            {for (final w in snap.ws) w.id: w.type},
+          );
+          final t = debtTotals(debts);
           final cand = netWorth(
             liquid: comp.liquid,
             savings: comp.savings,
@@ -315,155 +597,154 @@ class BerandaScreenState extends State<BerandaScreen> {
           );
           nw = cand.hasData ? cand : null;
         } catch (_) {
-          nw = null;
+          // best-effort: dashNet lama dipertahankan.
         }
       }
-      dashNet = nw;
-      final now = DateTime.now();
-      // Streak: server dulu (global lintas-device), fallback lokal org.
+      // Streak: server dulu, fallback lokal dari listDates bila perlu.
       // Fail-open: kartu sembunyi bila dua-duanya gagal.
       DailyStreak? st;
-      GamificationStatus? gameStatus;
+      final gameStatus = futs[4] as GamificationStatus?;
       try {
-        gameStatus = await fetchGamification(orgId);
         st = gameStatus != null
             ? DailyStreak(
                 days: gameStatus.streakDays,
                 todayDone: gameStatus.streakTodayDone,
                 graceUsed: gameStatus.streakGraceUsed,
               )
-            : dailyStreak(await TransactionService().listDates(orgId), now);
+            : dailyStreak(
+                await TransactionService().listDates(orgId),
+                now,
+              );
       } catch (_) {
         st = null;
       }
-      await syncAchievements(gameStatus);
-      // Health + pace: hanya bulan berjalan (limit budget milik bulan
-      // berjalan). Bulan lampau tak dihitung, kartu sembunyi.
+      if (!alive()) return;
+      // Ack badge baru: fire-and-forget (dulu di-await di jalur kritis).
+      unawaited(syncAchievements(gameStatus).catchError((_) {}));
+      // --- Health + pace: try-catch PER FITUR (temuan #8). ---
+      // Health dan pace berbagi input (limits + spent bulan berjalan);
+      // keduanya dihitung terpisah supaya satu gagal tak mematikan
+      // yang lain. limits==null (fetch gagal) = kedua kartu gagal.
       HealthBreakdown? hb;
       int? delta;
+      var hFailed = false;
+      var pFailed = false;
       var w = 0;
       var dgr = 0;
       var notes = <MapEntry<String, BudgetPace>>[];
-      if (month == currentMonth()) {
-        try {
-          MonthFigures prevFig;
-          try {
-            final pm = await TransactionService()
-                .monthMix(orgId, prevMonth(month));
-            prevFig = foldMonthMix(
-              pm.rows,
-              otherLabel: tr('cat_other'),
-              totalN: pm.totalN,
-            );
-          } catch (_) {
-            final pl = await TransactionService()
-                .listMonth(orgId, prevMonth(month));
-            prevFig = foldMonthMix(
-              mixRowsFromTx([
-                for (final t in pl)
-                  {'type': t.type, 'category': t.category, 'amount': t.amount},
-              ]),
-              otherLabel: tr('cat_other'),
-              totalN: pl.length,
-            );
-          }
+      var left = snapBudgetLeft;
+      var dash = List<Budget>.of(dashBudgets);
+      var avgOut = dashAvgOut;
+      final limits = futs[5] as List<Budget>?;
+      if (isCur) {
+        if (limits == null) {
+          hFailed = true;
+          pFailed = true;
+        } else {
           final spent = Map<String, double>.of(fig.catTotalsNoSaving);
-          final totalIn = fig.totalIn;
-          final curOut = fig.spendOut;
-          final prevOut = prevFig.spendOut;
-          final limits = await fetchBudgetLimits(orgId);
-          final hbInputs = [
-            for (final b in limits)
-              if (!isSavingCategory(b.category) && b.limit > 0)
-                HealthBudget(
-                  limit: b.limit,
-                  spent: spent[b.category] ?? 0,
-                ),
-          ];
-          hb = computeHealth(
-            totalIn: totalIn,
-            budgets: hbInputs,
-            savingOut: fig.savingOut,
-            curOut: curOut,
-            prevOut: prevOut,
-            streakDays: st?.days ?? 0,
-          );
-          final key = 'health_prev_$orgId';
-          final prevScore = prefs.getInt(key);
-          if (prevScore != null) delta = hb.total - prevScore;
-          await prefs.setInt(key, hb.total);
-          notes = <MapEntry<String, BudgetPace>>[];
-          for (final b in limits) {
-            if (isSavingCategory(b.category) || b.limit <= 0) continue;
-            final pace = budgetPace(
-              spent: spent[b.category] ?? 0,
-              limit: b.limit,
-              today: now,
+          try {
+            final hbInputs = [
+              for (final b in limits)
+                if (!isSavingCategory(b.category) && b.limit > 0)
+                  HealthBudget(
+                    limit: b.limit,
+                    spent: spent[b.category] ?? 0,
+                  ),
+            ];
+            hb = computeHealth(
+              totalIn: fig.totalIn,
+              budgets: hbInputs,
+              savingOut: fig.savingOut,
+              curOut: fig.spendOut,
+              prevOut: prevFig?.spendOut ?? 0,
+              streakDays: st?.days ?? 0,
             );
-            if (pace.state == PaceState.warn) w++;
-            if (pace.state == PaceState.danger) dgr++;
-            if (pace.state != PaceState.safe &&
-                pace.depletedDate != null) {
-              notes.add(MapEntry(b.category, pace));
+            // #9: delta hanya jujur bila skor tersimpan dari kemarin.
+            // Simpan skor + tanggalnya tiap load.
+            final key = 'health_prev_$orgId';
+            final dateKey = 'health_prev_date_$orgId';
+            final prevScore = prefs.getInt(key);
+            final prevDate = prefs.getString(dateKey);
+            if (prevScore != null &&
+                isYesterdayYmd(prevDate, now)) {
+              delta = hb.total - prevScore;
             }
+            await prefs.setInt(key, hb.total);
+            await prefs.setString(dateKey, ymdOf(now));
+          } catch (_) {
+            hb = null;
+            hFailed = true;
           }
-          notes.sort((a, b) {
-            final da = a.value.depletedDate!;
-            final db = b.value.depletedDate!;
-            final sa = a.value.state == PaceState.danger ? 0 : 1;
-            final sb = b.value.state == PaceState.danger ? 0 : 1;
-            if (sa != sb) return sa - sb;
-            return da.compareTo(db);
-          });
-          // Sisa budget snapshot widget: definisi sama dengan pace/health
-          // (non-tabungan, limit > 0). Nol query baru.
-          var left = 0.0;
-          var hasBudget = false;
-          final dash = <Budget>[];
-          for (final b in limits) {
-            if (isSavingCategory(b.category) || b.limit <= 0) continue;
-            hasBudget = true;
-            final sp = spent[b.category] ?? 0;
-            left += b.limit - sp;
-            dash.add(
-              Budget(
-                category: b.category,
+          try {
+            notes = <MapEntry<String, BudgetPace>>[];
+            for (final b in limits) {
+              if (isSavingCategory(b.category) || b.limit <= 0) continue;
+              final pace = budgetPace(
+                spent: spent[b.category] ?? 0,
                 limit: b.limit,
-                spent: sp,
-                warnPct: b.warnPct,
-              ),
-            );
+                today: now,
+              );
+              if (pace.state == PaceState.warn) w++;
+              if (pace.state == PaceState.danger) dgr++;
+              if (pace.state != PaceState.safe &&
+                  pace.depletedDate != null) {
+                notes.add(MapEntry(b.category, pace));
+              }
+            }
+            notes.sort((a, b) {
+              final da = a.value.depletedDate!;
+              final db = b.value.depletedDate!;
+              final sa = a.value.state == PaceState.danger ? 0 : 1;
+              final sb = b.value.state == PaceState.danger ? 0 : 1;
+              if (sa != sb) return sa - sb;
+              return da.compareTo(db);
+            });
+            var leftSum = 0.0;
+            var anyBudget = false;
+            final dashNext = <Budget>[];
+            for (final b in limits) {
+              if (isSavingCategory(b.category) || b.limit <= 0) continue;
+              anyBudget = true;
+              final sp = spent[b.category] ?? 0;
+              leftSum += b.limit - sp;
+              dashNext.add(
+                Budget(
+                  category: b.category,
+                  limit: b.limit,
+                  spent: sp,
+                  warnPct: b.warnPct,
+                ),
+              );
+            }
+            left = anyBudget ? leftSum : null;
+            dash = dashNext;
+            var spendSum = 0.0;
+            for (final v in spent.values) {
+              spendSum += v;
+            }
+            avgOut = now.day > 0 ? spendSum / now.day : 0;
+          } catch (_) {
+            notes = <MapEntry<String, BudgetPace>>[];
+            pFailed = true;
           }
-          snapBudgetLeft = hasBudget ? left : null;
-          dashBudgets = dash;
-          var spendSum = 0.0;
-          for (final v in spent.values) {
-            spendSum += v;
-          }
-          dashAvgOut = now.day > 0 ? spendSum / now.day : 0;
-        } catch (_) {
-          hb = null;
-          notes = <MapEntry<String, BudgetPace>>[];
-          snapBudgetLeft = null;
-          dashBudgets = [];
-          dashAvgOut = 0;
         }
       }
-      // Riwayat 12 bulan (1 query, dipakai insight + darurat + goal).
-      // Tak tergantung bulan tampil. Fail-open: kartu sembunyi.
-      final histStart = DateTime(now.year, now.month - 11, 1);
-      final histEnd = now.add(const Duration(days: 1));
-      var hist = <SaasTransaction>[];
-      try {
-        hist = await TransactionService().listRange(
-          orgId,
-          _ymd(histStart),
-          _ymd(histEnd),
-          limit: 500,
-        );
-      } catch (_) {
-        hist = <SaasTransaction>[];
-      }
+      // Riwayat 12 bulan (dipakai insight + darurat + goal). Fail-open.
+      final hist = (futs[6] as List<SaasTransaction>?) ?? <SaasTransaction>[];
+      // F5: parse t.date SEKALI per transaksi (dulu DateTime.tryParse
+      // berulang di loop bersarang insight/goal). topOf juga sekali.
+      final histParsed = <({
+        SaasTransaction t,
+        DateTime? d,
+        String top,
+      })>[
+        for (final t in hist)
+          (
+            t: t,
+            d: DateTime.tryParse(t.date ?? ''),
+            top: topOf(t.category),
+          ),
+      ];
       // Insight mingguan dari potongan 5 minggu terakhir.
       WeeklyInsight? wi;
       String? wiKey;
@@ -473,14 +754,14 @@ class BerandaScreenState extends State<BerandaScreen> {
         final dismissKey =
             'insight_seen_${weekKey(lastMon)}_$orgId';
         if (prefs.getBool(dismissKey) != true) {
-          final range = hist;
           final wtxs = <WeeklyTx>[];
-          for (final t in range) {
+          for (final e in histParsed) {
+            final t = e.t;
             if (t.type != 'out') continue;
             if (isSavingCategory(t.category)) continue;
-            final parsed = DateTime.tryParse(t.date ?? '');
+            final parsed = e.d;
             if (parsed == null) continue;
-            final top = topOf(t.category);
+            final top = e.top;
             wtxs.add(WeeklyTx(
               date: parsed,
               amount: t.amount,
@@ -496,10 +777,12 @@ class BerandaScreenState extends State<BerandaScreen> {
         wi = null;
         wiKey = null;
       }
-      // Dana darurat + goal terdekat dari riwayat yang sama.
+      // --- Dana darurat / goal / XP: try-catch PER FITUR (#8). ---
+      // Satu gagal tak lagi me-reset ketiganya (dulu satu blok try
+      // yang sama me-reset em=null, near=null, gameXp=0 sekaligus).
       EmergencyStatus? em;
-      SavingsGoal? near;
-      var nearSum = 0.0;
+      var emFailed = !histOk;
+      var saved = 0.0;
       try {
         final cur = currentMonth();
         var mk = prevMonth(cur);
@@ -508,34 +791,44 @@ class BerandaScreenState extends State<BerandaScreen> {
           outs[mk] = 0;
           mk = prevMonth(mk);
         }
-        var saved = 0.0;
-        for (final t in hist) {
+        for (final e in histParsed) {
+          final t = e.t;
           if (t.type != 'out') continue;
           if (isSavingCategory(t.category)) {
             saved += t.amount;
             continue;
           }
-          final rawDate = t.date ?? '';
-          final key = rawDate.length >= 7 ? rawDate.substring(0, 7) : '';
+          final d = e.d;
+          if (d == null) continue;
+          final key =
+              '${d.year.toString().padLeft(4, '0')}-'
+              '${d.month.toString().padLeft(2, '0')}';
           if (outs.containsKey(key)) outs[key] = outs[key]! + t.amount;
         }
-        final active =
-            outs.values.where((v) => v > 0).toList();
+        final active = outs.values.where((v) => v > 0).toList();
         if (active.isNotEmpty) {
           final avg =
               active.fold<double>(0, (s, v) => s + v) / active.length;
           em = emergencyFund(monthlyExpense: avg, saved: saved);
         }
-        final gs = await loadGoals();
+      } catch (_) {
+        em = null;
+        emFailed = true;
+      }
+      SavingsGoal? near;
+      var nearSum = 0.0;
+      var goalFailed = !histOk || !goalsOk;
+      try {
         final open = <SavingsGoal>[];
         final sums = <String, double>{};
-        for (final g in gs) {
+        for (final g in goals) {
           var sum = 0.0;
           if (g.auto) {
-            for (final t in hist) {
+            for (final e in histParsed) {
+              final t = e.t;
               if (t.type != 'out') continue;
-              if (topOf(t.category) != g.linkCategory) continue;
-              final dd = DateTime.tryParse(t.date ?? '');
+              if (e.top != g.linkCategory) continue;
+              final dd = e.d;
               if (dd == null) continue;
               if (g.since.isNotEmpty) {
                 final s = DateTime.tryParse(g.since);
@@ -557,18 +850,27 @@ class BerandaScreenState extends State<BerandaScreen> {
           near = open.first;
           nearSum = sums[near.id] ?? 0;
         }
-        // clean30 untuk fallback XP; paritas server: belanja digrup per
-        // kategori lapis-atas, dibanding topOf(budget.category).
+      } catch (_) {
+        near = null;
+        goalFailed = true;
+      }
+      var xp = gameXp;
+      try {
+        // clean30 untuk fallback XP; paritas server: belanja digrup
+        // per kategori lapis-atas, dibanding topOf(budget.category).
+        // F1: tanpa fetch ulang — dari hist (terurut terbaru dulu,
+        // bulan berjalan utuh selama <=500 baris) + limits yang sama.
         var clean = false;
-        try {
-          final limits = await fetchBudgetLimits(orgId);
-          final cur = await TransactionService()
-              .listMonth(orgId, currentMonth());
+        if (limits != null) {
           final spent = <String, double>{};
-          for (final t in cur) {
+          for (final e in histParsed) {
+            final t = e.t;
+            final d = e.d;
+            if (d == null) continue;
+            if (d.year != now.year || d.month != now.month) continue;
             if (t.type != 'out') continue;
             if (isSavingCategory(t.category)) continue;
-            final top = topOf(t.category);
+            final top = e.top;
             final k = top.isEmpty ? tr('cat_other') : top;
             spent[k] = (spent[k] ?? 0) + t.amount;
           }
@@ -579,43 +881,57 @@ class BerandaScreenState extends State<BerandaScreen> {
                 final k = top.isEmpty ? tr('cat_other') : top;
                 return (spent[k] ?? 0) <= b.limit;
               });
-        } catch (_) {}
-        // XP satu sumber lintas layar: server dulu, fallback semantik server.
+        }
+        // XP satu sumber lintas layar: server dulu, fallback semantik
+        // server (fallback ini yang tampil bila RPC belum ada).
         final fallbackStats = GameStats(
           streakDays: st?.days ?? 0,
           totalSaved: saved,
           txCount: hist.length,
           cleanMonth: clean,
         );
-        gameXp = gameStatus?.xp ?? fallbackXp(fallbackStats);
+        xp = gameStatus?.xp ?? fallbackXp(fallbackStats);
       } catch (_) {
-        em = null;
-        near = null;
-        gameXp = 0;
+        xp = 0;
       }
-      if (!mounted) return;
+      if (!alive()) return;
       setState(() {
         orgName = prefs.getString('active_org_name') ?? '-';
-        items = txs;
+        if (txs != null) items = txs;
         figIn = fig.totalIn;
         figOut = fig.totalOut;
         figN = fig.totalN;
-        billsDue = dueBills(allBills, now);
-        upcomingBills = _nearestBills(allBills, now);
-        streak = st;
+        if (billsOk) {
+          billsDue = dueBills(allBills, now);
+          upcomingBills = _nearestBills(allBills, now);
+        }
+        dashDebts = debts;
+        dashNet = nw;
+        streak = st ?? streak;
         health = hb;
         healthDelta = delta;
         paceWarn = w;
         paceDanger = dgr;
         paceNotes = notes;
+        snapBudgetLeft = left;
+        dashBudgets = dash;
+        dashAvgOut = avgOut;
         insight = wi;
         insightDismissKey = wiKey;
         emergency = em;
         nearGoal = near;
         nearAuto = nearSum;
+        gameXp = xp;
+        // Kartu retry hanya bila datanya kosong DAN load-nya gagal
+        // (bukan karena memang tak ada data).
+        healthFailed = hFailed && hb == null;
+        paceFailed = pFailed && w == 0 && dgr == 0 && notes.isEmpty;
+        dreamFailed =
+            (emFailed || goalFailed) && em == null && near == null;
         loading = false;
+        refreshing = false;
       });
-      _pushTodaySnapshot(txs);
+      _pushTodaySnapshot(txs ?? items);
       // Fan-out varian widget fase 2 (fire-and-forget, fail-open tiap
       // penulis; toggle-off no-op di dalam penulis).
       unawaited(refreshWidgetBudgetSnapshot(orgId).catchError((_) {}));
@@ -623,10 +939,11 @@ class BerandaScreenState extends State<BerandaScreen> {
       DiagLog.write('DIAG Beranda _load done');
     } catch (_) {
       DiagLog.write('DIAG Beranda _load error');
-      if (!mounted) return;
+      if (!alive()) return;
       setState(() {
         loading = false;
-        err = tr('beranda_err');
+        refreshing = false;
+        if (items.isEmpty) err = tr('beranda_err');
       });
     }
   }
@@ -728,6 +1045,78 @@ class BerandaScreenState extends State<BerandaScreen> {
             MaterialPageRoute(builder: (_) => const NetWorthScreen()),
           ),
         );
+      case 'streak':
+        final st = streak;
+        if (st == null) return const SizedBox.shrink();
+        return _StreakCard(streak: st);
+      case 'health':
+        final h = health;
+        if (h == null) {
+          if (healthFailed) {
+            return _LoadFailedCard(onRetry: () => _load(force: true));
+          }
+          return const SizedBox.shrink();
+        }
+        return _HealthCard(health: h, delta: healthDelta);
+      case 'pace':
+        if (paceWarn + paceDanger <= 0) {
+          if (paceFailed) {
+            return _LoadFailedCard(onRetry: () => _load(force: true));
+          }
+          return const SizedBox.shrink();
+        }
+        return _PaceBanner(
+          warn: paceWarn,
+          danger: paceDanger,
+          onTap: _goBudget,
+        );
+      case 'nudge':
+        if (paceNotes.isEmpty) return const SizedBox.shrink();
+        final ns = paceNotes.take(2).toList();
+        return Column(
+          children: [
+            for (var i = 0; i < ns.length; i++) ...[
+              if (i > 0) const SizedBox(height: SsrSpace.md),
+              _NudgeCard(cat: ns[i].key, pace: ns[i].value),
+            ],
+          ],
+        );
+      case 'insight':
+        final wi = insight;
+        if (wi == null) return const SizedBox.shrink();
+        return _InsightCard(insight: wi, onDismiss: _dismissInsight);
+      case 'dream':
+        if (emergency == null && nearGoal == null) {
+          if (dreamFailed) {
+            return _LoadFailedCard(onRetry: () => _load(force: true));
+          }
+          return const SizedBox.shrink();
+        }
+        return _DreamCard(
+          emergency: emergency,
+          goal: nearGoal,
+          goalAuto: nearAuto,
+          onTap: _openGoals,
+        );
+      case 'level':
+        return _LevelRow(xp: gameXp, onTap: _openArcade);
+      case 'calm':
+        final weeks = _memoCalm ?? const <bool>[];
+        if (!weeks.any((b) => b)) return const SizedBox.shrink();
+        return _CalmWeeks(weeks: weeks);
+      case 'reminder':
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PremiumSectionHeader(
+              title: tr('reminder_title'),
+              actionLabel: tr('r_see_all'),
+              onAction: _openBills,
+            ),
+            const SizedBox(height: SsrSpace.sm),
+            _ReminderCard(bills: upcomingBills, onTap: _openBills),
+          ],
+        );
       default:
         return const SizedBox.shrink();
     }
@@ -789,7 +1178,37 @@ class BerandaScreenState extends State<BerandaScreen> {
     return rows;
   }
 
-  /// Snapshot widget home: keluar hari ini + sisa budget bulan berjalan.
+  /// Kartu "gagal memuat, ketuk untuk coba lagi" (temuan #8): pola
+/// ErrorView yang sama (pesan + tombol Coba lagi), versi ringkas yang
+/// muat di dalam daftar kartu — bukan ErrorView halaman penuh.
+class _LoadFailedCard extends StatelessWidget {
+  final VoidCallback onRetry;
+
+  const _LoadFailedCard({required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DribCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(tr('beranda_err'), style: theme.textTheme.bodyMedium),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: onRetry,
+              child: Text(tr('retry')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Snapshot widget home: keluar hari ini + sisa budget bulan berjalan.
   /// Ditulis fire-and-forget agar UI tak menunggu IO prefs. Fail-open
   /// total (2.13.1 FC dari trigger widget di path ini): body sync
   /// dibungkus try-catch + future tak pernah rethrow ke zone.
@@ -838,7 +1257,7 @@ class BerandaScreenState extends State<BerandaScreen> {
           b,
     ];
     await saveBills(next);
-    await _load();
+    await _load(force: true);
   }
 
   /// Catat: buka sheet prefill, bila tersimpan rekam riwayat bayar
@@ -862,7 +1281,7 @@ class BerandaScreenState extends State<BerandaScreen> {
     await saveBills(all);
     final pays = await loadPayments();
     await savePayments([rec.entry, ...pays]);
-    await _load();
+    await _load(force: true);
   }
 
   static String _ymd(DateTime d) =>
@@ -934,10 +1353,14 @@ class BerandaScreenState extends State<BerandaScreen> {
   }
 
   Widget _body() {
-    if (loading) {
+    // F3: skeleton hanya bila benar-benar belum ada data; bila konten
+    // lama ada, tampilkan itu (dengan indikator "Memperbarui…" di
+    // _content) walau load latar masih jalan. Error total hanya bila
+    // tak ada data sama sekali.
+    if (loading && items.isEmpty) {
       return const BerandaSkeleton(key: ValueKey('beranda-loading'));
     }
-    if (err != null) {
+    if (err != null && items.isEmpty) {
       return ErrorView(
         key: const ValueKey('beranda-error'),
         message: err!,
@@ -1011,18 +1434,39 @@ class BerandaScreenState extends State<BerandaScreen> {
     return (inToday: inT, outToday: outT, txs: txs);
   }
 
-  /// Filter [items] untuk bulan berjalan + tipe tertentu.
-  List<SaasTransaction> _monthFiltered(
-      List<SaasTransaction> items, String type) {
-    final now = DateTime.now();
-    final out = <SaasTransaction>[];
-    for (final t in items) {
-      if (t.type != type) continue;
-      final d = DateTime.tryParse(t.date ?? '');
-      if (d == null) continue;
-      if (d.year == now.year && d.month == now.month) out.add(t);
+  /// Sheet rincian Masuk/Keluar hero (#5): query sendiri per tipe
+  /// (listMonthPage + filter tipe, limit 500) — JANGAN pakai items
+  /// halaman Beranda (100 tx pertama). Bila hasil mentok di limit,
+  /// subtitle jujur '500+ transaksi {bulan}' (bukan klaim lengkap).
+  Future<void> _showHeroTxSheet(String type) async {
+    final prefs = await SharedPreferences.getInstance();
+    final orgId = prefs.getString('active_org_id') ?? '';
+    if (orgId.isEmpty || !mounted) return;
+    List<SaasTransaction> rows;
+    try {
+      rows = await TransactionService().listMonthPage(
+        orgId,
+        month,
+        type: type,
+        limit: 500,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('beranda_err'))),
+      );
+      return;
     }
-    return out;
+    if (!mounted) return;
+    final title =
+        type == 'in' ? tr('beranda_month_in') : tr('beranda_month_out');
+    final subtitle = tr('beranda_tx_line')
+        .replaceFirst(
+          '{n}',
+          rows.length >= 500 ? '500+' : '${rows.length}',
+        )
+        .replaceFirst('{m}', _monthLower());
+    await _showTxListSheet(context, title, rows, subtitle: subtitle);
   }
 
   /// Sapaan hangat berdasarkan waktu, ganti tiap jam (deterministik).
@@ -1070,7 +1514,6 @@ class BerandaScreenState extends State<BerandaScreen> {
     final pctOut = totalOut <= 0 ? null : (surplus / totalOut * 100).round();
     _ensureMemo(items);
     final buckets = _memoBuckets!;
-    final calm = _memoCalm!;
     return ListView(
       key: key,
       padding: const EdgeInsets.fromLTRB(
@@ -1084,6 +1527,22 @@ class BerandaScreenState extends State<BerandaScreen> {
           padding: const EdgeInsets.only(bottom: SsrSpace.sm),
           child: _greetingCard(theme, scheme, _memoToday!),
         ),
+        // F3: indikator refresh latar di atas konten lama (tanpa
+        // kunci strings baru — strings.dart di luar cakupan workstream).
+        if (refreshing) ...[
+          const Row(
+            children: [
+              SizedBox(
+                width: 12,
+                height: 12,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              SizedBox(width: 8),
+              Text('Memperbarui…'),
+            ],
+          ),
+          const SizedBox(height: SsrSpace.sm),
+        ],
         if (orgName.isNotEmpty && orgName != '-') ...[
           Row(
             children: [
@@ -1122,49 +1581,6 @@ class BerandaScreenState extends State<BerandaScreen> {
         const _HomeMenuRow(),
         const SizedBox(height: SsrSpace.md),
         ..._dashSection(),
-        if (streak != null) ...[
-          const SizedBox(height: SsrSpace.md),
-          _StreakCard(streak: streak!),
-        ],
-        if (health != null) ...[
-          const SizedBox(height: SsrSpace.md),
-          _HealthCard(health: health!, delta: healthDelta),
-        ],
-        if (paceWarn + paceDanger > 0) ...[
-          const SizedBox(height: SsrSpace.md),
-          _PaceBanner(warn: paceWarn, danger: paceDanger, onTap: _goBudget),
-        ],
-        for (final n in paceNotes.take(2)) ...[
-          const SizedBox(height: SsrSpace.md),
-          _NudgeCard(cat: n.key, pace: n.value),
-        ],
-        if (insight != null) ...[
-          const SizedBox(height: SsrSpace.md),
-          _InsightCard(insight: insight!, onDismiss: _dismissInsight),
-        ],
-        if (emergency != null || nearGoal != null) ...[
-          const SizedBox(height: SsrSpace.md),
-          _DreamCard(
-            emergency: emergency,
-            goal: nearGoal,
-            goalAuto: nearAuto,
-            onTap: _openGoals,
-          ),
-        ],
-        const SizedBox(height: SsrSpace.md),
-        _LevelRow(xp: gameXp, onTap: _openArcade),
-        if (calm.any((b) => b)) ...[
-          const SizedBox(height: SsrSpace.md),
-          _CalmWeeks(weeks: calm),
-        ],
-        const SizedBox(height: SsrSpace.md),
-        PremiumSectionHeader(
-          title: tr('reminder_title'),
-          actionLabel: tr('r_see_all'),
-          onAction: _openBills,
-        ),
-        const SizedBox(height: SsrSpace.sm),
-        _ReminderCard(bills: upcomingBills, onTap: _openBills),
         const SizedBox(height: SsrSpace.xl),
         if (billsDue.isNotEmpty) ...[
           _BillsSuggest(
@@ -1214,6 +1630,13 @@ class BerandaScreenState extends State<BerandaScreen> {
 
   /// Hero Paper Ledger: satu permukaan terangkat, nominal sebagai fokus.
   /// Data & copy tidak berubah (surplus/defisit, selisih, pctOut, bar share).
+  /// Hero gradient sesuai tema kartu saldo (temuan #2, opsi B):
+  /// latar gradient navy/ocean/midnight/steel dari [cardTheme],
+  /// teks selalu DribTokens.onNavy (kontras aman di semua varian —
+  /// keempat gradient gelap, di light maupun dark mode; di dark mode
+  /// border + bayangan memisahkan kartu dari latar). Data & copy
+  /// tidak berubah (surplus/defisit, selisih, pctOut, bar share).
+  /// Sheet rincian Masuk/Keluar kini query sendiri per tipe (#5).
   Widget _surplusCard(
     double totalIn,
     double totalOut,
@@ -1222,135 +1645,148 @@ class BerandaScreenState extends State<BerandaScreen> {
     int? pctOut,
   ) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
     final positive = surplus >= 0;
-    final moneyIn = dark ? const Color(0xFF5FCBB0) : const Color(0xFF0E4B44);
-    final moneyOut = dark ? const Color(0xFFE88A79) : const Color(0xFFA3362A);
+    // Teks terang di atas gradient gelap (bukan warna tema terang).
+    const moneyIn = Color(0xFF5FCBB0);
+    const moneyOut = Color(0xFFE88A79);
     final share = inShare < 0 ? 0.0 : (inShare > 1 ? 1.0 : inShare);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: scheme.outline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return ValueListenableBuilder<String>(
+      valueListenable: cardTheme,
+      builder: (context, themeId, _) {
+        const onGrad = DribTokens.onNavy;
+        final onGradDim = onGrad.withValues(alpha: 0.75);
+        final onGradFaint = onGrad.withValues(alpha: 0.25);
+        return Container(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+          decoration: BoxDecoration(
+            gradient: _heroGradient(themeId),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: onGrad.withValues(alpha: 0.15)),
+            boxShadow: DribTokens.cardShadow,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  (positive ? tr('beranda_surplus') : tr('beranda_defisit'))
-                      .toUpperCase(),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.1,
-                  ),
-                ),
-              ),
-              Text(
-                monthLabel(month),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          GestureDetector(
-            onTap: widget.onLaporan == null ? null : () => widget.onLaporan!(),
-            behavior:
-                widget.onLaporan == null ? null : HitTestBehavior.opaque,
-            child: Text(
-              amt(surplus),
-              style: TextStyle(
-                fontFamily: SsrFonts.body,
-                fontSize: 34,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -1.2,
-                height: 1.15,
-                color: scheme.onSurface,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            tr('beranda_diff').replaceFirst('{m}', _monthLower()),
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 14),
-          Container(height: 1, color: scheme.outline),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _heroFlow(
-                  tr('tx_in'),
-                  amt(totalIn),
-                  AppIcons.arrowDown,
-                  moneyIn,
-                  onTap: () => _showTxListSheet(
-                      context, tr('beranda_month_in'), _monthFiltered(items, 'in')),
-                ),
-              ),
-              Container(
-                width: 1,
-                height: 34,
-                color: scheme.outline,
-                margin: const EdgeInsets.symmetric(horizontal: 14),
-              ),
-              Expanded(
-                child: _heroFlow(
-                  tr('tx_out'),
-                  amt(totalOut),
-                  AppIcons.arrowUp,
-                  moneyOut,
-                  onTap: () => _showTxListSheet(
-                      context, tr('beranda_month_out'), _monthFiltered(items, 'out')),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: SizedBox(
-              height: 4,
-              child: Stack(
+              Row(
                 children: [
-                  Positioned.fill(
-                    child: ColoredBox(color: scheme.outline),
-                  ),
-                  Positioned.fill(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: share,
-                        heightFactor: 1,
-                        child: ColoredBox(color: moneyIn),
+                  Expanded(
+                    child: Text(
+                      (positive
+                              ? tr('beranda_surplus')
+                              : tr('beranda_defisit'))
+                          .toUpperCase(),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: onGradDim,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.1,
                       ),
+                    ),
+                  ),
+                  Text(
+                    monthLabel(month),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: onGradDim,
                     ),
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: 6),
+              GestureDetector(
+                onTap: widget.onLaporan == null
+                    ? null
+                    : () => widget.onLaporan!(),
+                behavior: widget.onLaporan == null
+                    ? null
+                    : HitTestBehavior.opaque,
+                child: Text(
+                  amt(surplus),
+                  style: TextStyle(
+                    fontFamily: SsrFonts.body,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -1.2,
+                    height: 1.15,
+                    color: onGrad,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                tr('beranda_diff').replaceFirst('{m}', _monthLower()),
+                style:
+                    theme.textTheme.bodySmall?.copyWith(color: onGradDim),
+              ),
+              const SizedBox(height: 14),
+              Container(height: 1, color: onGradFaint),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _heroFlow(
+                      tr('tx_in'),
+                      amt(totalIn),
+                      AppIcons.arrowDown,
+                      moneyIn,
+                      labelColor: onGradDim,
+                      onTap: () => _showHeroTxSheet('in'),
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 34,
+                    color: onGradFaint,
+                    margin: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  Expanded(
+                    child: _heroFlow(
+                      tr('tx_out'),
+                      amt(totalOut),
+                      AppIcons.arrowUp,
+                      moneyOut,
+                      labelColor: onGradDim,
+                      onTap: () => _showHeroTxSheet('out'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: SizedBox(
+                  height: 4,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: ColoredBox(color: onGradFaint),
+                      ),
+                      Positioned.fill(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: FractionallySizedBox(
+                            widthFactor: share,
+                            heightFactor: 1,
+                            child: const ColoredBox(color: moneyIn),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (pctOut != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  tr('beranda_vs_out').replaceFirst(
+                      '{p}', '${pctOut >= 0 ? '+' : ''}$pctOut'),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: onGradDim),
+                ),
+              ],
+            ],
           ),
-          if (pctOut != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              tr('beranda_vs_out').replaceFirst(
-                  '{p}', '${pctOut >= 0 ? '+' : ''}$pctOut'),
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ],
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -1361,6 +1797,7 @@ class BerandaScreenState extends State<BerandaScreen> {
     IconData icon,
     Color tint, {
     VoidCallback? onTap,
+    Color? labelColor,
   }) {
     final theme = Theme.of(context);
     return GestureDetector(
@@ -1376,8 +1813,9 @@ class BerandaScreenState extends State<BerandaScreen> {
               Expanded(
                 child: Text(
                   label,
-                  style: theme.textTheme.labelSmall
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                      color: labelColor ??
+                          theme.colorScheme.onSurfaceVariant),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -1469,10 +1907,12 @@ class _PeriodPills extends StatelessWidget {
 /// bulan ini). Tap item -> detail ala Ollo.
 class _TxListSheet extends StatelessWidget {
   final String title;
+  final String? subtitle;
   final List<SaasTransaction> items;
   final ValueChanged<SaasTransaction> onTapItem;
   const _TxListSheet({
     required this.title,
+    this.subtitle,
     required this.items,
     required this.onTapItem,
   });
@@ -1510,6 +1950,15 @@ class _TxListSheet extends StatelessWidget {
                 .titleMedium
                 ?.copyWith(fontWeight: FontWeight.w700),
           ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              subtitle!,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           Flexible(
             child: items.isEmpty

@@ -8,7 +8,6 @@ const _kLocale = 'app_locale';
 const _kCurrency = 'app_currency';
 const _kFontScale = 'app_font_scale';
 const _kUiListStyle = 'ui_list_style';
-const _kHomeMenuOrder = 'home_menu_order';
 const _kInputDefaultCurrency = 'input_default_currency';
 const _kReportsTopN = 'reports_topn';
 const _kReportsOrder = 'reports_section_order';
@@ -40,7 +39,6 @@ final localeCode = ValueNotifier<String>('id');
 final currencyCode = ValueNotifier<String>('IDR');
 final fontScale = ValueNotifier<double>(1.0);
 final uiListStyle = ValueNotifier<String>('comfortable');
-final homeMenuOrder = ValueNotifier<List<String>>([]);
 final inputDefaultCurrency = ValueNotifier<String>('IDR');
 final reportsTopN = ValueNotifier<bool>(true);
 final reportSectionOrder = ValueNotifier<List<String>>(const [
@@ -135,9 +133,6 @@ Future<void> loadAppSettings(SharedPreferences prefs) async {
       ? hp!
       : homeDefaultPeriod.value;
   balanceShowDecimal.value = prefs.getBool(_kBalanceShowDecimal) ?? true;
-  homeMenuOrder.value = List<String>.of(
-    prefs.getStringList(_kHomeMenuOrder) ?? [],
-  );
   final defCur = prefs.getString(_kInputDefaultCurrency) ?? 'IDR';
   inputDefaultCurrency.value = kCurrencySymbols.containsKey(defCur)
       ? defCur
@@ -240,13 +235,6 @@ Future<void> setBalanceShowDecimal(bool v) async {
   balanceShowDecimal.value = v;
   final prefs = await SharedPreferences.getInstance();
   await prefs.setBool(_kBalanceShowDecimal, v);
-}
-
-Future<void> setHomeMenuOrder(List<String> v) async {
-  final nv = List<String>.of(v);
-  homeMenuOrder.value = nv;
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.setStringList(_kHomeMenuOrder, nv);
 }
 
 Future<void> setInputDefaultCurrency(String v) async {

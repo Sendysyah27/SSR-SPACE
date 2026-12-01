@@ -60,8 +60,10 @@ class LabeledSectionCard extends StatelessWidget {
 
 /// Varian kartu dari [LabeledSectionCard] (Batch 5 — Pengaturan).
 /// API sama persis (label/icon/children/margin) agar pemakaian bisa
-/// diganti 1:1; body dirender di atas kartu putih flat gaya frame
-/// mockup (batch 287 tahap 5b; dulu navy TAHAP 10).
+/// diganti 1:1; body dirender di atas kartu sadar-tema [DribTokens.cardOf]
+/// (putih di light, gelap di dark) dengan teks sadar-tema
+/// ([DribTokens.inkOf]/[DribTokens.secondaryOf]) — teks default navy
+/// di atas kartu putih flat sudah basi sejak kartu jadi cardOf.
 class GlassLabeledCard extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -81,9 +83,10 @@ class GlassLabeledCard extends StatelessWidget {
     final ic = icon;
     final m = margin;
     final base = Theme.of(context);
-    const labelColor = DribTokens.textSecondary;
-    // Batch 287 tahap 5b: kartu putih flat plek frame; teks default navy.
-    // Kontrol dengan warna eksplisit (error, emas, dsb.) tak ikut berubah.
+    final labelColor = DribTokens.secondaryOf(context);
+    // Kartu sadar-tema (cardOf); teks default ikut tema (inkOf) supaya
+    // terbaca di kedua mode. Kontrol dengan warna eksplisit (error,
+    // emas, dsb.) tak ikut berubah.
     return Container(
       margin: m == EdgeInsets.zero ? null : m,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -96,33 +99,34 @@ class GlassLabeledCard extends StatelessWidget {
       child: Theme(
         data: base.copyWith(
           textTheme: base.textTheme.apply(
-            bodyColor: DribTokens.navy,
-            displayColor: DribTokens.navy,
+            bodyColor: DribTokens.inkOf(context),
+            displayColor: DribTokens.inkOf(context),
           ),
-          iconTheme: base.iconTheme.copyWith(color: DribTokens.navy),
+          iconTheme:
+              base.iconTheme.copyWith(color: DribTokens.inkOf(context)),
           dividerTheme:
-              const DividerThemeData(color: DribTokens.border),
+              DividerThemeData(color: DribTokens.borderOf(context)),
           inputDecorationTheme:
               base.inputDecorationTheme.copyWith(
             labelStyle:
-                const TextStyle(color: labelColor, fontSize: 13),
+                TextStyle(color: labelColor, fontSize: 13),
             hintStyle:
-                const TextStyle(color: labelColor, fontSize: 13),
+                TextStyle(color: labelColor, fontSize: 13),
             floatingLabelStyle:
-                const TextStyle(color: labelColor, fontSize: 13),
-            prefixIconColor: DribTokens.textSecondary,
-            suffixIconColor: DribTokens.textSecondary,
+                TextStyle(color: labelColor, fontSize: 13),
+            prefixIconColor: DribTokens.secondaryOf(context),
+            suffixIconColor: DribTokens.secondaryOf(context),
           ),
         ),
         child: DefaultTextStyle(
-          style: const TextStyle(color: DribTokens.navy),
+          style: TextStyle(color: DribTokens.inkOf(context)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (ic == null)
                 Text(label,
-                    style: const TextStyle(
-                        color: DribTokens.navy,
+                    style: TextStyle(
+                        color: DribTokens.inkOf(context),
                         fontSize: 13,
                         fontWeight: FontWeight.w800))
               else
@@ -131,12 +135,12 @@ class GlassLabeledCard extends StatelessWidget {
                     DuoIcon(
                       ic,
                       size: 14,
-                      color: DribTokens.primaryStrong,
+                      color: DribTokens.primaryOf(context),
                     ),
                     const SizedBox(width: SsrSpace.xs),
                     Text(label,
-                        style: const TextStyle(
-                            color: DribTokens.navy,
+                        style: TextStyle(
+                            color: DribTokens.inkOf(context),
                             fontSize: 13,
                             fontWeight: FontWeight.w800)),
                   ],

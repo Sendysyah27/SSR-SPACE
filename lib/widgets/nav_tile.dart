@@ -31,19 +31,19 @@ class NavTile extends StatelessWidget {
       leading: _NavIconTile(icon),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
-          color: DribTokens.navy,
+          color: DribTokens.inkOf(context),
         ),
       ),
       subtitle: s != null
           ? Text(
               s,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: DribTokens.textSecondary,
+                color: DribTokens.secondaryOf(context),
               ),
             )
           : null,

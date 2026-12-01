@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/services/foreground_track.dart';
 import 'package:ssr_space/services/notif_parse.dart';
 import 'package:ssr_space/services/notif_track_service.dart';
+import 'package:ssr_space/services/wallet_match.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/theme/app_theme.dart';
@@ -124,6 +125,12 @@ class _TrackWizardScreenState extends State<TrackWizardScreen> {
     setState(() => catFor[label] = v);
   }
 
+  /// Satu sumber kebenaran dengan jalur live ([matchWalletName] di
+  /// `wallet_match.dart`): mapping eksplisit menang, lalu nama persis,
+  /// lalu contains, lalu alias. Bila dompet hasil match juga diklaim
+  /// label lain (mis. "Blue Bca" untuk BCA dan Blu), kembalikan null —
+  /// sama seperti jalur live yang menahan insert — supaya wizard tidak
+  /// menampilkan pemetaan yang sebenarnya salah.
   String? _autoMatchLabel(String label) {
     final mapped = walletFor[label];
     if (mapped != null && mapped.isNotEmpty) {
@@ -131,10 +138,18 @@ class _TrackWizardScreenState extends State<TrackWizardScreen> {
         if (w.id == mapped) return w.name;
       }
     }
-    final target = label.toLowerCase();
+    final refs = wallets.map((w) => (id: w.id, name: w.name)).toList();
+    final id = matchWalletName(label, refs);
+    if (id == null) return null;
+    if (walletClaimConflict(
+      label,
+      refs,
+      watchedApps.map((a) => a.label).toList(),
+    )) {
+      return null;
+    }
     for (final w in wallets) {
-      final n = w.name.toLowerCase();
-      if (n == target || n.contains(target)) return w.name;
+      if (w.id == id) return w.name;
     }
     return null;
   }

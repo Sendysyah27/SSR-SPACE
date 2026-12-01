@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ssr_space/services/notif_track_service.dart';
 import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/utils/diag_log.dart';
@@ -25,6 +27,10 @@ void foregroundStartCallback() {
 }
 
 /// Service hanya menjaga proses hidup; event notif tetap di stream plugin.
+/// Sinyal rescan dikirim dari isolate background ke isolate utama
+/// (`onRepeatEvent` → `sendDataToMain('notif_rescan')`); isolate utama
+/// yang menjalankan `NotifTrack.rescanOnForeground()` (throttle 60 dtk),
+/// karena stream plugin + MethodChannel tidak tersedia di isolate ini.
 class _PassiveTaskHandler extends TaskHandler {
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
@@ -34,6 +40,12 @@ class _PassiveTaskHandler extends TaskHandler {
   @override
   void onRepeatEvent(DateTime timestamp) {
     DiagLog.write('DIAG fg onRepeat');
+    try {
+      FlutterForegroundTask.sendDataToMain('notif_rescan');
+    } catch (e) {
+      // best-effort: sinyal gagal = rescan berikutnya dari MainShell.
+      DiagLog.write('DIAG fg onRepeat send gagal: $e');
+    }
   }
 
   @override
@@ -44,13 +56,27 @@ class _PassiveTaskHandler extends TaskHandler {
 
 class ForegroundTrack {
   static bool _inited = false;
+  static bool _rescanCallbackRegistered = false;
   static const _serviceId = 256;
   static const _title = 'SSR SPACE aktif';
   static const _text = 'Memantau transaksi masuk';
 
+  /// Callback isolate utama: sinyal dari TaskHandler (background isolate).
+  /// Hanya sinyal `'notif_rescan'` yang ditangani; rescan di-throttle
+  /// 60 detik di [NotifTrack.rescanOnForeground].
+  static void _onTaskData(Object data) {
+    if (data == 'notif_rescan') {
+      unawaited(NotifTrack.rescanOnForeground());
+    }
+  }
+
   static void initOnce() {
     if (_inited || !Platform.isAndroid) return;
     FlutterForegroundTask.initCommunicationPort();
+    if (!_rescanCallbackRegistered) {
+      FlutterForegroundTask.addTaskDataCallback(_onTaskData);
+      _rescanCallbackRegistered = true;
+    }
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
         channelId: 'ssr_track',
@@ -66,7 +92,7 @@ class ForegroundTrack {
       ),
       foregroundTaskOptions: ForegroundTaskOptions(
         eventAction: ForegroundTaskEventAction.nothing(),
-        autoRunOnBoot: false,
+        autoRunOnBoot: true,
         autoRunOnMyPackageReplaced: true,
         allowWakeLock: true,
       ),

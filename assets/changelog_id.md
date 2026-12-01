@@ -1,5 +1,21 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.83.1+299
+
+1. Pelacakan otomatis kini memindai notifikasi aktif setiap kali app dibuka atau dibuka kembali — transaksi dari notifikasi yang masuk saat app mati tidak lagi menunggu sampai kamu membuka layar Pelacakan.
+2. Blu dan BCA kini benar-benar dipisah: notifikasi BCA/myBCA tidak lagi masuk dompet Blu, dan dompet yang diklaim dua bank ditahan sampai kamu memetakan dompetnya secara manual.
+3. Profil dan Pengaturan kini terbaca di mode gelap (teks tidak lagi gelap di atas kartu gelap).
+4. Beranda lebih cepat dan tidak lagi kosong saat memuat: data lama tetap tampil sambil data baru dimuat, dan kartu yang gagal memuat bisa dicoba ulang sendiri.
+5. Kartu saldo kini mengikuti tema kartu yang kamu pilih di Pengaturan, dan layar Susun kini menampilkan 14 kartu.
+
+## What's new in 2.83.1+299
+
+1. Auto-tracking now scans active notifications every time the app opens or returns to foreground — transactions from notifications received while the app was dead no longer wait until you open the Tracking screen.
+2. Blu and BCA are now truly separated: BCA/myBCA notifications no longer land in a Blu wallet, and a wallet claimed by two banks is held until you map it manually.
+3. Profile and Settings are now readable in dark mode (text is no longer dark on a dark card).
+4. Home is faster and no longer goes blank while loading: old data stays visible while fresh data loads, and any card that fails to load can be retried on its own.
+5. The balance card now follows the card theme you picked in Settings, and the Arrange screen now shows 14 cards.
+
 ## Yang baru di 2.83.0+298
 
 1. Perbaikan internal (kebersihan kode, tanpa perubahan perilaku) setelah batch keamanan 2.83.0+297.
@@ -8,7 +24,7 @@
 
 1. Internal cleanup (code hygiene, no behavior change) following the 2.83.0+297 security batch.
 
-Versi terpasang: 2.83.0+298.
+Versi terpasang: 2.83.1+299.
 
 ## Yang baru di 2.83.0+297
 

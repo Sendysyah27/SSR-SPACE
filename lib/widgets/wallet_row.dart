@@ -63,19 +63,19 @@ class WalletRow extends StatelessWidget {
               children: [
                 Text(
                   name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: DribTokens.navy,
+                    color: DribTokens.inkOf(context),
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   typeLabel,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: DribTokens.textSecondary,
+                    color: DribTokens.secondaryOf(context),
                   ),
                 ),
               ],
@@ -88,10 +88,10 @@ class WalletRow extends StatelessWidget {
               textAlign: TextAlign.end,
               style: balanceText == tr('w_notloaded')
                   ? Theme.of(context).textTheme.bodySmall
-                  : const TextStyle(
+                  : TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 13.5,
-                      color: DribTokens.navy,
+                      color: DribTokens.inkOf(context),
                       fontFeatures: [
                         FontFeature.tabularFigures()
                       ],

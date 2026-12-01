@@ -83,6 +83,19 @@ Map<String, dynamic> txUpdatePayload({
 /// (date DESC, created_at DESC) dipakai semua halaman supaya tak loncat.
 const txPageSize = 100;
 
+/// Kolom yang dipakai list + detail (TxRow + sheet detail): semua
+/// kecuali `source_hash` (hash dedup internal, tak pernah tampil).
+/// Daftar eksplisit supaya kolom baru di server tak ikut membebani
+/// payload. `id`/`org_id`/`amount` wajib ada — [SaasTransaction.fromMap]
+/// melempar bila hilang dan [SaasTransaction.tryFromMap] membuang baris.
+const _txListColumns =
+    'id,org_id,type,amount,wallet_id,to_wallet_id,category,note,date,code,'
+    'created_at,source_package,created_by';
+
+/// Kolom agregat listRange: hanya yang dipakai insight/darurat/goal/
+/// tabungan (type/category/amount/date) + kolom wajib tryFromMap.
+const _txAggColumns = 'id,org_id,type,category,amount,date';
+
 /// True bila kemungkinan masih ada halaman berikut (yang datang penuh).
 /// Murni Dart — dasar infinite scroll, bisa di-test tanpa backend.
 bool txPageHasMore(int fetched, int limit) => fetched >= limit;
@@ -105,7 +118,7 @@ class TransactionService {
     try {
       final rows = await SupabaseConfig.client
           .from('transactions')
-          .select()
+          .select(_txListColumns)
           .eq('org_id', orgId)
           .gte('date', monthStart(month))
           .lt('date', monthEnd(month))
@@ -154,19 +167,23 @@ class TransactionService {
   /// insert baru saat scroll menggeser baris sehingga duplikat/terlewat.
   /// Kursor = item terakhir halaman sebelumnya; order (date, created_at, id)
   /// DESC dengan id sebagai tiebreaker deterministik.
+  /// [type]: bila diisi ('in'/'out'), hanya baris tipe itu — dipakai
+  /// sheet rincian hero Beranda supaya tak terbatas 100 baris halaman.
   Future<List<SaasTransaction>> listMonthPage(
     String orgId,
     String month, {
     SaasTransaction? after,
     int limit = txPageSize,
+    String? type,
   }) async {
     try {
       var q = SupabaseConfig.client
           .from('transactions')
-          .select()
+          .select(_txListColumns)
           .eq('org_id', orgId)
           .gte('date', monthStart(month))
           .lt('date', monthEnd(month));
+      if (type != null && type.isNotEmpty) q = q.eq('type', type);
       final ad = after?.date;
       final ac = after?.createdAt;
       if (after != null && ad != null && ac != null) {
@@ -227,7 +244,7 @@ class TransactionService {
   }) async {
     final rows = await SupabaseConfig.client
         .from('transactions')
-        .select()
+        .select(_txAggColumns)
         .eq('org_id', orgId)
         .gte('date', startYmd)
         .lt('date', endYmd)

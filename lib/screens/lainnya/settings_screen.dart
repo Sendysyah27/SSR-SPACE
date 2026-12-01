@@ -755,10 +755,10 @@ class _CardThemeCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: DribTokens.textSecondary,
+              color: DribTokens.secondaryOf(context),
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1630,7 +1630,7 @@ class _PinCardState extends State<_PinCard> {
         if (step == 'checkOld') ...[
           Text(tr('st_pin_old'), style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: SsrSpace.sm),
-          PinField(controller: oldC, length: 6, digitColor: DribTokens.navy),
+          PinField(controller: oldC, length: 6, digitColor: DribTokens.inkOf(context)),
           const SizedBox(height: SsrSpace.md),
           PinPad(controller: oldC, length: 6),
           const SizedBox(height: SsrSpace.md),
@@ -1775,7 +1775,7 @@ class _NewPinFormState extends State<_NewPinForm> {
           length: 6,
           selected: _activePin == 0,
           onTap: () => _select(0),
-          digitColor: DribTokens.navy,
+          digitColor: DribTokens.inkOf(context),
         ),
         const SizedBox(height: SsrSpace.md),
         PinField(
@@ -1783,7 +1783,7 @@ class _NewPinFormState extends State<_NewPinForm> {
           length: 6,
           selected: _activePin == 1,
           onTap: () => _select(1),
-          digitColor: DribTokens.navy,
+          digitColor: DribTokens.inkOf(context),
         ),
         const SizedBox(height: SsrSpace.lg),
         PinPad(

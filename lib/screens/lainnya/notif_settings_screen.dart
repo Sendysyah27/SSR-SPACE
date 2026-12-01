@@ -7,6 +7,7 @@ import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/services/foreground_track.dart';
 import 'package:ssr_space/services/notif_parse.dart';
 import 'package:ssr_space/services/notif_track_service.dart';
+import 'package:ssr_space/services/wallet_match.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
@@ -46,6 +47,10 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
   }
 
   Future<void> _load() async {
+    // Antrean persisten event tertahan: muat ke recent bila recent kosong
+    // (mis. proses sempat mati) supaya "Terakhir terlihat" + Simpan
+    // manual tetap ada tanpa menunggu notifikasi yang sama masuk lagi.
+    await NotifTrack.loadHeldQueue();
     final prefs = await SharedPreferences.getInstance();
     final g = await NotifTrack.permissionGranted();
     final conn = g ? await NotifTrack.isServiceConnected() : false;
@@ -132,6 +137,13 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
     setState(() => catFor[label] = v);
   }
 
+  /// Nama dompet untuk [label]: mapping eksplisit dulu, lalu SATU sumber
+  /// kebenaran yang sama dengan jalur live ([matchWalletName]).
+  /// Bila dompet hasil auto-match diklaim 2+ label (konflik), nama tetap
+  /// ditampilkan supaya user tahu dompet mana yang diperebutkan — baris
+  /// itu sekaligus menampilkan peringatan konflik (lihat
+  /// [_isWalletConflict]); jalur live sendiri menahan insert untuk
+  /// label itu sampai ada pemetaan eksplisit.
   String? _autoMatchLabel(String label) {
     final mapped = walletFor[label];
     if (mapped != null && mapped.isNotEmpty) {
@@ -139,12 +151,27 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
         if (w.id == mapped) return w.name;
       }
     }
-    final target = label.toLowerCase();
+    final refs = wallets.map((w) => (id: w.id, name: w.name)).toList();
+    final id = matchWalletName(label, refs);
+    if (id == null) return null;
     for (final w in wallets) {
-      final n = w.name.toLowerCase();
-      if (n == target || n.contains(target)) return w.name;
+      if (w.id == id) return w.name;
     }
     return null;
+  }
+
+  /// True bila dompet hasil auto-match [label] juga cocok untuk label lain
+  /// (mis. "Blue Bca" untuk BCA dan Blu). Mapping eksplisit = pilihan
+  /// sadar user, bukan konflik — tidak pernah dilaporkan.
+  bool _isWalletConflict(String label) {
+    final mapped = walletFor[label];
+    if (mapped != null && mapped.isNotEmpty) return false;
+    final refs = wallets.map((w) => (id: w.id, name: w.name)).toList();
+    return walletClaimConflict(
+      label,
+      refs,
+      watchedApps.map((a) => a.label).toList(),
+    );
   }
 
   Future<void> _requestPermission() async {
@@ -212,6 +239,7 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
             walletFor: walletFor,
             catFor: catFor,
             resolveWalletName: _autoMatchLabel,
+            isWalletConflict: _isWalletConflict,
             onToggle: _setApp,
             onWallet: _setWallet,
             onCategory: _setCat,
@@ -539,6 +567,7 @@ class _BankMappingCard extends StatelessWidget {
   final Map<String, String?> walletFor;
   final Map<String, String> catFor;
   final String? Function(String label) resolveWalletName;
+  final bool Function(String label) isWalletConflict;
   final Future<void> Function(String label, bool value) onToggle;
   final Future<void> Function(String label, String? id) onWallet;
   final Future<void> Function(String label, String value) onCategory;
@@ -549,6 +578,7 @@ class _BankMappingCard extends StatelessWidget {
     required this.walletFor,
     required this.catFor,
     required this.resolveWalletName,
+    required this.isWalletConflict,
     required this.onToggle,
     required this.onWallet,
     required this.onCategory,
@@ -585,6 +615,7 @@ class _BankMappingCard extends StatelessWidget {
               ].join(' | '),
               value: perApp[app.label] ?? true,
               onChanged: (v) => onToggle(app.label, v),
+              walletConflict: isWalletConflict(app.label),
               showMapping: wallets.isNotEmpty,
               walletValue: walletFor[app.label],
               wallets: wallets,

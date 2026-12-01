@@ -106,3 +106,13 @@ void main() {
     expect(saveErrorStatus(err), 'Gagal simpan: P0001');
   });
 }
+
+// Catatan (audit Blu vs BCA, 1 Des 2026): `NotifTrack.resolveWalletId`
+// TIDAK dites di sini — ia memanggil `WalletService().list()` (Supabase
+// live) dan tidak bisa di-mock tanpa refactor service itu. Perilakunya
+// ditutup dua lapis: (1) `test/wallet_match_test.dart` menguji helper
+// `matchWalletName`/`walletClaimConflict` yang dipakai `resolveWalletId`
+// (persis → contains → alias; myBCA tanpa alias bca; konflik "Blue Bca"
+// → tahan); (2) tes HP audit Blu vs BCA §7 (Tes A–C) memverifikasi
+// routing dompet end-to-end. Antrean persisten dites di
+// `test/notif_rescan_test.dart`.

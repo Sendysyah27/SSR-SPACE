@@ -49,6 +49,18 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   bool _resumed = true;
   bool _detailOpen = false;
 
+  /// F4 — reload tab bersyarat: tab yang sudah dimuat + belum kotor +
+  /// masih dalam TTL tak dimuat ulang saat dipilih. [index] 0..3.
+  /// Tab 0 dianggap sudah dimuat saat start (Beranda _load di initState).
+  final _tabLoaded = [true, false, false, false];
+  final _tabDirty = [false, false, false, false];
+  final _tabLoadedAt = <DateTime?>[DateTime.now(), null, null, null];
+  static const _tabTtl = Duration(seconds: 60);
+
+  /// Throttle _reloadAll: paling cepat 1 tembakan per 500 ms; panggilan
+  /// di dalam jendela hanya menandai kotor (dimuat saat tab dipilih).
+  DateTime? _lastReloadAllAt;
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +68,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     // force: resubscribe bila stream sempat error / app resume dari background
     NotifTrack.ensureListening(force: true);
     unawaited(ForegroundTrack.syncFromPrefs());
+    // Rescan shade (throttle 60 dtk di dalam): notifikasi yang masuk saat
+    // proses mati langsung diproses saat app dibuka — jangan tunggu user
+    // membuka layar "Pelacakan otomatis" (RC-1 audit parser, 1 Des 2026).
+    unawaited(NotifTrack.rescanOnForeground());
     unawaited(_ensureRealtime());
     // Pengumuman baru: notif sekali per id + segarkan badge hub (fail-silent).
     unawaited(_checkAnnouncements());
@@ -106,11 +122,21 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   /// Muat ulang semua tab (dipakai burst realtime).
+  /// Debounce/throttle 500 ms + tandai semua tab kotor; yang dimuat
+  /// ulang seketika hanya tab aktif — tab lain menyusul saat dipilih
+  /// (lihat _reloadTab: flag kotor memaksa reload).
   void _reloadAll() {
-    berandaKey.currentState?.reload();
-    txKey.currentState?.reload();
-    budgetKey.currentState?.reload();
-    reportsKey.currentState?.reload();
+    for (var i = 0; i < _tabDirty.length; i++) {
+      _tabDirty[i] = true;
+    }
+    final last = _lastReloadAllAt;
+    if (last != null &&
+        DateTime.now().difference(last) <
+            const Duration(milliseconds: 500)) {
+      return;
+    }
+    _lastReloadAllAt = DateTime.now();
+    _reloadTab(index, force: true);
   }
 
   /// Alert budget baru (mis. dicatat perangkat lain). Idempoten.
@@ -139,6 +165,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       unawaited(_checkRelock());
       NotifTrack.ensureListening(force: true);
       unawaited(ForegroundTrack.syncFromPrefs());
+      // Rescan shade (throttle 60 dtk di dalam) — lihat initState.
+      unawaited(NotifTrack.rescanOnForeground());
       // Realtime bisa putus saat background: pastikan ulang + muat ulang
       // (reload ini juga fallback bila realtime mati total).
       unawaited(_ensureRealtime());
@@ -308,7 +336,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         builder: (_) => OtherScreen(session: widget.session),
       ),
     );
-    if (mounted) _reloadTab(index);
+    if (mounted) _reloadTab(index, force: true);
   }
 
   /// Mang AI dibuka sebagai route (bukan tab): dari sheet Aksi Cepat.
@@ -317,7 +345,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const AiChatScreen()),
     );
-    if (mounted) _reloadTab(index);
+    if (mounted) _reloadTab(index, force: true);
   }
 
   void _select(int i) {
@@ -327,8 +355,26 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   /// Muat ulang tab yang dibuka supaya data baru (otomatis/manual)
   /// langsung tampil tanpa keluar-masuk app.
-  void _reloadTab(int i) {
-    if (i == 0) berandaKey.currentState?.reload();
+  ///
+  /// Bersyarat (F4): dilewati bila tab sudah dimuat, belum kotor, dan
+  /// load terakhir masih dalam TTL 60 dtk — pindah tab saat itu hanya
+  /// ganti [index] (IndexedStack sudah menyimpan state tab). [force]
+  /// dipakai pemanggil eksplisit (simpan / _reloadAll); kotor juga
+  /// memaksa reload segar (Beranda dilewati cache TTL-nya).
+  void _reloadTab(int i, {bool force = false}) {
+    if (!force) {
+      final at = _tabLoadedAt[i];
+      final fresh = _tabLoaded[i] &&
+          !_tabDirty[i] &&
+          at != null &&
+          DateTime.now().difference(at) < _tabTtl;
+      if (fresh) return;
+    }
+    final wasDirty = _tabDirty[i];
+    _tabDirty[i] = false;
+    _tabLoaded[i] = true;
+    _tabLoadedAt[i] = DateTime.now();
+    if (i == 0) berandaKey.currentState?.reload(force: force || wasDirty);
     if (i == 1) txKey.currentState?.reload();
     if (i == 2) budgetKey.currentState?.reload();
     if (i == 3) reportsKey.currentState?.reload();

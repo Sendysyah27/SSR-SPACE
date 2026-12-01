@@ -1753,6 +1753,14 @@ const _t = <String, Map<String, String>>{
     'id': 'Gagal memindai notifikasi aktif',
     'en': 'Failed to scan active notifications',
   },
+  'svc_scan_recent': {
+    'id': 'Baru dipindai kurang dari 1 menit lalu',
+    'en': 'Scanned less than a minute ago',
+  },
+  'nt_wallet_conflict': {
+    'id': 'Dompet ini dipakai 2 app — pilih dompet berbeda',
+    'en': 'This wallet is used by 2 apps — pick a different wallet',
+  },
   'st_notwatched': {'id': 'Bukan app terpantau', 'en': 'Not a watched app'},
   'st_masteroff': {
     'id': 'Master pelacakan mati',

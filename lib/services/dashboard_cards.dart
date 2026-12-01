@@ -3,7 +3,28 @@
 // via stringList, hidden di `dashboard_hidden` (pola reports_section_order).
 
 /// Id kartu yang dikenal, sekaligus urutan default.
-const kDashboardDefault = ['budget', 'fitur', 'utang', 'allowance', 'networth'];
+///
+/// 5 kartu dashboard lama (budget/fitur/utang/allowance/networth) +
+/// 9 kartu yang tadinya di-render di luar sistem Susun (streak/health/
+/// pace/nudge/insight/dream/level/calm/reminder). 'pace' = banner
+/// waspada/bahaya; 'nudge' = maks 2 kartu kategori ngebut. Transaksi
+/// Terakhir sengaja tetap di luar sistem susun (tampil apa adanya).
+const kDashboardDefault = [
+  'budget',
+  'fitur',
+  'utang',
+  'allowance',
+  'networth',
+  'streak',
+  'health',
+  'pace',
+  'nudge',
+  'insight',
+  'dream',
+  'level',
+  'calm',
+  'reminder',
+];
 
 /// Parse toleran: rusak/kosong/asing jatuh ke default (fail-open).
 /// Id default yang belum ada di simpanan lama dilengkapi di belakang
@@ -49,4 +70,21 @@ String budgetLight({
   if (pct >= 100) return 'red';
   if (pct >= warnPct) return 'gold';
   return 'green';
+}
+
+/// Tanggal [d] sebagai 'YYYY-MM-DD' (zona lokal pemanggil).
+String ymdOf(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-'
+    '${d.month.toString().padLeft(2, '0')}-'
+    '${d.day.toString().padLeft(2, '0')}';
+
+/// True bila [savedYmd] adalah tanggal kemarin relatif ke [now].
+/// Dipakai chip delta skor kesehatan: label 'vs kemarin' hanya jujur
+/// bila skor tersimpan memang dari kemarin — bila bukan, chip
+/// disembunyikan (bukan diberi label baru).
+bool isYesterdayYmd(String? savedYmd, DateTime now) {
+  if (savedYmd == null || savedYmd.isEmpty) return false;
+  final today = DateTime(now.year, now.month, now.day);
+  final yesterday = today.subtract(const Duration(days: 1));
+  return savedYmd == ymdOf(yesterday);
 }

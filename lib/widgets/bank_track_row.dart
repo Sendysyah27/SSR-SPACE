@@ -18,6 +18,11 @@ class BankTrackRow extends StatelessWidget {
   final String categoryValue;
   final ValueChanged<String> onCategoryChanged;
 
+  /// True bila dompet hasil auto-match label ini juga cocok untuk app
+  /// lain (mis. "Blue Bca" untuk BCA dan Blu): jalur live menahan insert
+  /// sampai user memilih dompet berbeda di dropdown.
+  final bool walletConflict;
+
   const BankTrackRow({
     super.key,
     required this.label,
@@ -30,6 +35,7 @@ class BankTrackRow extends StatelessWidget {
     required this.onWalletChanged,
     required this.categoryValue,
     required this.onCategoryChanged,
+    this.walletConflict = false,
   });
 
   @override
@@ -43,6 +49,16 @@ class BankTrackRow extends StatelessWidget {
           value: value,
           onChanged: onChanged,
         ),
+        if (walletConflict)
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: SsrSpace.xs),
+            child: Text(
+              tr('nt_wallet_conflict'),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ),
         if (showMapping)
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: SsrSpace.md),

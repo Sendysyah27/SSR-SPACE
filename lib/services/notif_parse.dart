@@ -170,22 +170,58 @@ String ymd(DateTime d) =>
 class WatchedApp {
   final String label;
   final List<String> packagePrefixes;
-  const WatchedApp(this.label, this.packagePrefixes);
+
+  /// Package yang hanya cocok persis (==), BUKAN prefix.
+  /// Dipakai untuk prefix generik seperti `com.bca`: BCA Mobile asli
+  /// package-nya memang `com.bca` persis, tapi prefix `com.bca` menelan
+  /// keluarga lain (`com.bca.digital` = Blu, `com.bca.mybca` = myBCA).
+  final List<String> exactPackages;
+  const WatchedApp(
+    this.label,
+    this.packagePrefixes, [
+    this.exactPackages = const [],
+  ]);
 
   bool matches(String package) {
-    for (final p in packagePrefixes) {
-      final q = p.toLowerCase();
-      if (package == q || package.startsWith('$q.')) return true;
+    final p = package.toLowerCase();
+    for (final q in exactPackages) {
+      if (p == q.toLowerCase()) return true;
+    }
+    for (final pre in packagePrefixes) {
+      final q = pre.toLowerCase();
+      if (p == q || p.startsWith('$q.')) return true;
     }
     return false;
+  }
+
+  /// Panjang kecocokan terbaik untuk [package], atau -1 bila tak cocok.
+  /// Exact = paling panjang (skor 10000 + panjang) supaya selalu menang
+  /// atas prefix mana pun; prefix dinilai dari panjang prefix-nya.
+  int matchLength(String package) {
+    final p = package.toLowerCase();
+    var best = -1;
+    for (final q in exactPackages) {
+      if (p == q.toLowerCase() && 10000 + q.length > best) {
+        best = 10000 + q.length;
+      }
+    }
+    for (final pre in packagePrefixes) {
+      final q = pre.toLowerCase();
+      if ((p == q || p.startsWith('$q.')) && q.length > best) {
+        best = q.length;
+      }
+    }
+    return best;
   }
 }
 
 /// Allowlist package (prefix titik / exact), bukan substring bebas.
-/// Urutan penting: myBCA sebelum BCA.
+/// Urutan penting: myBCA sebelum BCA. `com.bca` hanya exact-only
+/// (BCA Mobile asli); `com.bca.main` dipertahankan sebagai prefix karena
+/// belum bisa diverifikasi dari VM apakah masih dipakai BCA Mobile.
 const watchedApps = [
   WatchedApp('myBCA', ['com.bca.mybca']),
-  WatchedApp('BCA', ['com.bankcentralasia', 'com.bca.main', 'com.bca']),
+  WatchedApp('BCA', ['com.bankcentralasia', 'com.bca.main'], ['com.bca']),
   WatchedApp('Livin Mandiri', ['com.mandiri.mobile', 'com.bankmandiri']),
   WatchedApp('DANA', ['id.dana']),
   WatchedApp('OVO', ['com.vnoo.ovo', 'com.ovo', 'ovo.id']),
@@ -208,11 +244,20 @@ const watchedApps = [
   WatchedApp('ISAKU', ['com.isaku']),
 ];
 
+/// Longest-prefix-first: prefix terpanjang yang cocok menang, exact
+/// paling panjang. Seri (panjang sama) dimenangkan entri yang lebih dulu
+/// di [watchedApps] — urutan myBCA sebelum BCA tetap jadi penentu seri.
 String? matchWatchedApp(String package) {
   final p = package.trim().toLowerCase();
   if (p.isEmpty) return null;
+  String? bestLabel;
+  var bestLen = -1;
   for (final app in watchedApps) {
-    if (app.matches(p)) return app.label;
+    final len = app.matchLength(p);
+    if (len > bestLen) {
+      bestLen = len;
+      bestLabel = app.label;
+    }
   }
-  return null;
+  return bestLabel;
 }

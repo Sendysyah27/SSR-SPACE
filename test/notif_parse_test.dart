@@ -170,6 +170,36 @@ void main() {
     expect(matchWatchedApp(''), null);
   });
 
+  test('Blu vs BCA: com.bca.digital Blu, com.bca BCA (exact-only)', () {
+    // RC-1 audit Blu vs BCA: prefix com.bca menelan com.bca.digital.
+    expect(matchWatchedApp('com.bca.digital'), 'Blu');
+    expect(matchWatchedApp('com.bca'), 'BCA');
+    expect(matchWatchedApp('com.bca.mybca'), 'myBCA');
+    expect(matchWatchedApp('com.bca.mybca.omni.android'), 'myBCA');
+    expect(matchWatchedApp('com.bcadigital.blu'), 'Blu');
+    expect(matchWatchedApp('id.co.bca.blu'), 'Blu');
+    expect(matchWatchedApp('com.bankcentralasia'), 'BCA');
+    expect(matchWatchedApp('com.bca.main'), 'BCA');
+    // Prefix terpanjang menang atas urutan tulis: Blu (14) > BCA (7).
+    expect(matchWatchedApp('com.bca.digital.app'), 'Blu');
+    // com.bca.* yang tidak dikenal bukan BCA (exact-only).
+    expect(matchWatchedApp('com.bca.lainnya'), null);
+  });
+
+  test('WatchedApp exact-only + longest-prefix-first', () {
+    const bca = WatchedApp('BCA', ['com.bankcentralasia'], ['com.bca']);
+    expect(bca.matches('com.bca'), true);
+    expect(bca.matches('com.bca.digital'), false);
+    expect(bca.matches('com.bca.main'), false);
+    expect(bca.matchLength('com.bca'), greaterThan(1000));
+    expect(bca.matchLength('com.bca.digital'), -1);
+    const blu = WatchedApp('Blu', ['com.bca.digital']);
+    expect(
+      blu.matchLength('com.bca.digital'),
+      greaterThan(bca.matchLength('com.bca.digital')),
+    );
+  });
+
   test('ymd formats local date', () {
     expect(ymd(DateTime(2026, 9, 4)), '2026-09-04');
     expect(ymd(DateTime(2026, 12, 31)), '2026-12-31');
