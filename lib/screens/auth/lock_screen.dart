@@ -157,7 +157,7 @@ class _LockScreenState extends State<LockScreen> {
                 Text(
                   tr('lk_title'),
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: DribTokens.navy,
+                        color: DribTokens.inkOf(context),
                         fontWeight: FontWeight.w800,
                       ),
                 ),
@@ -166,13 +166,14 @@ class _LockScreenState extends State<LockScreen> {
                   tr('lk_sub'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: DribTokens.textSecondary,
+                    color: DribTokens.secondaryOf(context),
                   ),
                 ),
                 const SizedBox(height: SsrSpace.xxl),
                 PinField(
                   controller: pinC,
                   length: 6,
+                  digitColor: DribTokens.inkOf(context),
                   error: err,
                   onCompleted: (_) => _verify(),
                 ),
@@ -185,16 +186,16 @@ class _LockScreenState extends State<LockScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.fingerprint,
                           size: 19,
-                          color: DribTokens.primaryStrong,
+                          color: DribTokens.primaryOf(context),
                         ),
                         const SizedBox(width: 7),
                         Text(
                           tr('lk_bio'),
-                          style: const TextStyle(
-                            color: DribTokens.primaryStrong,
+                          style: TextStyle(
+                            color: DribTokens.primaryOf(context),
                             fontWeight: FontWeight.w800,
                             fontSize: 12,
                           ),

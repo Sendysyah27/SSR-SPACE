@@ -1,5 +1,13 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.83.1+304
+
+1. Layar kunci PIN kini jauh lebih jelas di mode gelap: judul "Terkunci", petunjuk, titik PIN, dan tombol sidik jari kini memakai warna terang yang kontras — tanpa perubahan cara kerja PIN, penguncian, atau sidik jari.
+
+## What's new in 2.83.1+304
+
+1. The PIN lock screen is now much clearer in dark mode: the "Locked" title, instructions, PIN dots, and fingerprint button now use bright, high-contrast colors — with no change to how the PIN, lockout, or fingerprint work.
+
 ## Yang baru di 2.83.1+303
 
 1. Pill periode Beranda kini benar-benar berfungsi: ketuk Hari, Minggu, Bulan, Tahun, atau Kalender dan seluruh Beranda ikut berubah — saldo & arus di kartu hero, target pace budget, skor keuangan, kilasan, dan daftar transaksi.
