@@ -91,17 +91,106 @@ Future<void> clearLocalPass() async {
   }
 }
 
-// Kunci API 9router lokal di Keystore/Keychain (OpenAI-compatible,
-// http://127.0.0.1:20128). Sejak 2.83.0+296 provider default 'nine'.
+// Kunci API 9router di Keystore/Keychain (OpenAI-compatible).
+// Sejak 2.83.0+296 provider default 'nine'; sejak 2.83.1+306 default-nya
+// router PUBLIK (https://router.pos-ssr.site/v1, bukan lagi lokal
+// 127.0.0.1:20128). Kunci tersimpan diikat ke base URL saat disimpan
+// (pref ai_nine_key_base) — kunci lokal lama TIDAK ikut ke host publik.
 const _kNineKey = 'ssr_nine_api_key';
+const _kNineKeyBase = 'ai_nine_key_base';
 
+/// Default lokal lama (sebelum 2.83.1+306). Kunci legacy tanpa ikatan
+/// dianggap milik base ini; base tersimpan yang nilainya ini dianggap
+/// belum diubah -> ikut default baru (publik).
+const _kOldNineBaseUrl = 'http://127.0.0.1:20128';
+
+/// Murni: base URL yang dipasangkan dengan kunci tersimpan.
+/// - Ada ikatan (disimpan sejak 2.83.1+306) -> ikatan itu.
+/// - Legacy tanpa ikatan: kunci milik base tersimpan saat itu; bila base
+///   tersimpan kosong / = default lokal lama -> default lokal lama.
+String resolveNineKeyBase({
+  required String? boundBase,
+  required String storedBasePref,
+}) {
+  final b = (boundBase ?? '').trim();
+  if (b.isNotEmpty) return b;
+  final s = storedBasePref.trim();
+  if (s.isEmpty || s == _kOldNineBaseUrl) return _kOldNineBaseUrl;
+  return s;
+}
+
+/// Murni: kunci tersimpan berlaku hanya bila base ikatannya sama dengan
+/// base aktif. null = tak ada kunci yang berlaku untuk base ini.
+String? resolveNineKey({
+  required String? storedKey,
+  required String? boundBase,
+  required String storedBasePref,
+  required String effectiveBase,
+}) {
+  final k = (storedKey ?? '').trim();
+  if (k.isEmpty) return null;
+  final base = resolveNineKeyBase(
+    boundBase: boundBase,
+    storedBasePref: storedBasePref,
+  );
+  if (base != effectiveBase) return null;
+  return k;
+}
+
+/// Murni: kunci efektif — kunci tersimpan yang berlaku, atau default
+/// publik dari build (bila ada). null = belum ada kunci sama sekali.
+String? resolveEffectiveNineKey({
+  required String? storedKey,
+  required String? boundBase,
+  required String storedBasePref,
+  required String effectiveBase,
+  required String defaultKey,
+}) {
+  final own = resolveNineKey(
+    storedKey: storedKey,
+    boundBase: boundBase,
+    storedBasePref: storedBasePref,
+    effectiveBase: effectiveBase,
+  );
+  if (own != null) return own;
+  final d = defaultKey.trim();
+  return d.isEmpty ? null : d;
+}
+
+/// Kunci tersimpan yang berlaku untuk base aktif (null bila tak ada /
+/// milik host lain). Default publik TIDAK termasuk — lihat
+/// [effectiveNineKey].
 Future<String?> readNineKey() async {
   try {
-    final v = await _storage.read(key: _kNineKey);
-    if (v == null || v.trim().isEmpty) return null;
-    return v.trim();
+    final stored = await _storage.read(key: _kNineKey);
+    final p = await SharedPreferences.getInstance();
+    return resolveNineKey(
+      storedKey: stored,
+      boundBase: p.getString(_kNineKeyBase),
+      storedBasePref: p.getString(_kNineBase) ?? '',
+      effectiveBase: await nineBaseUrl(),
+    );
   } catch (_) {
     return null;
+  }
+}
+
+/// Kunci yang dipakai: kunci tersimpan yang berlaku, atau default publik
+/// dari build (bila ada).
+Future<String?> effectiveNineKey() async {
+  try {
+    final stored = await _storage.read(key: _kNineKey);
+    final p = await SharedPreferences.getInstance();
+    return resolveEffectiveNineKey(
+      storedKey: stored,
+      boundBase: p.getString(_kNineKeyBase),
+      storedBasePref: p.getString(_kNineBase) ?? '',
+      effectiveBase: await nineBaseUrl(),
+      defaultKey: defaultNineApiKey,
+    );
+  } catch (_) {
+    final d = defaultNineApiKey.trim();
+    return d.isEmpty ? null : d;
   }
 }
 
@@ -111,6 +200,12 @@ Future<void> writeNineKey(String v) async {
       await _storage.delete(key: _kNineKey);
     } else {
       await _storage.write(key: _kNineKey, value: v.trim());
+      // Ikat kunci ke base URL yang aktif saat disimpan. Pemanggil
+      // menyimpan base dulu (lihat _openProvider) supaya ikatan ini
+      // mengikuti base yang baru dipilih, bukan yang lama.
+      final base = await nineBaseUrl();
+      await (await SharedPreferences.getInstance())
+          .setString(_kNineKeyBase, base);
     }
   } catch (e) {
     // best-effort: gagal simpan key = mode tanpa key (tak bocor ke log).
@@ -121,6 +216,7 @@ Future<void> writeNineKey(String v) async {
 Future<void> clearNineKey() async {
   try {
     await _storage.delete(key: _kNineKey);
+    await (await SharedPreferences.getInstance()).remove(_kNineKeyBase);
   } catch (e) {
     // best-effort: hapus key gagal = sudah tak ada / tetap aman.
     debugPrint('clearNineKey gagal: $e');
@@ -130,23 +226,39 @@ Future<void> clearNineKey() async {
 // Base URL + model 9router (prefs biasa, bukan rahasia).
 const _kNineBase = 'ai_nine_base';
 const _kNineModel = 'ai_nine_model';
-const defaultNineBaseUrl = 'http://127.0.0.1:20128';
+
+/// Default 9router PUBLIK (sejak 2.83.1+306): router.pos-ssr.site milik
+/// user, model DeepSeek V4.1 Flash gratis. Dulu lokal 127.0.0.1:20128.
+const defaultNineBaseUrl = 'https://router.pos-ssr.site/v1';
 const defaultNineModel = 'tokenharbor/deepseek-v4.1-flash:free';
+
+/// Default API key 9router publik untuk pengguna publik. Diisi CI dari
+/// GitHub Secret SSR_NINE_DEFAULT_KEY (--dart-define); TIDAK PERNAH
+/// ditulis di repo (aturan AGENTS.md §7.4). Kosong = tanpa default.
+const defaultNineApiKey =
+    String.fromEnvironment('SSR_NINE_DEFAULT_KEY', defaultValue: '');
+
+/// Murni: base efektif dari pref tersimpan (cermin nineBaseUrl tanpa I/O).
+String resolveNineBaseUrl(String stored) {
+  var v = stored.trim();
+  while (v.endsWith('/')) {
+    v = v.substring(0, v.length - 1);
+  }
+  // Migrasi sekali jalan (2.83.1+306): nilai lama = default lokal lama
+  // dianggap belum pernah diubah -> ikut default baru (publik).
+  if (v == _kOldNineBaseUrl) return defaultNineBaseUrl;
+  if (!v.startsWith('http://') && !v.startsWith('https://')) {
+    return defaultNineBaseUrl;
+  }
+  // Netralkan nilai lama tak aman (http non-loopback) -> default.
+  if (!isSafeAiBaseUrl(v)) return defaultNineBaseUrl;
+  return v;
+}
 
 Future<String> nineBaseUrl() async {
   try {
-    var v = ((await SharedPreferences.getInstance()).getString(_kNineBase) ??
-            '')
-        .trim();
-    while (v.endsWith('/')) {
-      v = v.substring(0, v.length - 1);
-    }
-    if (!v.startsWith('http://') && !v.startsWith('https://')) {
-      return defaultNineBaseUrl;
-    }
-    // Netralkan nilai lama tak aman (http non-loopback) -> default.
-    if (!isSafeAiBaseUrl(v)) return defaultNineBaseUrl;
-    return v;
+    final v = (await SharedPreferences.getInstance()).getString(_kNineBase);
+    return resolveNineBaseUrl(v ?? '');
   } catch (_) {
     return defaultNineBaseUrl;
   }
@@ -154,8 +266,7 @@ Future<String> nineBaseUrl() async {
 
 /// Simpan base URL 9router. Nilai `http://` non-loopback DITOLAK
 /// (audit P3-9): tak disimpan sama sekali, pemanggil tetap pakai
-/// default loopback aman (`http://127.0.0.1:20128`). Return true bila
-/// tersimpan, false bila ditolak.
+/// default publik. Return true bila tersimpan, false bila ditolak.
 Future<bool> setNineBaseUrl(String v) async {
   final raw = v.trim();
   if (raw.isNotEmpty && !isSafeAiBaseUrl(raw)) {
@@ -167,7 +278,7 @@ Future<bool> setNineBaseUrl(String v) async {
     await (await SharedPreferences.getInstance()).setString(_kNineBase, raw);
     return true;
   } catch (e) {
-    // best-effort: gagal simpan base = tetap pakai default 127.0.0.1.
+    // best-effort: gagal simpan base = tetap pakai default publik.
     debugPrint('setNineBaseUrl gagal: $e');
     return false;
   }
@@ -195,7 +306,7 @@ Future<void> setNineModel(String v) async {
 }
 
 // Pilihan provider AI (prefs biasa, bukan rahasia):
-// 'nine' (9router lokal — DEFAULT sejak 2.83.0+296) | 'zen' | 'server'.
+// 'nine' (9router — DEFAULT sejak 2.83.0+296; publik sejak 2.83.1+306)
 // Nilai lama 'local' (OpenCode lokal, sudah dihapus dari jalur
 // eksekusi) bermigrasi ke 'nine'.
 const _kAiProvider = 'ai_provider';
@@ -223,7 +334,7 @@ Future<void> setAiProviderId(String v) async {
   }
 }
 
-/// True bila provider aktif = 9router lokal (panggilan AI tidak lewat
+/// True bila provider aktif = 9router (panggilan AI tidak lewat
 /// server, jadi kuota AI plan & guard server tidak berlaku).
 Future<bool> aiIsLocalProvider() async => (await aiProviderId()) == 'nine';
 

@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.83.1+306
+
+1. Mang AI kini langsung jalan untuk semua pengguna: base default pindah ke router publik https://router.pos-ssr.site/v1 dengan API key default publik — tidak perlu lagi isi key sendiri atau menjalankan 9router lokal di HP.
+2. Bila kamu sebelumnya memakai 9router lokal, pengaturanmu ikut pindah ke router publik; kunci lamamu tidak ikut ke host baru. Mau balik ke lokal? Ubah lagi base URL-nya di Provider AI.
+3. Key default publik disimpan aman di GitHub Secret (bukan di kode), dan bisa dicabut kapan saja dari dashboard router.
+
+## What's new in 2.83.1+306
+
+1. Mang AI now works out of the box for everyone: the default base moved to the public router https://router.pos-ssr.site/v1 with a public default API key — no need to enter a key or run a local 9router on your phone.
+2. If you previously used the local 9router, your setting moves to the public router; your old key does not follow to the new host. To go back to local, change the base URL again in AI Provider.
+3. The public default key is stored safely in a GitHub Secret (never in the code) and can be revoked anytime from the router dashboard.
+
 ## Yang baru di 2.83.1+305
 
 1. Angka saldo besar di detail dompet kini terbaca jelas di mode gelap (sebelumnya nyaru: teks gelap di atas kartu gelap).

@@ -1,8 +1,10 @@
-// Klien AI 9router lokal (OpenAI-compatible) — provider 'nine'.
+// Klien AI 9router (OpenAI-compatible) — provider 'nine'.
 //
-// 9router (https://github.com/9router) di HP user berjalan di
-// http://127.0.0.1:20128 dan menyediakan endpoint kompatibel OpenAI:
-//   GET  /v1/models           (tanpa key)
+// 9router (https://github.com/9router) milik user diakses lewat router
+// publik https://router.pos-ssr.site/v1 (default sejak 2.83.1+306;
+// sebelumnya lokal http://127.0.0.1:20128, masih bisa dipilih di
+// Provider AI) dan menyediakan endpoint kompatibel OpenAI:
+//   GET  /v1/models           (WAJIB key untuk akses remote)
 //   POST /v1/chat/completions (WAJIB Authorization: Bearer <key>)
 //
 // Jalur ini menggantikan Edge Function `mang-ai-chat` untuk chat,
@@ -29,7 +31,7 @@ import 'firebase_ai_parser.dart' show AiFailure;
 import 'nine_prompts.dart';
 
 /// Label provider untuk tracking riwayat/telemetri.
-const nineProviderName = '9router-lokal';
+const nineProviderName = '9router';
 
 const nineTimeout = Duration(seconds: 60);
 const nineVisionTimeout = Duration(seconds: 120);
@@ -82,7 +84,7 @@ Future<({String text, String provider})> aiChatViaNine(
   if (prompt.trim().isEmpty) {
     throw const AiFailure('empty', 'prompt kosong');
   }
-  final key = await readNineKey();
+  final key = await effectiveNineKey();
   if (key == null) {
     throw const AiFailure(
       'denied',

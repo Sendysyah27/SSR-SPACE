@@ -888,11 +888,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
     return tr('ai_prov_nine');
   }
 
-  /// Pilih provider AI: 9router lokal (default sejak 2.83.0+296, API
-  /// key + base + model sendiri), Mang AI Server (gratis, kuota per
-  /// plan), atau Zen API. Jalur OpenCode lokal dihapus di 2.82.13+280.
+  /// Pilih provider AI: 9router (default sejak 2.83.0+296; sejak
+  /// 2.83.1+306 default-nya router publik router.pos-ssr.site + key
+  /// default publik — isi key sendiri hanya bila pakai router lain),
+  /// Mang AI Server (gratis, kuota per plan), atau Zen API. Jalur
+  /// OpenCode lokal dihapus di 2.82.13+280.
   Future<void> _openProvider() async {
     final storedKey = await readNineKey();
+    final hasDefaultKey = defaultNineApiKey.trim().isNotEmpty;
     final baseUrl = await nineBaseUrl();
     final modelName = await nineModel();
     if (!mounted) return;
@@ -962,7 +965,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
                       enableSuggestions: false,
                       decoration: InputDecoration(
                         labelText: tr('ai_nine_key'),
-                        hintText: hasKey ? tr('ai_nine_key_hint') : null,
+                        hintText: hasKey
+                            ? tr('ai_nine_key_hint')
+                            : (hasDefaultKey
+                                ? tr('ai_nine_key_default_hint')
+                                : null),
                       ),
                     ),
                     const SizedBox(height: SsrSpace.sm),
@@ -1019,15 +1026,16 @@ class _AiChatScreenState extends State<AiChatScreen> {
                           onPressed: () async {
                             if (pick == 'nine' &&
                                 !hasKey &&
+                                !hasDefaultKey &&
                                 keyC.text.trim().isEmpty) {
                               setSheet(() => err = tr('ai_nine_need_key'));
                               return;
                             }
                             await setAiProviderId(pick);
                             if (pick == 'nine') {
-                              if (keyC.text.trim().isNotEmpty) {
-                                await writeNineKey(keyC.text);
-                              }
+                              // Base + model disimpan DULU: writeNineKey
+                              // mengikat kunci ke base yang aktif saat
+                              // disimpan (lihat ai_key_store.dart).
                               await setNineBaseUrl(
                                 baseC.text.trim().isEmpty
                                     ? defaultNineBaseUrl
@@ -1038,6 +1046,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                     ? defaultNineModel
                                     : modelC.text.trim(),
                               );
+                              if (keyC.text.trim().isNotEmpty) {
+                                await writeNineKey(keyC.text);
+                              }
                             }
                             if (mounted) {
                               setState(() => _providerId = pick);

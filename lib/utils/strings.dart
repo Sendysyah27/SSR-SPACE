@@ -2777,15 +2777,21 @@ const _t = <String, Map<String, String>>{
   'ai_prov_server_short': {'id': 'Server', 'en': 'Server'},
   'ai_prov_zen_short': {'id': 'Zen', 'en': 'Zen'},
   'ai_nine_hint': {
-    'id': '9router lokal di HP (OpenAI-compatible). Isi API key dari '
-        'dashboard 9router; base default 127.0.0.1:20128.',
-    'en': 'Local 9router on this phone (OpenAI-compatible). Paste the API '
-        'key from the 9router dashboard; default base 127.0.0.1:20128.',
+    'id': '9router publik (OpenAI-compatible) di router.pos-ssr.site. '
+        'Key default publik sudah terisi — isi key sendiri hanya bila '
+        'pakai router lain; base default router.pos-ssr.site/v1.',
+    'en': 'Public 9router (OpenAI-compatible) at router.pos-ssr.site. '
+        'The public default key is already set — enter your own key '
+        'only for another router; default base router.pos-ssr.site/v1.',
   },
   'ai_nine_key': {'id': 'API key 9router', 'en': '9router API key'},
   'ai_nine_key_hint': {
     'id': 'Sudah tersimpan \u2014 kosongkan bila tak ingin ganti.',
     'en': 'Already stored \u2014 leave empty to keep it.',
+  },
+  'ai_nine_key_default_hint': {
+    'id': 'Key default publik sudah terisi \u2014 kosongkan saja.',
+    'en': 'Public default key already set \u2014 leave empty.',
   },
   'ai_nine_base': {'id': 'Base URL', 'en': 'Base URL'},
   'ai_nine_model': {'id': 'Model', 'en': 'Model'},

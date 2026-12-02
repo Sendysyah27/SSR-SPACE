@@ -11,11 +11,12 @@ import 'firebase_ai_parser.dart';
 import 'supabase_config.dart';
 
 // Router AI Mang AI:
-//  1. 'nine' (DEFAULT sejak 2.83.0+296): 9router lokal user
-//     (OpenAI-compatible, http://127.0.0.1:20128) dengan API key
-//     sendiri. Semua kind — chat, quick, insight, DAN receipt (vision)
-//     — lewat sini. Prompt receipt + normalisasi JSON dikerjakan lokal
-//     (nine_prompts.dart) karena tidak ada EF. Lihat ai_nine_client.dart.
+//  1. 'nine' (DEFAULT sejak 2.83.0+296): 9router publik milik user
+//     (OpenAI-compatible, https://router.pos-ssr.site/v1) dengan key
+//     default publik (atau key sendiri). Semua kind — chat, quick,
+//     insight, DAN receipt (vision) — lewat sini. Prompt receipt +
+//     normalisasi JSON dikerjakan lokal (nine_prompts.dart) karena
+//     tidak ada EF. Lihat ai_nine_client.dart.
 //  2. 'server' (opt-in): Edge Function `mang-ai-chat` -> AI Gateway
 //     (Cloudflare Worker) -> free-tier OpenCode. Lihat
 //     ai_server_client.dart. Jalan untuk SEMUA user (cukup login +
@@ -55,7 +56,7 @@ const _aiChannel = MethodChannel('ssr_space/ai');
 /// Supabase. Provider zen: key Zen di native.
 Future<bool> aiHasKey() async {
   final provider = await aiProviderId();
-  if (provider == 'nine') return (await readNineKey()) != null;
+  if (provider == 'nine') return (await effectiveNineKey()) != null;
   if (provider != 'zen') {
     try {
       return SupabaseConfig.client.auth.currentSession != null;
