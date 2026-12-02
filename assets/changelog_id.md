@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.83.1+305
+
+1. Angka saldo besar di detail dompet kini terbaca jelas di mode gelap (sebelumnya nyaru: teks gelap di atas kartu gelap).
+2. Teks bubble chat kamu di Mang AI kini putih terang di mode gelap (sebelumnya hitam di atas teal gelap).
+
+## What's new in 2.83.1+305
+
+1. The large balance figure on the wallet detail screen is now clearly readable in dark mode (it used to blend in: dark text on a dark card).
+2. Your chat bubble text in Mang AI is now bright white in dark mode (it used to be black on dark teal).
+
 ## Yang baru di 2.83.1+304
 
 1. Layar kunci PIN kini jauh lebih jelas di mode gelap: judul "Terkunci", petunjuk, titik PIN, dan tombol sidik jari kini memakai warna terang yang kontras — tanpa perubahan cara kerja PIN, penguncian, atau sidik jari.

@@ -489,7 +489,10 @@ class _SummaryCard extends StatelessWidget {
           Text(
             balanceText,
             textAlign: TextAlign.center,
-            style: DribTokens.bigNumber(size: 25),
+            style: DribTokens.bigNumber(
+              size: 25,
+              color: DribTokens.inkOf(context),
+            ),
           ),
           const SizedBox(height: SsrSpace.sm),
           Row(

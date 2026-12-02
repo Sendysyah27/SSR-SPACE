@@ -2568,8 +2568,11 @@ class _Bubble extends StatelessWidget {
         : msg.isError
             ? scheme.errorContainer
             : DribTokens.cardOf(context);
+    // fg user = onNavy, BUKAN scheme.onPrimary: bg primaryStrong gelap
+    // tetap di kedua mode, sementara onPrimary dark = scaffoldD gelap
+    // (1,57:1, teks hitam di atas teal gelap). onNavy = 11,28:1.
     final fg = msg.mine
-        ? scheme.onPrimary
+        ? DribTokens.onNavy
         : msg.isError
             ? scheme.onErrorContainer
             : scheme.onSurface;
