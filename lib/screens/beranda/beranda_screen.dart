@@ -16,6 +16,7 @@ import 'package:ssr_space/services/networth.dart';
 import 'package:ssr_space/services/wallet_composition.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/services/health_score.dart';
+import 'package:ssr_space/services/home_period.dart';
 import 'package:ssr_space/services/month.dart';
 import 'package:ssr_space/services/month_figures.dart';
 import 'package:ssr_space/services/saving.dart';
@@ -56,7 +57,6 @@ import 'package:ssr_space/screens/budget/budgets_screen.dart';
 import 'package:ssr_space/screens/transaksi/transactions_screen.dart';
 import 'package:ssr_space/widgets/day_header.dart';
 import 'package:ssr_space/widgets/mask_toggle.dart';
-import 'package:ssr_space/widgets/month_picker.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
@@ -134,6 +134,27 @@ Future<MonthFigures> _monthFigures(String orgId, String month) async {
       totalN: full.length,
     );
   }
+}
+
+/// Agregat rentang (pill day/week/year/custom): lipat dari listRange
+/// (maks 500 baris — month_mix RPC hanya paham bulan). Bila baris
+/// mentok di limit, angka hero = batas bawah, bukan eksak (pemanggil
+/// menandai figTruncated supaya label jujur "500+").
+Future<MonthFigures> _rangeFigures(String orgId, HomePeriod period) async {
+  final rows = await TransactionService().listRange(
+    orgId,
+    period.startYmd,
+    period.endYmd,
+    limit: 500,
+  );
+  return foldMonthMix(
+    mixRowsFromTx([
+      for (final t in rows)
+        {'type': t.type, 'category': t.category, 'amount': t.amount},
+    ]),
+    otherLabel: tr('cat_other'),
+    totalN: rows.length,
+  );
 }
 
 /// Dompet + saldo: [WalletCache.peek] dulu; bila miss, fetch list +
@@ -285,11 +306,123 @@ class BerandaScreenState extends State<BerandaScreen> {
   double nearAuto = 0;
   int gameXp = 0;
 
+  /// Jangkar periode (tanggal di dalam periode yang dituju). Ganti pill
+  /// = reset ke hari ini; navigator prev/next menggeser jangkar per
+  /// satuan periode. `month` selalu = bulan jangkar (dipakai cache +
+  /// navigasi Transaksi).
+  DateTime _anchor = DateTime.now();
+  String _lastPeriodKind = homePeriod.value;
+
+  /// Bucket insight per periode (dari baris rentang futs[10], bukan
+  /// dari items 100 baris — lihat _load).
+  List<PeriodBar> periodBarsData = const [];
+
+  /// True bila baris rentang mentok limit 500 (angka hero batas bawah).
+  bool figTruncated = false;
+
+  /// Label pembanding chip delta skor ("kemarin" / "minggu lalu" / ...).
+  String? healthDeltaVs;
+
   @override
   void initState() {
     super.initState();
     DiagLog.write('DIAG Beranda initState');
+    homePeriod.addListener(_onPeriodChanged);
     _load();
+  }
+
+  @override
+  void dispose() {
+    homePeriod.removeListener(_onPeriodChanged);
+    super.dispose();
+  }
+
+  /// Ganti pill = jangkar kembali ke hari ini + muat ulang sekali.
+  /// (setHomePeriod no-op bila nilainya sama — ketuk pill aktif tak
+  /// memicu load ganda.)
+  void _onPeriodChanged() {
+    final kind = homePeriod.value;
+    if (kind == _lastPeriodKind) return;
+    _lastPeriodKind = kind;
+    _setAnchor(DateTime.now());
+    _load();
+  }
+
+  /// Periode aktif dari pill + jangkar + rentang kustom tersimpan.
+  HomePeriod _period() {
+    final custom = homePeriodCustom.value;
+    return resolveHomePeriodAt(
+      homePeriod.value,
+      _anchor,
+      weekStart: weekStart.value,
+      customStart: custom?.start,
+      customEnd: custom?.end,
+    );
+  }
+
+  void _setAnchor(DateTime a) {
+    _anchor = DateTime(a.year, a.month, a.day);
+    month =
+        '${_anchor.year}-${_anchor.month.toString().padLeft(2, '0')}';
+  }
+
+  /// Geser jangkar per satuan periode aktif (day ±1, week ±7, month
+  /// ±1 bulan, year ±1 tahun); tanggal dijepit ke akhir bulan tujuan.
+  void _shiftAnchor(int dir) {
+    final a = _anchor;
+    late final DateTime next;
+    switch (homePeriod.value) {
+      case 'day':
+        next = a.add(Duration(days: dir));
+      case 'week':
+        next = a.add(Duration(days: 7 * dir));
+      case 'year':
+        final dim = DateTime(a.year + dir, a.month + 1, 0).day;
+        next = DateTime(a.year + dir, a.month, a.day.clamp(1, dim));
+      case 'month':
+      default:
+        final m = DateTime(a.year, a.month + dir, 1);
+        final dim = DateTime(m.year, m.month + 1, 0).day;
+        next = DateTime(m.year, m.month, a.day.clamp(1, dim));
+    }
+    _setAnchor(next);
+    _load();
+  }
+
+  /// Buka pemilih rentang pill Kalender. Batal = tetap di pill lama.
+  /// Bila sudah di Kalender, pilih ulang rentang lalu muat ulang
+  /// (setHomePeriod no-op saat nilai sama, jadi _load dipanggil
+  /// eksplisit di jalur itu).
+  Future<void> _pickCustomRange() async {
+    final cur = homePeriodCustom.value;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final initial = cur != null
+        ? DateTimeRange(start: cur.start, end: cur.end)
+        : DateTimeRange(
+            start: today.subtract(const Duration(days: 6)),
+            end: today,
+          );
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year - 5, 1, 1),
+      lastDate: today,
+      initialDateRange: initial,
+    );
+    if (picked == null) return;
+    final wasCalendar = homePeriod.value == 'calendar';
+    await setCustomPeriodRange(picked.start, picked.end);
+    await setHomePeriod('calendar');
+    if (wasCalendar) _load();
+  }
+
+  /// Label periode aktif ("Hari ini", "Minggu ini", "Desember 2026",
+  /// "2026", "1–7 Des") — dipakai hero + judul kartu bar + sheet.
+  String _periodLabel() => homePeriodLabel(_period(), tr);
+
+  String _periodLower() {
+    final l = _periodLabel();
+    return localeCode.value == 'en' ? l : l.toLowerCase();
   }
 
   /// Muat ulang Beranda. [force] = lewati cache memori TTL (dipakai
@@ -438,11 +571,18 @@ class BerandaScreenState extends State<BerandaScreen> {
         });
         return;
       }
-      final isCur = month == currentMonth();
+      // Periode aktif: satu sumber untuk hero, pace, skor, insight,
+      // transaksi (batch pill 2.83.1+303). isCur = periode memuat hari
+      // ini (dulu: month == currentMonth()).
+      final now = DateTime.now();
+      final period = _period();
+      final isCur = period.containsToday(now);
       // F2 cache-first: first load tampilkan cache dulu (loading=false
       // seketika), lalu fetch jaringan di bawah dan update bila berubah.
       var cacheShown = false;
-      if (!hadItems) {
+      // Cache bulan hanya untuk pill Month (cache keyed-bulan; pill
+      // lain selalu fetch jaringan).
+      if (!hadItems && period.kind == HomePeriodKind.month) {
         try {
           final cachedTx = await readTxCache(orgId, month);
           if (cachedTx != null && alive()) {
@@ -499,17 +639,30 @@ class BerandaScreenState extends State<BerandaScreen> {
       // - listMonth(cur) kedua untuk clean30 DIHAPUS: clean30 dihitung
       //   dari hist 12 bulan (sudah dimuat, terurut terbaru dulu).
       // - monthMix(prev) hanya bila bulan berjalan.
-      final now = DateTime.now();
       final histStart = DateTime(now.year, now.month - 11, 1);
       final histEnd = now.add(const Duration(days: 1));
       final peekedWallets = force ? null : WalletCache.peek(orgId);
       final peekedLimits = force ? null : _BudgetLimitsCache.peek(orgId);
       final peekedGame = force ? null : _GamificationCache.peek(orgId);
       final futs = await Future.wait([
-        safe(TransactionService().listMonthPage(orgId, month)), // 0 txs
-        safe(_monthFigures(orgId, month)), // 1 fig
+        safe(
+          period.kind == HomePeriodKind.month
+              ? TransactionService().listMonthPage(orgId, month)
+              : TransactionService().listRangePage(
+                  orgId,
+                  period.startYmd,
+                  period.endYmd,
+                ),
+        ), // 0 txs
+        period.kind == HomePeriodKind.month
+            ? safe(_monthFigures(orgId, month))
+            : Future<MonthFigures?>.value(null), // 1 fig (RPC bulan)
         isCur
-            ? safe(_monthFigures(orgId, prevMonth(month)))
+            ? safe(
+                period.kind == HomePeriodKind.month
+                    ? _monthFigures(orgId, prevMonth(month))
+                    : _rangeFigures(orgId, period.previous),
+              )
             : Future<MonthFigures?>.value(null), // 2 prevFig
         safe(_walletSnapshot(orgId, peekedWallets)), // 3 wallets
         safe(_gamificationCached(orgId, peekedGame)), // 4 game
@@ -523,6 +676,23 @@ class BerandaScreenState extends State<BerandaScreen> {
         safe(loadBills()), // 7 bills
         safe(loadDebts()), // 8 debts
         safe(loadGoals()), // 9 goals
+        safe(
+          period.kind == HomePeriodKind.month
+              ? TransactionService().listMonth(orgId, month)
+              : TransactionService().listRange(
+                  orgId,
+                  period.startYmd,
+                  period.endYmd,
+                  limit: 500,
+                ),
+        ), // 10 barRows (fig rentang + bucket insight)
+        isCur
+            ? safe(
+                period.kind == HomePeriodKind.month
+                    ? _monthFigures(orgId, prevMonth(prevMonth(month)))
+                    : _rangeFigures(orgId, period.previous.previous),
+              )
+            : Future<MonthFigures?>.value(null), // 11 prePrevFig
       ]);
       if (!alive()) return;
       // --- Terapkan hasil: yang gagal = nilai lama dipertahankan. ---
@@ -531,7 +701,26 @@ class BerandaScreenState extends State<BerandaScreen> {
         // Fatal hanya bila tak ada apa pun untuk ditampilkan.
         throw StateError('beranda: listMonthPage gagal tanpa cache');
       }
+      // Baris rentang (futs[10]): sumber fig pill non-bulan + bucket
+      // insight. Pill Month tetap pakai RPC (futs[1]).
+      final barRows = futs[10] as List<SaasTransaction>?;
+      var truncated = false;
       MonthFigures? figNew = futs[1] as MonthFigures?;
+      if (period.kind != HomePeriodKind.month && barRows != null) {
+        truncated = barRows.length >= 500;
+        figNew = foldMonthMix(
+          mixRowsFromTx([
+            for (final t in barRows)
+              {
+                'type': t.type,
+                'category': t.category,
+                'amount': t.amount,
+              },
+          ]),
+          otherLabel: tr('cat_other'),
+          totalN: barRows.length,
+        );
+      }
       // RPC + fallback listMonth gagal tapi halaman tampil ada: lipat
       // dari halaman itu (maks 100 baris — perkiraan, bukan eksak).
       figNew ??= txs != null
@@ -560,6 +749,7 @@ class BerandaScreenState extends State<BerandaScreen> {
             totalN: figN,
           );
       final prevFig = futs[2] as MonthFigures?;
+      final prePrevFig = futs[11] as MonthFigures?;
       // null = fetch gagal (bedakan dari sukses berisi kosong):
       // data lama dipertahankan / kartu retry ditampilkan.
       final billsOk = futs[7] != null;
@@ -637,7 +827,7 @@ class BerandaScreenState extends State<BerandaScreen> {
               for (final b in limits)
                 if (!isSavingCategory(b.category) && b.limit > 0)
                   HealthBudget(
-                    limit: b.limit,
+                    limit: b.limit * monthlyLimitFactor(period),
                     spent: spent[b.category] ?? 0,
                   ),
             ];
@@ -649,18 +839,34 @@ class BerandaScreenState extends State<BerandaScreen> {
               prevOut: prevFig?.spendOut ?? 0,
               streakDays: st?.days ?? 0,
             );
-            // #9: delta hanya jujur bila skor tersimpan dari kemarin.
-            // Simpan skor + tanggalnya tiap load.
-            final key = 'health_prev_$orgId';
-            final dateKey = 'health_prev_date_$orgId';
-            final prevScore = prefs.getInt(key);
-            final prevDate = prefs.getString(dateKey);
-            if (prevScore != null &&
-                isYesterdayYmd(prevDate, now)) {
-              delta = hb.total - prevScore;
+            // Delta vs periode sebelumnya yang setara, dihitung live
+            // (dulu: skor tersimpan kemarin). Skor periode lalu pakai
+            // fig periode lalu + prePrevFig sebagai pembanding trennya;
+            // gagal hitung delta tak boleh mematikan skor utama.
+            if (prevFig != null) {
+              try {
+                final prevHb = computeHealth(
+                  totalIn: prevFig.totalIn,
+                  budgets: [
+                    for (final b in limits)
+                      if (!isSavingCategory(b.category) && b.limit > 0)
+                        HealthBudget(
+                          limit: b.limit * monthlyLimitFactor(period),
+                          spent:
+                              prevFig.catTotalsNoSaving[b.category] ?? 0,
+                        ),
+                  ],
+                  savingOut: prevFig.savingOut,
+                  curOut: prevFig.spendOut,
+                  prevOut: prePrevFig?.spendOut ?? 0,
+                  streakDays: st?.days ?? 0,
+                );
+                delta = hb.total - prevHb.total;
+              } catch (_) {
+                // best-effort: delta gagal = chip sembunyi, skor tetap.
+                delta = null;
+              }
             }
-            await prefs.setInt(key, hb.total);
-            await prefs.setString(dateKey, ymdOf(now));
           } catch (_) {
             hb = null;
             hFailed = true;
@@ -669,9 +875,10 @@ class BerandaScreenState extends State<BerandaScreen> {
             notes = <MapEntry<String, BudgetPace>>[];
             for (final b in limits) {
               if (isSavingCategory(b.category) || b.limit <= 0) continue;
-              final pace = budgetPace(
+              final pace = budgetPaceForPeriod(
                 spent: spent[b.category] ?? 0,
                 limit: b.limit,
+                period: period,
                 today: now,
               );
               if (pace.state == PaceState.warn) w++;
@@ -696,11 +903,13 @@ class BerandaScreenState extends State<BerandaScreen> {
               if (isSavingCategory(b.category) || b.limit <= 0) continue;
               anyBudget = true;
               final sp = spent[b.category] ?? 0;
-              leftSum += b.limit - sp;
+              // Sisa budget periode ini (limit bulanan diskalakan).
+              final scaled = b.limit * monthlyLimitFactor(period);
+              leftSum += scaled - sp;
               dashNext.add(
                 Budget(
                   category: b.category,
-                  limit: b.limit,
+                  limit: scaled,
                   spent: sp,
                   warnPct: b.warnPct,
                 ),
@@ -712,7 +921,7 @@ class BerandaScreenState extends State<BerandaScreen> {
             for (final v in spent.values) {
               spendSum += v;
             }
-            avgOut = now.day > 0 ? spendSum / now.day : 0;
+            avgOut = spendSum / period.elapsedDays(now);
           } catch (_) {
             notes = <MapEntry<String, BudgetPace>>[];
             pFailed = true;
@@ -739,7 +948,13 @@ class BerandaScreenState extends State<BerandaScreen> {
       WeeklyInsight? wi;
       String? wiKey;
       try {
-        final thisMon = weekMonday(now, weekStart.value);
+        // Jangkar insight = hari terakhir periode yang sudah terjadi:
+        // periode berjalan -> hari ini (paritas lama); periode lampau
+        // -> hari terakhir periode itu (kilasan minggu terakhirnya).
+        final anchorNow = now.isBefore(period.end)
+            ? now
+            : period.end.subtract(const Duration(days: 1));
+        final thisMon = weekMonday(anchorNow, weekStart.value);
         final lastMon = thisMon.subtract(const Duration(days: 7));
         final dismissKey =
             'insight_seen_${weekKey(lastMon)}_$orgId';
@@ -758,7 +973,7 @@ class BerandaScreenState extends State<BerandaScreen> {
               category: top.isEmpty ? tr('cat_other') : top,
             ));
           }
-          wi = buildWeeklyInsight(txs: wtxs, now: now);
+          wi = buildWeeklyInsight(txs: wtxs, now: anchorNow);
           if (wi != null) wiKey = dismissKey;
         } else {
           wiKey = null;
@@ -884,6 +1099,31 @@ class BerandaScreenState extends State<BerandaScreen> {
       } catch (_) {
         xp = 0;
       }
+      // Bucket insight per periode (dari baris rentang futs[10]):
+      // per jam (day), per hari (week), per minggu (month), per bulan
+      // (year), otomatis (custom). Gagal = kartu tampil kosong.
+      List<PeriodBar> bars = const [];
+      try {
+        if (barRows != null) {
+          final outs = <WeeklyTx>[];
+          for (final t in barRows) {
+            if (t.type != 'out') continue;
+            if (isSavingCategory(t.category)) continue;
+            final parsed = DateTime.tryParse(t.date ?? '');
+            if (parsed == null) continue;
+            final top = topOf(t.category);
+            outs.add(WeeklyTx(
+              date: parsed,
+              amount: t.amount,
+              category: top.isEmpty ? tr('cat_other') : top,
+            ));
+          }
+          bars = periodBars(txs: outs, period: period, tr: tr);
+        }
+      } catch (_) {
+        // best-effort: bucket gagal = kartu tampil kosong.
+        bars = const [];
+      }
       if (!alive()) return;
       setState(() {
         orgName = prefs.getString('active_org_name') ?? '-';
@@ -891,6 +1131,7 @@ class BerandaScreenState extends State<BerandaScreen> {
         figIn = fig.totalIn;
         figOut = fig.totalOut;
         figN = fig.totalN;
+        figTruncated = truncated;
         if (billsOk) {
           billsDue = dueBills(allBills, now);
           upcomingBills = _nearestBills(allBills, now);
@@ -900,6 +1141,8 @@ class BerandaScreenState extends State<BerandaScreen> {
         streak = st ?? streak;
         health = hb;
         healthDelta = delta;
+        healthDeltaVs =
+            hb == null ? null : homePeriodPrevLabel(period, tr);
         paceWarn = w;
         paceDanger = dgr;
         paceNotes = notes;
@@ -912,6 +1155,7 @@ class BerandaScreenState extends State<BerandaScreen> {
         nearGoal = near;
         nearAuto = nearSum;
         gameXp = xp;
+        periodBarsData = bars;
         // Kartu retry hanya bila datanya kosong DAN load-nya gagal
         // (bukan karena memang tak ada data).
         healthFailed = hFailed && hb == null;
@@ -1000,8 +1244,8 @@ class BerandaScreenState extends State<BerandaScreen> {
   Widget _dashCard(String id) {
     switch (id) {
       case 'budget':
-        // Data budget milik bulan berjalan (preseden kartu pace/health).
-        if (month != currentMonth()) return const SizedBox.shrink();
+        // Data budget milik periode berjalan (preseden kartu pace/health).
+        if (!_period().containsToday()) return const SizedBox.shrink();
         return _DashBudgetCard(budgets: dashBudgets, onOpen: _goBudget);
       case 'fitur':
         return const _DashFeatureGrid();
@@ -1014,8 +1258,8 @@ class BerandaScreenState extends State<BerandaScreen> {
           ),
         );
       case 'allowance':
-        // Jatah milik bulan berjalan (preseden kartu pace/health).
-        if (month != currentMonth()) return const SizedBox.shrink();
+        // Jatah milik periode berjalan (preseden kartu pace/health).
+        if (!_period().containsToday()) return const SizedBox.shrink();
         final left = snapBudgetLeft;
         if (left == null) return const SizedBox.shrink();
         return _DashAllowanceCard(
@@ -1025,7 +1269,7 @@ class BerandaScreenState extends State<BerandaScreen> {
           onOpen: _goBudget,
         );
       case 'networth':
-        if (month != currentMonth()) return const SizedBox.shrink();
+        if (!_period().containsToday()) return const SizedBox.shrink();
         final worth = dashNet;
         if (worth == null) return const SizedBox.shrink();
         return _DashNetWorthCard(
@@ -1047,7 +1291,11 @@ class BerandaScreenState extends State<BerandaScreen> {
           }
           return const SizedBox.shrink();
         }
-        return _HealthCard(health: h, delta: healthDelta);
+        return _HealthCard(
+          health: h,
+          delta: healthDelta,
+          deltaVs: healthDeltaVs,
+        );
       case 'pace':
         if (paceWarn + paceDanger <= 0) {
           if (paceFailed) {
@@ -1168,15 +1416,16 @@ class BerandaScreenState extends State<BerandaScreen> {
     return rows;
   }
 
-/// Snapshot widget home: keluar hari ini + sisa budget bulan berjalan.
+  /// Snapshot widget home: keluar hari ini + sisa budget periode berjalan.
   /// Ditulis fire-and-forget agar UI tak menunggu IO prefs. Fail-open
   /// total (2.13.1 FC dari trigger widget di path ini): body sync
   /// dibungkus try-catch + future tak pernah rethrow ke zone.
-  /// Tanpa channel refresh di sini (hanya jalur simpan) + hanya bulan
-  /// berjalan (snapshot widget selalu soal hari ini).
+  /// Tanpa channel refresh di sini (hanya jalur simpan) + hanya periode
+  /// berjalan (snapshot widget selalu soal hari ini — periode lampau
+  /// tak berisi transaksi hari ini, jadi jangan dorong angka 0).
   void _pushTodaySnapshot(List<SaasTransaction> txs) {
     try {
-      if (month != currentMonth()) return;
+      if (!_period().containsToday()) return;
       final now = DateTime.now();
       final today =
           '${now.year.toString().padLeft(4, '0')}-'
@@ -1307,9 +1556,136 @@ class BerandaScreenState extends State<BerandaScreen> {
     );
   }
 
-  String _monthLower() {
-    final m = monthLabel(month);
-    return localeCode.value == 'en' ? m : m.toLowerCase();
+  /// Navigator periode (ganti MonthPicker): prev/next menggeser
+  /// jangkar per satuan pill; next mati bila periode memuat hari ini.
+  /// Kalender tak punya prev/next — label rentang diketuk untuk buka
+  /// lagi pemilih tanggal.
+  Widget _periodNavigator() {
+    final period = _period();
+    final label = _periodLabel();
+    final textStyle = Theme.of(context).textTheme.titleMedium;
+    if (period.kind == HomePeriodKind.custom) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          TextButton.icon(
+            onPressed: _pickCustomRange,
+            icon: const Icon(Icons.calendar_today, size: 18),
+            label: Text(label, style: textStyle),
+          ),
+        ],
+      );
+    }
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        IconButton(
+          tooltip: tr('mp_prev'),
+          icon: const Icon(Icons.chevron_left),
+          onPressed: () => _shiftAnchor(-1),
+        ),
+        Text(label, style: textStyle),
+        IconButton(
+          tooltip: tr('mp_next'),
+          icon: const Icon(Icons.chevron_right),
+          onPressed:
+              period.containsToday() ? null : () => _shiftAnchor(1),
+        ),
+      ],
+    );
+  }
+
+  /// Kartu bucket insight per periode (batch pill 2.83.1+303): batang
+  /// belanja per jam (Hari), per hari (Minggu), per minggu (Bulan),
+  /// per bulan (Tahun), otomatis (Kalender). Selalu tampil supaya
+  /// ganti pill langsung kelihatan — kosong = teks jujur, bukan hilang.
+  Widget _periodBarsCard() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final bars = periodBarsData;
+    final total = bars.fold<double>(0, (s, b) => s + b.value);
+    final max = bars.fold<double>(0, (m, b) => b.value > m ? b.value : m);
+    // Label sumbu: semua bila <=12 batang, kalau tidak tiap ke-n.
+    final step = bars.length <= 12 ? 1 : (bars.length / 8).ceil();
+    return DribCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _periodLabel(),
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              Text(
+                amt(total),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (bars.isEmpty || max <= 0)
+            Text(
+              tr('per_no_data'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            )
+          else ...[
+            SizedBox(
+              height: 96,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final b in bars)
+                    Expanded(
+                      child: Padding(
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 2),
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: FractionallySizedBox(
+                            heightFactor:
+                                b.value <= 0 ? 0.02 : b.value / max,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: scheme.primary,
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(3),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                for (var i = 0; i < bars.length; i++)
+                  Expanded(
+                    child: Text(
+                      i % step == 0 ? bars[i].label : '',
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Widget _body() {
@@ -1395,21 +1771,31 @@ class BerandaScreenState extends State<BerandaScreen> {
   }
 
   /// Sheet rincian Masuk/Keluar hero (#5): query sendiri per tipe
-  /// (listMonthPage + filter tipe, limit 500) — JANGAN pakai items
-  /// halaman Beranda (100 tx pertama). Bila hasil mentok di limit,
-  /// subtitle jujur '500+ transaksi {bulan}' (bukan klaim lengkap).
+  /// (listMonthPage / listRangePage + filter tipe, limit 500) — JANGAN
+  /// pakai items halaman Beranda (100 tx pertama). Bila hasil mentok
+  /// di limit, subtitle jujur '500+ transaksi {periode}' (bukan klaim
+  /// lengkap).
   Future<void> _showHeroTxSheet(String type) async {
     final prefs = await SharedPreferences.getInstance();
     final orgId = prefs.getString('active_org_id') ?? '';
     if (orgId.isEmpty || !mounted) return;
+    final period = _period();
     List<SaasTransaction> rows;
     try {
-      rows = await TransactionService().listMonthPage(
-        orgId,
-        month,
-        type: type,
-        limit: 500,
-      );
+      rows = period.kind == HomePeriodKind.month
+          ? await TransactionService().listMonthPage(
+              orgId,
+              month,
+              type: type,
+              limit: 500,
+            )
+          : await TransactionService().listRangePage(
+              orgId,
+              period.startYmd,
+              period.endYmd,
+              type: type,
+              limit: 500,
+            );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1418,14 +1804,19 @@ class BerandaScreenState extends State<BerandaScreen> {
       return;
     }
     if (!mounted) return;
-    final title =
-        type == 'in' ? tr('beranda_month_in') : tr('beranda_month_out');
+    final label = _periodLabel();
+    final title = period.kind == HomePeriodKind.month
+        ? (type == 'in' ? tr('beranda_month_in') : tr('beranda_month_out'))
+        : (type == 'in'
+                ? tr('beranda_period_in')
+                : tr('beranda_period_out'))
+            .replaceFirst('{p}', label);
     final subtitle = tr('beranda_tx_line')
         .replaceFirst(
           '{n}',
           rows.length >= 500 ? '500+' : '${rows.length}',
         )
-        .replaceFirst('{m}', _monthLower());
+        .replaceFirst('{m}', _periodLower());
     await _showTxListSheet(context, title, rows, subtitle: subtitle);
   }
 
@@ -1526,17 +1917,13 @@ class BerandaScreenState extends State<BerandaScreen> {
           ),
           const SizedBox(height: SsrSpace.md),
         ],
-        const _PeriodPills(),
+        _PeriodPills(onCalendarTap: _pickCustomRange),
         const SizedBox(height: SsrSpace.sm),
         _surplusCard(totalIn, totalOut, surplus, inShare, pctOut),
         const SizedBox(height: SsrSpace.md),
-        MonthPicker(
-          month: month,
-          onChanged: (m) {
-            setState(() => month = m);
-            _load();
-          },
-        ),
+        _periodBarsCard(),
+        const SizedBox(height: SsrSpace.md),
+        _periodNavigator(),
         const SizedBox(height: SsrSpace.sm),
         const _HomeMenuRow(),
         const SizedBox(height: SsrSpace.md),
@@ -1552,7 +1939,11 @@ class BerandaScreenState extends State<BerandaScreen> {
         ],
         PremiumSectionHeader(
           title: tr('beranda_recent'),
-          actionLabel: figN > 0 ? tr('beranda_tx_line').replaceFirst('{n}', '$figN').replaceFirst('{m}', _monthLower()) : null,
+          actionLabel: figN > 0
+              ? tr('beranda_tx_line')
+                  .replaceFirst('{n}', figTruncated ? '500+' : '$figN')
+                  .replaceFirst('{m}', _periodLower())
+              : null,
           onAction: _openMonthTx,
         ),
         if (figN == 0)
@@ -1643,7 +2034,7 @@ class BerandaScreenState extends State<BerandaScreen> {
                     ),
                   ),
                   Text(
-                    monthLabel(month),
+                    _periodLabel(),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: onGradDim,
                     ),
@@ -1673,7 +2064,7 @@ class BerandaScreenState extends State<BerandaScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                tr('beranda_diff').replaceFirst('{m}', _monthLower()),
+                tr('beranda_diff').replaceFirst('{m}', _periodLower()),
                 style:
                     theme.textTheme.bodySmall?.copyWith(color: onGradDim),
               ),
@@ -1802,44 +2193,78 @@ class BerandaScreenState extends State<BerandaScreen> {
 
 /// Kartu calm streak: 8 dot minggu, tanpa angka tanpa api.
 /// Tab periode ala Ollo: pill Day/Week/Month/Year/Calendar di atas kartu
-/// saldo. State via [homePeriod] (prefs 'home_period'). UI + state saja:
-/// pemuatan data Beranda tetap berbasis bulan (MonthPicker) - wiring penuh
-/// ke day/week/year butuh perubahan logika bisnis, sengaja tidak dilakukan.
+/// saldo. State via [homePeriod] (prefs 'home_period'); ketuk pill
+/// selain Kalender = setHomePeriod (BerandaScreenState mendengar
+/// perubahan itu lalu muat ulang). Ketuk Kalender = buka pemilih
+/// rentang ([onCalendarTap]); bila rentang aktif, pill menampilkan
+/// label rentang singkat ("1–7 Des"), bukan "Kalender".
 class _PeriodPills extends StatelessWidget {
-  const _PeriodPills();
+  final VoidCallback onCalendarTap;
+  const _PeriodPills({required this.onCalendarTap});
 
   static const _periods = ['day', 'week', 'month', 'year', 'calendar'];
 
-  String _label(String p) => switch (p) {
-        'day' => tr('hm_period_day'),
-        'week' => tr('hm_period_week'),
-        'month' => tr('hm_period_month'),
-        'year' => tr('hm_period_year'),
-        _ => tr('hm_period_calendar'),
-      };
+  String _label(
+    String p,
+    String active,
+    ({DateTime start, DateTime end})? custom,
+  ) {
+    if (p == 'calendar' && active == 'calendar' && custom != null) {
+      return shortRangeLabel(
+        HomePeriod(
+          kind: HomePeriodKind.custom,
+          start: custom.start,
+          end: custom.end.add(const Duration(days: 1)),
+        ),
+        tr,
+      );
+    }
+    return switch (p) {
+      'day' => tr('hm_period_day'),
+      'week' => tr('hm_period_week'),
+      'month' => tr('hm_period_month'),
+      'year' => tr('hm_period_year'),
+      _ => tr('hm_period_calendar'),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
       valueListenable: homePeriod,
-      builder: (context, value, _) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (var i = 0; i < _periods.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              _pill(context, _periods[i], value == _periods[i]),
+      builder: (context, value, _) =>
+          ValueListenableBuilder<({DateTime start, DateTime end})?>(
+        valueListenable: homePeriodCustom,
+        builder: (context, custom, _) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (var i = 0; i < _periods.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                _pill(
+                  context,
+                  _periods[i],
+                  value == _periods[i],
+                  _label(_periods[i], value, custom),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _pill(BuildContext context, String p, bool active) {
+  Widget _pill(BuildContext context, String p, bool active, String label) {
     final scheme = Theme.of(context).colorScheme;
     return GestureDetector(
-      onTap: () => setHomePeriod(p),
+      onTap: () {
+        if (p == 'calendar') {
+          onCalendarTap();
+        } else {
+          setHomePeriod(p);
+        }
+      },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
@@ -1850,7 +2275,7 @@ class _PeriodPills extends StatelessWidget {
           ),
         ),
         child: Text(
-          _label(p),
+          label,
           style: TextStyle(
             color: active ? scheme.onPrimary : scheme.onSurfaceVariant,
             fontWeight: FontWeight.w600,
@@ -2568,13 +2993,21 @@ class _StreakCard extends StatelessWidget {
   }
 }
 
-/// Kartu skor keuangan 0-100: angka besar + delta vs kemarin +
+/// Kartu skor keuangan 0-100: angka besar + delta vs periode lalu +
 /// tombol rincian (dialog 4 komponen + bobotnya).
 class _HealthCard extends StatelessWidget {
   final HealthBreakdown health;
   final int? delta;
 
-  const _HealthCard({required this.health, required this.delta});
+  /// Label pembanding chip ("kemarin" / "minggu lalu" / ...); null =
+  /// pakai string lama "vs kemarin".
+  final String? deltaVs;
+
+  const _HealthCard({
+    required this.health,
+    required this.delta,
+    this.deltaVs,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2595,8 +3028,17 @@ class _HealthCard extends StatelessWidget {
               ),
               if (d != null && d != 0)
                 StatusChip(
-                  label: tr('health_vs')
-                      .replaceFirst('{p}', '${d > 0 ? '+' : ''}$d'),
+                  label: deltaVs == null
+                      ? tr('health_vs').replaceFirst(
+                          '{p}',
+                          '${d > 0 ? '+' : ''}$d',
+                        )
+                      : tr('health_vs_period')
+                          .replaceFirst(
+                            '{p}',
+                            '${d > 0 ? '+' : ''}$d',
+                          )
+                          .replaceFirst('{q}', deltaVs!),
                   tone: d > 0 ? StatusTone.accent : StatusTone.danger,
                 ),
             ],

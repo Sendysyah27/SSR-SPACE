@@ -1,5 +1,19 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.83.1+303
+
+1. Pill periode Beranda kini benar-benar berfungsi: ketuk Hari, Minggu, Bulan, Tahun, atau Kalender dan seluruh Beranda ikut berubah — saldo & arus di kartu hero, target pace budget, skor keuangan, kilasan, dan daftar transaksi.
+2. Kalender membuka pemilih rentang tanggal; semua angka mengikuti rentang yang kamu pilih, dan pill-nya menampilkan rentang itu (mis. "1–7 Des").
+3. Kartu baru di bawah hero menampilkan batang pengeluaran sesuai periode: per jam (Hari), per hari (Minggu), per minggu (Bulan), per bulan (Tahun).
+4. Panah prev/next di bawah hero kini menggeser periode yang aktif (bukan selalu bulan); chip skor keuangan membandingkan dengan periode sebelumnya yang setara ("vs minggu lalu", "vs bulan lalu", dst).
+
+## What's new in 2.83.1+303
+
+1. The Home period pills now actually work: tap Day, Week, Month, Year, or Calendar and the whole Home screen follows — hero balance & flow, budget pace targets, money score, recap, and the transaction list.
+2. Calendar opens a date-range picker; every number follows the range you pick, and the pill shows that range (e.g. "1–7 Dec").
+3. A new card under the hero shows spending bars for the period: per hour (Day), per day (Week), per week (Month), per month (Year).
+4. The prev/next arrows under the hero now move the active period (not always the month); the money-score chip compares against the equivalent previous period ("vs last week", "vs last month", etc.).
+
 ## Yang baru di 2.83.1+302
 
 1. Perbaikan build: satu `const` berlebih di Beranda yang membuat rilis 2.83.1+301 gagal dibuild, plus penambahan `analysis_options.yaml` supaya pemeriksaan kode di laptop dan di CI selalu sama — tanpa perubahan tampilan atau perilaku.

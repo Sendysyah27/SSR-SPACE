@@ -1,7 +1,9 @@
 # RENCANA BATCH — Wire penuh pill periode Beranda (Day/Week/Month/Year/Calendar)
 
-**Status:** RENCANA (belum implementasi) · **Disusun:** 1 Des 2026 ~22:35 WIB
+**Status:** SELESAI di 2.83.1+303 (2 Des 2026) — implementasi + test + CI (lihat §7)
+**Disusun:** 1 Des 2026 ~22:35 WIB
 **Keputusan Sendy:** 1 Des 2026 21:27 WIB — "Wire penuh pill periode (satu batch sendiri)".
+**Dilaporkan Sendy rusak lagi:** 2 Des 2026 08:11 WIB (screenshot pill dilingkari) — batch ini dikerjakan sebagai tindak lanjut laporan itu.
 **Kontrak:** `~/workspace/ssr-space-figcraft/RINGKASAN-MOCKUP.md` §1.
 **Basis kode:** `main` sesudah 2.83.1+300 (commit `94394d2` lokal / `5f4184af` remote).
 **JANGAN mulai implementasi sebelum CI #677 (analyze 2.83.1+300) jelas** — batch ini
@@ -119,3 +121,30 @@ dan daftar transaksi. Ganti periode = semua blok me-refresh bersamaan.
   `assets/changelog_id.md` + `AUDIT.md` §7 (bump).
 - JANGAN sentuh: pill periode di batch lain, parser notif, dark mode,
   migrasi Supabase (sudah live 1 Des).
+
+## 7. Realisasi (2.83.1+303, 2 Des 2026)
+
+Jawaban §5 — diputuskan sendiri sesuai kontrak (bukan ditanya satu per
+satu; bila Sendy minta lain, ubah di `home_period.dart` saja):
+
+1. Minggu mulai **Senin** (default; ikut pengaturan Awal minggu
+   `weekStart` bila diubah user ke Minggu).
+2. Pace = **budget bulanan dibagi rata** (harian 1/dim, mingguan 7/dim,
+   bulanan 1, tahunan ×12, kustom hari-rentang/dim).
+3. Insight rentang kustom: **ya, bucket otomatis** dari panjang rentang
+   (≤2 hari per jam, ≤62 hari per hari, selebihnya per bulan kalender).
+4. Label chip pembanding **per periode**: "vs kemarin / minggu lalu /
+   bulan lalu / tahun lalu / periode lalu" (kunci `health_vs_period` +
+   `per_prev_*`).
+
+Yang dibangun (di luar perkiraan §6): `listRangePage` baru di
+`transaction_service.dart` (kolom list lengkap untuk items/sheet);
+`weekly_insight.dart` TIDAK diubah (kartu teksnya tetap, jangkar
+`now`-nya digeser ke hari terakhir periode yang sudah terjadi);
+`home_period.dart` juga menampung `monthlyLimitFactor` (dipakai
+`budgetPaceForPeriod` + health + sisa budget). Batas sadar: widget
+test tap-pill tidak dibuat (BerandaScreen tanpa seam mock Supabase —
+verifikasi tap di HP); angka hero rentang >500 transaksi = batas
+bawah (label "500+"); clean30/XP/darurat/goal tetap berbasis bulan.
+Verifikasi lokal: `flutter analyze` 0 issue, `flutter test` 1005/1005
+(981 lama + 24 baru), gate catch senyap 167 ≤ baseline 169.

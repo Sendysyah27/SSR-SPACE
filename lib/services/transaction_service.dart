@@ -255,6 +255,35 @@ class TransactionService {
         .toList();
   }
 
+  /// Halaman daftar rentang tanggal (kolom list lengkap, untuk Beranda
+  /// pill day/week/year/custom + sheet hero). Cermin listMonthPage
+  /// dengan batas tanggal, tanpa cache bulan (cache Beranda hanya
+  /// keyed-bulan, dipakai jalur month saja).
+  Future<List<SaasTransaction>> listRangePage(
+    String orgId,
+    String startYmd,
+    String endYmd, {
+    int limit = txPageSize,
+    String? type,
+  }) async {
+    var q = SupabaseConfig.client
+        .from('transactions')
+        .select(_txListColumns)
+        .eq('org_id', orgId)
+        .gte('date', startYmd)
+        .lt('date', endYmd);
+    if (type != null && type.isNotEmpty) q = q.eq('type', type);
+    final rows = await q
+        .order('date', ascending: false)
+        .order('created_at', ascending: false)
+        .order('id', ascending: false)
+        .limit(limit);
+    return List<Map<String, dynamic>>.from(rows)
+        .map(SaasTransaction.tryFromMap)
+        .whereType<SaasTransaction>()
+        .toList();
+  }
+
   /// Jendela terbaru (untuk auto-gabung transfer): tanpa filter bulan,
   /// dibatasi 100 baris. Dasar `_tryAutoMerge` — bukan untuk UI.
   Future<List<SaasTransaction>> listSince(String orgId, DateTime since) async {

@@ -31,6 +31,8 @@ const _kBiometric = 'app_biometric';
 const _kCardTheme = 'app_card_theme';
 const _kHomePeriod = 'home_period';
 const _kHomeDefaultPeriod = 'home_default_period';
+const _kHomeCustomStart = 'home_period_custom_start';
+const _kHomeCustomEnd = 'home_period_custom_end';
 const _kBalanceShowDecimal = 'balance_show_decimal';
 
 /// Pengaturan aplikasi: bahasa, mata uang tampilan, skala font.
@@ -73,6 +75,12 @@ final cardTheme = ValueNotifier<String>('navy');
 /// 'calendar'. UI + state saja (belum di-wire ke pemuatan data Beranda
 /// yang tetap berbasis bulan via MonthPicker).
 final homePeriod = ValueNotifier<String>('month');
+
+/// Rentang kustom pill Kalender (tanggal saja, inklusif; null = belum
+/// pernah dipilih). Dipakai resolveHomePeriod saat homePeriod =
+/// 'calendar'. Diisi loadAppSettings, diubah setCustomPeriodRange.
+final homePeriodCustom =
+    ValueNotifier<({DateTime start, DateTime end})?>(null);
 
 /// Periode default Beranda saat dibuka: 'day' | 'week' | 'month' | 'year'.
 /// Dipakai sebagai nilai awal homePeriod bila belum ada pilihan tersimpan.
@@ -132,6 +140,17 @@ Future<void> loadAppSettings(SharedPreferences prefs) async {
           hp == 'calendar')
       ? hp!
       : homeDefaultPeriod.value;
+  final cs = prefs.getString(_kHomeCustomStart);
+  final ce = prefs.getString(_kHomeCustomEnd);
+  final csD = cs == null ? null : DateTime.tryParse(cs);
+  final ceD = ce == null ? null : DateTime.tryParse(ce);
+  homePeriodCustom.value =
+      (csD != null && ceD != null && !ceD.isBefore(csD))
+          ? (
+              start: DateTime(csD.year, csD.month, csD.day),
+              end: DateTime(ceD.year, ceD.month, ceD.day),
+            )
+          : null;
   balanceShowDecimal.value = prefs.getBool(_kBalanceShowDecimal) ?? true;
   final defCur = prefs.getString(_kInputDefaultCurrency) ?? 'IDR';
   inputDefaultCurrency.value = kCurrencySymbols.containsKey(defCur)
@@ -221,6 +240,29 @@ Future<void> setHomePeriod(String v) async {
   homePeriod.value = nv;
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString(_kHomePeriod, nv);
+}
+
+/// Simpan rentang kustom pill Kalender (tanggal saja, inklusif).
+/// Tidak mengubah homePeriod — pemanggil memanggil setHomePeriod
+/// ('calendar') sesudahnya. Rentang akhir < awal ditolak diam-diam.
+Future<void> setCustomPeriodRange(DateTime start, DateTime end) async {
+  final s = DateTime(start.year, start.month, start.day);
+  final e = DateTime(end.year, end.month, end.day);
+  if (e.isBefore(s)) return;
+  homePeriodCustom.value = (start: s, end: e);
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString(
+    _kHomeCustomStart,
+    '${s.year.toString().padLeft(4, '0')}-'
+        '${s.month.toString().padLeft(2, '0')}-'
+        '${s.day.toString().padLeft(2, '0')}',
+  );
+  await prefs.setString(
+    _kHomeCustomEnd,
+    '${e.year.toString().padLeft(4, '0')}-'
+        '${e.month.toString().padLeft(2, '0')}-'
+        '${e.day.toString().padLeft(2, '0')}',
+  );
 }
 
 Future<void> setHomeDefaultPeriod(String v) async {
