@@ -104,6 +104,10 @@ const _kNineKeyBase = 'ai_nine_key_base';
 /// belum diubah -> ikut default baru (publik).
 const _kOldNineBaseUrl = 'http://127.0.0.1:20128';
 
+/// Model default lama (sebelum 2.83.1+307). Model tersimpan yang nilainya
+/// ini dianggap belum diubah -> ikut default baru (`fastest`).
+const _kOldNineModel = 'tokenharbor/deepseek-v4.1-flash:free';
+
 /// Murni: base URL yang dipasangkan dengan kunci tersimpan.
 /// - Ada ikatan (disimpan sejak 2.83.1+306) -> ikatan itu.
 /// - Legacy tanpa ikatan: kunci milik base tersimpan saat itu; bila base
@@ -228,9 +232,11 @@ const _kNineBase = 'ai_nine_base';
 const _kNineModel = 'ai_nine_model';
 
 /// Default 9router PUBLIK (sejak 2.83.1+306): router.pos-ssr.site milik
-/// user, model DeepSeek V4.1 Flash gratis. Dulu lokal 127.0.0.1:20128.
+/// user. Model default (sejak 2.83.1+307): `fastest` — alias router yang
+/// otomatis memilih backend tercepat yang tersedia; sebelumnya DeepSeek
+/// V4.1 Flash gratis. Dulu lokal 127.0.0.1:20128.
 const defaultNineBaseUrl = 'https://router.pos-ssr.site/v1';
-const defaultNineModel = 'tokenharbor/deepseek-v4.1-flash:free';
+const defaultNineModel = 'fastest';
 
 /// Default API key 9router publik untuk pengguna publik. Diisi CI dari
 /// GitHub Secret SSR_NINE_DEFAULT_KEY (--dart-define); TIDAK PERNAH
@@ -284,12 +290,21 @@ Future<bool> setNineBaseUrl(String v) async {
   }
 }
 
+/// Murni: model efektif dari pref tersimpan (cermin nineModel tanpa I/O).
+/// Model tersimpan = default lama dianggap belum pernah diubah -> ikut
+/// default baru (`fastest`); model lain yang sengaja dipilih dipertahankan.
+String resolveNineModel(String stored) {
+  final v = stored.trim();
+  if (v.isEmpty || v == _kOldNineModel) return defaultNineModel;
+  return v;
+}
+
 Future<String> nineModel() async {
   try {
     final v =
         ((await SharedPreferences.getInstance()).getString(_kNineModel) ?? '')
             .trim();
-    return v.isEmpty ? defaultNineModel : v;
+    return resolveNineModel(v);
   } catch (_) {
     return defaultNineModel;
   }

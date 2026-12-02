@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.83.1+307
+
+1. Model default Mang AI kini `fastest` — alias router yang otomatis memilih backend tercepat yang tersedia, jadi jawaban terasa lebih cepat tanpa perlu ubah pengaturan.
+2. Bila kamu sebelumnya memakai model default lama (DeepSeek V4.1 Flash), pengaturanmu ikut pindah ke `fastest`; model lain yang kamu pilih sendiri tetap dipakai.
+
+## What's new in 2.83.1+307
+
+1. Mang AI's default model is now `fastest` — a router alias that automatically picks the fastest available backend, so replies feel quicker with no setting to change.
+2. If you previously used the old default model (DeepSeek V4.1 Flash), your setting moves to `fastest` with you; any other model you picked yourself stays as-is.
+
 ## Yang baru di 2.83.1+306
 
 1. Mang AI kini langsung jalan untuk semua pengguna: base default pindah ke router publik https://router.pos-ssr.site/v1 dengan API key default publik — tidak perlu lagi isi key sendiri atau menjalankan 9router lokal di HP.

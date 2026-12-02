@@ -8,8 +8,28 @@ void main() {
     test('publik router.pos-ssr.site/v1', () {
       expect(defaultNineBaseUrl, 'https://router.pos-ssr.site/v1');
     });
-    test('model default tetap DeepSeek V4.1 Flash free', () {
-      expect(defaultNineModel, 'tokenharbor/deepseek-v4.1-flash:free');
+    test('model default = fastest (alias router)', () {
+      expect(defaultNineModel, 'fastest');
+    });
+  });
+
+  group('resolveNineModel', () {
+    test('kosong -> fastest', () {
+      expect(resolveNineModel(''), 'fastest');
+      expect(resolveNineModel('   '), 'fastest');
+    });
+    test('default lama -> fastest (migrasi)', () {
+      expect(
+        resolveNineModel('tokenharbor/deepseek-v4.1-flash:free'),
+        'fastest',
+      );
+    });
+    test('model pilihan sendiri dipertahankan', () {
+      expect(
+        resolveNineModel('oc/mimo-v2.6-flash-free'),
+        'oc/mimo-v2.6-flash-free',
+      );
+      expect(resolveNineModel('  fastest  '), 'fastest');
     });
   });
 
