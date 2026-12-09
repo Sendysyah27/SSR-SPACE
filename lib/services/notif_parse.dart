@@ -134,6 +134,25 @@ bool isMerchantQrisPending({
   return t.contains('qris');
 }
 
+/// Nominal minimum auto-insert (Rp). Di bawah ini = verifikasi/testing
+/// (mis. Rp1 GoPay), bukan transaksi sungguhan. Tap Simpan manual tetap bisa.
+const double kMinAutoAmount = 100;
+
+bool amountTooSmall(double? amount) =>
+    amount != null && amount < kMinAutoAmount;
+
+/// True bila notif adalah penawaran promo (bonus penawaran, klaim
+/// voucher/promo), bukan mutasi sungguhan. Frasa ketat — `bonus` polos
+/// (bonus gaji), `cashback`, dan `senilai` polos (transfer SeaBank)
+/// TIDAK kena. Murni, bisa di-test.
+bool isPromoNotif({required String title, required String content}) {
+  final t = '$title $content'.toLowerCase();
+  return t.contains('penawaran') ||
+      t.contains('klaim') ||
+      t.contains('voucher') ||
+      t.contains('promo');
+}
+
 String? classifyNotif(String text) {
 
   final t = text.toLowerCase();

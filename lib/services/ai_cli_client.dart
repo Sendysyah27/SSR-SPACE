@@ -147,6 +147,11 @@ Future<({String text, String provider})> aiChatViaCli(
   }
 
   // --- Jalur 'zen': MethodChannel 'complete' ke native ZenProvider. ---
+  // Native hanya menerima satu string prompt, jadi messages API
+  // diratakan: system terpisah dikirim sebagai argumen `system`
+  // (lihat di bawah), riwayat tetap transkrip terkompak di prompt
+  // native. Kontrak efektifnya tetap messages terstruktur di nine/server;
+  // jalur zen adalah fallback opt-in.
   final convo = (history == null || history.isEmpty)
       ? ''
       : '${chatHistoryBlock(history)}\n';

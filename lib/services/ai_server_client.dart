@@ -95,35 +95,40 @@ Future<({String text, String provider})> aiChatViaServer(
   }
   final hasImage = imageBytes != null && imageBytes.isNotEmpty;
 
-  final convo = (history == null || history.isEmpty)
-      ? ''
-      : '${chatHistoryBlock(history)}\n';
-  final data =
-      (dataContext ?? '').trim().isNotEmpty ? '${dataContext!.trim()}\n' : '';
-  final masked = capPromptLength(maskPii('$convo$data$prompt'));
-
   final orgId = await activeOrgId();
   if (orgId.isEmpty) {
     throw const AiFailure('denied', '[AI] Workspace aktif tidak ditemukan.');
   }
 
   final sys = (system != null && system.trim().isNotEmpty) ? system : aiSoul;
-  final Object userContent = hasImage
-      ? <Map<String, dynamic>>[
-          {'type': 'text', 'text': masked},
-          {
-            'type': 'image_url',
-            'image_url': {
-              'url':
-                  'data:${mimeType ?? 'image/jpeg'};base64,${base64Encode(imageBytes)}',
-            },
-          },
-        ]
-      : masked;
-  final messages = <Map<String, dynamic>>[
-    {'role': 'system', 'content': sys},
-    {'role': 'user', 'content': userContent},
+  // Messages API asli (EF sudah menerima array messages).
+  final maskedHistory = [
+    for (final h in (history ?? const <({bool mine, String text})>[]))
+      (mine: h.mine, text: maskPii(h.text)),
   ];
+  final messages = buildChatMessages(
+    system: sys,
+    userPrompt: capPromptLength(maskPii(prompt)),
+    history: maskedHistory,
+    dataContext:
+        (dataContext ?? '').trim().isEmpty ? null : maskPii(dataContext!),
+  );
+  if (hasImage) {
+    final Object userContent = <Map<String, dynamic>>[
+      {'type': 'text', 'text': capPromptLength(maskPii(prompt))},
+      {
+        'type': 'image_url',
+        'image_url': {
+          'url':
+              'data:${mimeType ?? 'image/jpeg'};base64,${base64Encode(imageBytes)}',
+        },
+      },
+    ];
+    messages[messages.length - 1] = {
+      'role': 'user',
+      'content': userContent,
+    };
+  }
 
   final effectiveTimeout =
       timeout ?? (hasImage ? _serverVisionTimeout : _serverTimeout);

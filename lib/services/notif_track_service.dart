@@ -697,6 +697,20 @@ class NotifTrack {
         _remember(n);
         return n;
       }
+      if (isPromoNotif(title: title, content: content)) {
+        // Penawaran promo (bonus penawaran/klaim voucher): nominalnya
+        // bukan mutasi. Jangan insert; user bisa Simpan manual bila ragu.
+        n.status = tr('st_promo_offer');
+        _remember(n);
+        return n;
+      }
+      if (amountTooSmall(n.amount)) {
+        // Nominal di bawah ambang auto (mis. Rp1 verifikasi/test):
+        // jangan insert otomatis; Simpan manual tetap terbuka.
+        n.status = tr('st_too_small');
+        _remember(n);
+        return n;
+      }
       if (isMerchantQrisPending(
         appLabel: n.appLabel!,
         title: title,

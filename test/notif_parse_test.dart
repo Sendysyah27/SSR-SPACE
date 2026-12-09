@@ -126,6 +126,33 @@ void main() {
     );
   });
 
+  test('penawaran promo ditahan, transaksi nyata tidak', () {
+    bool promo(String t) => isPromoNotif(title: t, content: '');
+    expect(promo('Bonus penawaran senilai Rp20.000 telah diterima'), true);
+    expect(promo('Kamu menerima bonus penawaran Rp20.000'), true);
+    expect(promo('Dana masuk bonus penawaran Rp20.000'), true);
+    expect(promo('Klaim voucher Rp10.000 sekarang'), true);
+    expect(promo('Promo spesial'), true);
+    expect(promo('Cashback Rp1.000 masuk ke saldo'), false);
+    expect(promo('Refund sebesar Rp25.000 diterima'), false);
+    expect(promo('Bonus gaji sebesar Rp500.000 telah diterima'), false);
+    expect(
+      promo('Kamu baru melakukan transfer real-time senilai Rp17.000'),
+      false,
+    );
+    expect(promo('Dana masuk Rp100 ke DANA'), false);
+    expect(promo('Berhasil top up saldo Rp88.655'), false);
+  });
+
+  test('nominal di bawah Rp100 terlalu kecil untuk auto-insert', () {
+    expect(kMinAutoAmount, 100);
+    expect(amountTooSmall(1), true);
+    expect(amountTooSmall(99), true);
+    expect(amountTooSmall(100), false);
+    expect(amountTooSmall(100000), false);
+    expect(amountTooSmall(null), false);
+  });
+
   test('hash stable same day, differs across day', () {
     final d1 = DateTime(2026, 9, 24, 10, 0);
     final d2 = DateTime(2026, 9, 25, 10, 0);

@@ -1803,6 +1803,14 @@ const _t = <String, Map<String, String>>{
     'id': 'Menunggu cair — Simpan manual saat dana masuk',
     'en': 'Pending settlement — save manually once funds arrive',
   },
+  'st_promo_offer': {
+    'id': 'Penawaran promo — tidak dicatat otomatis',
+    'en': 'Promo offer — not auto-recorded',
+  },
+  'st_too_small': {
+    'id': 'Nominal terlalu kecil — Simpan manual bila sungguhan',
+    'en': 'Amount too small — save manually if real',
+  },
   'st_saved': {'id': 'Tersimpan', 'en': 'Saved'},
   'nt_auto_from': {'id': 'Otomatis dari {a}', 'en': 'Auto from {a}'},
   'nt_automerge': {

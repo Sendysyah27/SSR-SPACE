@@ -142,4 +142,48 @@ void main() {
       expect(aiSummaryItemMaxChars, 500);
     });
   });
+
+  group('buildChatMessages (messages API, bukan transkrip)', () {
+    test('system + history role asli + prompt terakhir', () {
+      final msgs = buildChatMessages(
+        system: 'SYS',
+        userPrompt: 'apa yg bisa kamu bantu?',
+        history: [
+          (mine: true, text: 'mang???'),
+          (mine: false, text: '{"reply":"Hai!","action":null}'),
+        ],
+      );
+      expect(msgs[0], {'role': 'system', 'content': 'SYS'});
+      expect(msgs[1], {'role': 'user', 'content': 'mang???'});
+      expect(msgs[2]['role'], 'assistant');
+      expect(msgs.last, {'role': 'user', 'content': 'apa yg bisa kamu bantu?'});
+      expect(msgs.toString(), isNot(contains('Riwayat chat sesi ini')));
+    });
+
+    test('konteks data jadi pasangan user+assistant sintetis', () {
+      final msgs = buildChatMessages(
+        system: 'SYS',
+        userPrompt: 'cek saldo',
+        dataContext: 'DATA USER:...',
+      );
+      expect(msgs[1]['role'], 'user');
+      expect(msgs[2]['role'], 'assistant');
+      expect(msgs.last['content'], 'cek saldo');
+    });
+  });
+
+  group('sanitizeProseReply + replyIsUsable', () {
+    test('buang awalan speaker + fence + bold', () {
+      expect(sanitizeProseReply('Mang AI: Hai sen! Ada yang mau dicek?'),
+          'Hai sen! Ada yang mau dicek?');
+      expect(sanitizeProseReply('```json\n**Halo**\n```'), 'Halo');
+    });
+
+    test('kosong/kontrak rusak tidak usable', () {
+      expect(replyIsUsable(''), false);
+      expect(replyIsUsable('   '), false);
+      expect(replyIsUsable('Hai sen!'), true);
+      expect(replyIsUsable('{"reply":""', reason: 'parse_gagal'), false);
+    });
+  });
 }

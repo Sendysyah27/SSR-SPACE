@@ -72,6 +72,72 @@ String rollingHistoryDigest(List<({bool mine, String text})> older) {
   return out;
 }
 
+/// Rakit daftar messages API (system + history asli + prompt user)
+/// untuk semua provider (nine/server/zen). Riwayat dikirim sebagai
+/// role user/assistant sungguhan — BUKAN blok transkrip `User:/AI:`,
+/// karena model bebas/cepat meniru format transkrip terakhir dan
+/// mengabaikan kontrak JSON (bug Mang AI: bubble "Mang AI: Hai sen!..."
+/// / balasan kosong). Konteks data disisipkan sebagai pasangan
+/// user+assistant sintetis agar tidak dilempar sebagai blok teks.
+/// Murni agar testable.
+List<Map<String, dynamic>> buildChatMessages({
+  required String system,
+  required String userPrompt,
+  List<({bool mine, String text})> history = const [],
+  String? dataContext,
+}) {
+  final msgs = <Map<String, dynamic>>[
+    {'role': 'system', 'content': system},
+  ];
+  final data = (dataContext ?? '').trim();
+  if (data.isNotEmpty) {
+    msgs.add({'role': 'user', 'content': data});
+    msgs.add({
+      'role': 'assistant',
+      'content':
+          '{"reply":"Siap, saya sudah membaca konteks data kamu.","action":null}',
+    });
+  }
+  final turns = history.length <= aiHistoryTurns
+      ? history
+      : history.sublist(history.length - aiHistoryTurns);
+  for (final h in turns) {
+    final txt = h.text.replaceAll('\n', ' ').trim();
+    if (txt.isEmpty) continue;
+    msgs.add({
+      'role': h.mine ? 'user' : 'assistant',
+      'content': txt.length > aiHistoryChars
+          ? txt.substring(0, aiHistoryChars)
+          : txt,
+    });
+  }
+  msgs.add({'role': 'user', 'content': userPrompt});
+  return msgs;
+}
+
+/// Bersihkan balasan prosa fallback (parse_gagal): buang fence markdown,
+/// awalan speaker transkrip (`Mang AI: `/`AI: `/`User: `), dan `**`.
+/// Hanya untuk tampilan; teks asli model tidak diubah di tempat lain.
+/// Murni agar testable.
+String sanitizeProseReply(String raw) {
+  var t = raw.trim();
+  t = t.replaceAll(RegExp(r'^```(?:json)?\s*'), '');
+  t = t.replaceAll(RegExp(r'\s*```\s*$'), '');
+  t = t.replaceFirst(RegExp(r'^(Mang AI|AI|User|Asisten)\s*:\s*'), '');
+  return t.replaceAll('**', '').trim();
+}
+
+/// True bila [reply] layak tampil sebagai bubble. Reply kosong/spasi
+/// atau sisa kontrak rusak (`{...` tanpa teks) TIDAK layak — pemanggil
+/// wajib menggantinya dengan kartu retry (bukan bubble kosong).
+/// Murni agar testable.
+bool replyIsUsable(String reply, {String? reason}) {
+  final t = reply.trim();
+  if (t.isEmpty) return false;
+  if (reason == 'parse_gagal' && t.startsWith('{')) return false;
+  return true;
+}
+
 /// Blok riwayat chat sesi ini untuk konteks tiap request: maks
 /// [aiHistoryTurns] turn terakhir (teks dipadatkan) + digest pesan
 /// yang lebih lama di depannya. Murni agar testable.

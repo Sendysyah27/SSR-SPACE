@@ -1,5 +1,31 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.83.1+309
+
+1. Mang AI (Asisten & Catat) kini mengirim riwayat percakapan sebagai pesan ber-role asli, bukan blok teks transkrip — jawaban tidak lagi melanjutkan format "Mang AI: ..." atau hilang kosong. Balasan model yang formatnya rusak kini tampil sebagai kartu "Coba Lagi", bukan bubble kosong.
+2. Balasan prosa di luar JSON dibersihkan (awalan speaker/fence dibuang) sebelum ditampilkan.
+
+## What's new in 2.83.1+309
+
+1. Mang AI (Assistant & Record modes) now sends conversation history as real role messages instead of a transcript text block — replies no longer continue a "Mang AI: ..." format or disappear empty. Malformed model replies now show a "Try Again" card instead of an empty bubble.
+2. Out-of-contract prose replies are cleaned (speaker prefix/fences stripped) before display.
+
+Versi terpasang: 2.83.1+309.
+
+## Yang baru di 2.83.1+308
+
+1. Notifikasi penawaran promo (bonus penawaran, klaim voucher, promo) kini **tidak tercatat otomatis** lagi — muncul di daftar pindai dengan status "Penawaran promo", tetap bisa kamu simpan manual bila ternyata transaksi sungguhan.
+2. Nominal sangat kecil di bawah Rp100 (mis. verifikasi Rp1) juga tidak lagi tercatat otomatis; tetap bisa simpan manual bila sungguhan.
+3. Transaksi nyata tidak berubah: cashback, refund, bonus gaji polos, dan transfer "senilai Rp…" tetap tercatat seperti biasa.
+
+## What's new in 2.83.1+308
+
+1. Promo offer notifications (bonus offers, voucher claims, promos) are **no longer auto-recorded** — they appear in the scan list as "Promo offer" and can still be saved manually if they turn out to be real transactions.
+2. Very small amounts below Rp100 (e.g. Rp1 verification payments) are also no longer auto-recorded; manual save remains available if real.
+3. Real transactions are unchanged: cashback, refunds, plain salary bonuses, and "senilai Rp…" transfers still record as before.
+
+Versi terpasang: 2.83.1+308.
+
 ## Yang baru di 2.83.1+307
 
 1. Model default Mang AI kini `fastest` — alias router yang otomatis memilih backend tercepat yang tersedia, jadi jawaban terasa lebih cepat tanpa perlu ubah pengaturan.

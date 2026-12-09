@@ -19,6 +19,7 @@
 //   kategori_kosong, kategori_tidak_cocok
 import 'dart:convert';
 
+import 'ai_soul.dart' show sanitizeProseReply;
 import 'quick_input_parse.dart';
 
 /// Kode alasan validasi aksi. null = valid.
@@ -482,7 +483,7 @@ Map<String, dynamic>? validateChatCommand(
   }
   if (decoded is! Map) {
     return (
-      reply: raw,
+      reply: sanitizeProseReply(raw),
       action: null,
       actionRaw: null,
       reason: 'parse_gagal',
@@ -494,7 +495,7 @@ Map<String, dynamic>? validateChatCommand(
   final reply = m['reply'];
   if (reply is! String || reply.trim().isEmpty) {
     return (
-      reply: raw,
+      reply: sanitizeProseReply(raw),
       action: null,
       actionRaw: null,
       reason: 'parse_gagal',

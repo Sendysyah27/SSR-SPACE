@@ -587,27 +587,41 @@ class _AiChatScreenState extends State<AiChatScreen> {
       final budget = asisten
           ? null
           : parseBudgetDraft(parseNamedBlock(r.text, 'budget'));
+      // Balasan tak usable (kosong/kontrak rusak) -> kartu retry,
+      // bukan bubble kosong yang menggantung (bug Mang AI 2026-12-09).
+      final unusable =
+          !replyIsUsable(parsed.reply, reason: parsed.reason);
       setState(() {
-        _items.add(_ChatMsg(
-          mine: false,
-          text: parsed.reply, // HANYA reply; JSON mentah tak pernah tampil
-          provider: r.provider,
-          action: tx,
-          billAction: bill,
-          budgetAction: budget,
-          pendingAction: pending,
-          command: asisten
-              ? (parsed.command?['type'] == 'navigate'
-                  ? parsed.command
-                  : null)
-              : parsed.command,
-          viz: asisten ? parsed.viz : null,
-          vizData: asisten ? snap : null,
-          mode: _mode,
-          memFacts: memFacts,
-          memSummaries: memSummaries,
-        ));
-        if (asisten) _freshReply = _items.last;
+        if (unusable) {
+          _items.add(_ChatMsg(
+            mine: false,
+            text: '',
+            isError: true,
+            mode: _mode,
+            stateKind: 'server_tidak_tersedia',
+          ));
+        } else {
+          _items.add(_ChatMsg(
+            mine: false,
+            text: parsed.reply, // HANYA reply; JSON mentah tak pernah tampil
+            provider: r.provider,
+            action: tx,
+            billAction: bill,
+            budgetAction: budget,
+            pendingAction: pending,
+            command: asisten
+                ? (parsed.command?['type'] == 'navigate'
+                    ? parsed.command
+                    : null)
+                : parsed.command,
+            viz: asisten ? parsed.viz : null,
+            vizData: asisten ? snap : null,
+            mode: _mode,
+            memFacts: memFacts,
+            memSummaries: memSummaries,
+          ));
+          if (asisten) _freshReply = _items.last;
+        }
         _sending = false;
       });
     } on AiFailure catch (e) {

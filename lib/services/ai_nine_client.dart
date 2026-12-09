@@ -106,17 +106,21 @@ Future<({String text, String provider})> aiChatViaNine(
       ? receiptSystemPrompt(cats)
       : ((system != null && system.trim().isNotEmpty) ? system : aiSoul);
 
-  final convo = (history == null || history.isEmpty)
-      ? ''
-      : '${chatHistoryBlock(history)}\n';
-  final data = (dataContext ?? '').trim().isNotEmpty
-      ? '${dataContext!.trim()}\n'
-      : '';
-  final masked = maskPii('$convo$data$prompt');
-
+  // Messages API asli: riwayat sebagai role, bukan blok transkrip.
+  final maskedHistory = [
+    for (final h in (history ?? const <({bool mine, String text})>[]))
+      (mine: h.mine, text: maskPii(h.text)),
+  ];
+  final messages = buildChatMessages(
+    system: sys,
+    userPrompt: maskPii(prompt),
+    history: maskedHistory,
+    dataContext:
+        (dataContext ?? '').trim().isEmpty ? null : maskPii(dataContext!),
+  );
   final Object userContent = hasImage
       ? <Map<String, dynamic>>[
-          {'type': 'text', 'text': masked},
+          {'type': 'text', 'text': maskPii(prompt)},
           {
             'type': 'image_url',
             'image_url': {
@@ -126,14 +130,17 @@ Future<({String text, String provider})> aiChatViaNine(
             },
           },
         ]
-      : masked;
+      : maskPii(prompt);
+  if (hasImage) {
+    messages[messages.length - 1] = {
+      'role': 'user',
+      'content': userContent,
+    };
+  }
 
   final body = <String, dynamic>{
     'model': model,
-    'messages': <Map<String, dynamic>>[
-      {'role': 'system', 'content': sys},
-      {'role': 'user', 'content': userContent},
-    ],
+    'messages': messages,
     'stream': false,
   };
 
