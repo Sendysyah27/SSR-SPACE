@@ -138,6 +138,7 @@ Future<({String text, String provider})> aiChatViaServer(
           'org_id': orgId,
           'kind': kind,
           'messages': messages,
+          if (kind != 'receipt') 'max_tokens': aiAssistantMaxTokens,
           if (hasImage && kind != 'receipt')
             'model': 'nemotron-3.5-super-vl-free',
         })

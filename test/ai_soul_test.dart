@@ -172,6 +172,14 @@ void main() {
     });
   });
 
+  group('batas panjang jawaban Asisten (bug 2026-12-09)', () {
+    test('prompt Asisten memuat batas 3 kalimat + konstanta rem', () {
+      expect(aiAssistantSoul, contains('MAKS 3 kalimat'));
+      expect(aiAssistantMaxSentences, 3);
+      expect(aiAssistantMaxTokens, 400);
+    });
+  });
+
   group('sanitizeProseReply + replyIsUsable', () {
     test('buang awalan speaker + fence + bold', () {
       expect(sanitizeProseReply('Mang AI: Hai sen! Ada yang mau dicek?'),

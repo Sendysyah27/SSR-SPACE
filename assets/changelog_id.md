@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.83.1+310
+
+1. Jawaban Mang AI Asisten kini dibatasi maks 3 kalimat (rincian deret angka lewat kartu visual, bukan paragraf panjang) — tidak lagi memuntahkan seluruh data dalam satu balasan panjang yang lama munculnya.
+2. Batas token di sisi klien jadi rem kedua agar balasan tetap pendek walau model mengabaikan instruksi prompt.
+
+## What's new in 2.83.1+310
+
+1. Mang AI Assistant replies are now capped at 3 sentences (series-of-numbers detail goes through visual cards, not long paragraphs) — no longer dumping all your data into one long, slow reply.
+2. A client-side token cap acts as a second brake so replies stay short even if the model ignores the prompt instruction.
+
+Versi terpasang: 2.83.1+310.
+
 ## Yang baru di 2.83.1+309
 
 1. Mang AI (Asisten & Catat) kini mengirim riwayat percakapan sebagai pesan ber-role asli, bukan blok teks transkrip — jawaban tidak lagi melanjutkan format "Mang AI: ..." atau hilang kosong. Balasan model yang formatnya rusak kini tampil sebagai kartu "Coba Lagi", bukan bubble kosong.

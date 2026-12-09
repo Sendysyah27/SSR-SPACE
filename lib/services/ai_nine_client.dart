@@ -142,6 +142,8 @@ Future<({String text, String provider})> aiChatViaNine(
     'model': model,
     'messages': messages,
     'stream': false,
+    // Rem panjang jawaban chat Asisten/Catat (bukan receipt vision).
+    if (!isReceipt) 'max_tokens': aiAssistantMaxTokens,
   };
 
   final effectiveTimeout =

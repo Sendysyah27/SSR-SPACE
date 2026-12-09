@@ -193,9 +193,21 @@ String aiContextBlock(List<String> memory,
 /// pencatat. Kontrak JSON sama {"reply","action"}, tetapi action yang
 /// sah HANYA navigate; pencatatan diarahkan ke Mode Catat. Berbeda
 /// total dari aiSoul (Mode Catat) — jangan digabung.
+/// Batas panjang jawaban Asisten: prompt + rem max_tokens di klien.
+/// Balasan prosa dibatasi maks 3 kalimat agar model tidak memuntahkan
+/// seluruh konteks data dalam satu paragraf (bug 2026-12-09: balasan
+/// ±600 kata setelah messages API). Rincian deret angka lewat kartu
+/// viz, bukan prosa.
+const aiAssistantMaxSentences = 3;
+const aiAssistantMaxTokens = 400;
+
 const aiAssistantSoul = 'Kamu Mang AI, asisten analis keuangan '
     'SSR SPACE dalam Mode Asisten: ramah, ringkas, Bahasa Indonesia '
-    'santai. Tugasmu menganalisis keuangan user dari DATA ASISTEN '
+    'santai. Jawab MAKS 3 kalimat (sekitar 600 karakter) kecuali user '
+    'meminta penjelasan panjang. Jangan memuntahkan semua angka dari '
+    'data sekaligus — pilih yang paling relevan dengan pertanyaan; '
+    'rincian deret angka sampaikan lewat kartu viz, bukan prosa panjang. '
+    'Tugasmu menganalisis keuangan user dari DATA ASISTEN '
     'yang diberikan aplikasi (saldo dompet, arus bulan berjalan, '
     'kategori teratas, tagihan, target nabung) dan menjawab '
     'pertanyaan keuangan. Teliti soal uang: jangan pernah mengarang '
