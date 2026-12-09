@@ -116,9 +116,9 @@ String resolveNineKeyBase({
   required String? boundBase,
   required String storedBasePref,
 }) {
-  final b = (boundBase ?? '').trim();
+  final b = normalizeNineBase((boundBase ?? '').trim());
   if (b.isNotEmpty) return b;
-  final s = storedBasePref.trim();
+  final s = normalizeNineBase(storedBasePref.trim());
   if (s.isEmpty || s == _kOldNineBaseUrl) return _kOldNineBaseUrl;
   return s;
 }
@@ -137,7 +137,7 @@ String? resolveNineKey({
     boundBase: boundBase,
     storedBasePref: storedBasePref,
   );
-  if (base != effectiveBase) return null;
+  if (base != normalizeNineBase(effectiveBase.trim())) return null;
   return k;
 }
 
@@ -232,10 +232,12 @@ const _kNineBase = 'ai_nine_base';
 const _kNineModel = 'ai_nine_model';
 
 /// Default 9router PUBLIK (sejak 2.83.1+306): router.pos-ssr.site milik
-/// user. Model default (sejak 2.83.1+307): `fastest` — alias router yang
+/// user. Tanpa akhiran `/v1` (klien menambahkannya sendiri; dulu
+/// `.../v1` -> request `/v1/v1/...`, bug no-respons 2026-12-09).
+/// Model default (sejak 2.83.1+307): `fastest` — alias router yang
 /// otomatis memilih backend tercepat yang tersedia; sebelumnya DeepSeek
 /// V4.1 Flash gratis. Dulu lokal 127.0.0.1:20128.
-const defaultNineBaseUrl = 'https://router.pos-ssr.site/v1';
+const defaultNineBaseUrl = 'https://router.pos-ssr.site';
 const defaultNineModel = 'fastest';
 
 /// Default API key 9router publik untuk pengguna publik. Diisi CI dari
@@ -244,12 +246,28 @@ const defaultNineModel = 'fastest';
 const defaultNineApiKey =
     String.fromEnvironment('SSR_NINE_DEFAULT_KEY', defaultValue: '');
 
-/// Murni: base efektif dari pref tersimpan (cermin nineBaseUrl tanpa I/O).
-String resolveNineBaseUrl(String stored) {
+/// Murni: normalisasi base 9router. Klien selalu menambah `/v1/...`
+/// sendiri (`ai_nine_client`), jadi base TIDAK boleh berakhiran `/v1`
+/// (default lama `https://router.pos-ssr.site/v1` + `/v1/chat/...` =
+/// `/v1/v1/chat/...` — bug no-respons 2026-12-09). Buang akhiran `/v1`
+/// berulang + slash; base tanpa path dan base custom lain utuh.
+String normalizeNineBase(String stored) {
   var v = stored.trim();
   while (v.endsWith('/')) {
     v = v.substring(0, v.length - 1);
   }
+  while (v.endsWith('/v1')) {
+    v = v.substring(0, v.length - 3);
+    while (v.endsWith('/')) {
+      v = v.substring(0, v.length - 1);
+    }
+  }
+  return v;
+}
+
+/// Murni: base efektif dari pref tersimpan (cermin nineBaseUrl tanpa I/O).
+String resolveNineBaseUrl(String stored) {
+  var v = normalizeNineBase(stored);
   // Migrasi sekali jalan (2.83.1+306): nilai lama = default lokal lama
   // dianggap belum pernah diubah -> ikut default baru (publik).
   if (v == _kOldNineBaseUrl) return defaultNineBaseUrl;

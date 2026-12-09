@@ -199,7 +199,7 @@ String aiContextBlock(List<String> memory,
 /// ±600 kata setelah messages API). Rincian deret angka lewat kartu
 /// viz, bukan prosa.
 const aiAssistantMaxSentences = 3;
-const aiAssistantMaxTokens = 400;
+const aiAssistantMaxTokens = 1200;
 
 const aiAssistantSoul = 'Kamu Mang AI, asisten analis keuangan '
     'SSR SPACE dalam Mode Asisten: ramah, ringkas, Bahasa Indonesia '

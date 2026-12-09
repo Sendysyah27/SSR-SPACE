@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'package:ssr_space/services/ai_context.dart';
 import 'package:ssr_space/services/ai_assistant_context.dart';
+import 'package:ssr_space/services/error_reporter.dart';
 import 'package:ssr_space/services/ai_assistant_state.dart';
 import 'package:ssr_space/services/ai_entry_badges.dart';
 import 'package:ssr_space/screens/lainnya/ai_assistant_settings_screen.dart';
@@ -98,6 +99,11 @@ class _ChatMsg {
   /// 'server_tidak_tersedia'. Null = bukan error ber-state.
   final String? stateKind;
 
+  /// Detail error teknis (HTTP status + pesan provider, tanpa isi
+  /// pesan user) untuk kartu state — perbaikan bug no-respons
+  /// 2026-12-09 (kartu generik menelan penyebab asli). Diarsipkan.
+  final String? errorDetail;
+
   /// Kandidat memori/ringkasan dari balasan model yang MENUNGGU
   /// konfirmasi user (audit P2-13) — tak pernah disimpan otomatis.
   /// Kosong = tak ada tawaran. Tidak diarsipkan (ephemeral sesi ini).
@@ -119,6 +125,7 @@ class _ChatMsg {
     this.vizData,
     this.rating = 0,
     this.stateKind,
+    this.errorDetail,
     this.memFacts = const [],
     this.memSummaries = const [],
   });
@@ -146,6 +153,7 @@ class _ChatMsg {
         vizData: vizData,
         rating: rating,
         stateKind: stateKind,
+        errorDetail: errorDetail,
       );
 
   /// Salinan dengan rating umpan balik baru (field lain tetap).
@@ -165,6 +173,7 @@ class _ChatMsg {
         vizData: vizData,
         rating: r,
         stateKind: stateKind,
+        errorDetail: errorDetail,
         memFacts: memFacts,
         memSummaries: memSummaries,
       );
@@ -245,6 +254,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
             'mode': m.mode,
             'rating': m.rating,
             'state': m.stateKind,
+            'errDetail': m.errorDetail,
           }).toList();
       await p.setString(_kSession, await encodeAiStore(jsonEncode(list)));
     } catch (_) {}
@@ -275,6 +285,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
           mode: (e['mode'] as String?) ?? 'catat',
           rating: (e['rating'] as num?)?.toInt() ?? 0,
           stateKind: e['state'] as String?,
+          errorDetail: e['errDetail'] as String?,
         ));
       }
       if (restored.isNotEmpty && mounted) {
@@ -599,6 +610,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
             isError: true,
             mode: _mode,
             stateKind: 'server_tidak_tersedia',
+            errorDetail: 'Balasan model tak terbaca (parse_gagal).',
           ));
         } else {
           _items.add(_ChatMsg(
@@ -627,6 +639,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
     } on AiFailure catch (e) {
       if (!mounted) return;
       final asistenErr = _mode == 'asisten';
+      // Telemetri tanpa isi pesan: kode + detail provider saja
+      // (bug no-respons 2026-12-09 tak terlacak karena jalur ini
+      // tak pernah mencatat).
+      unawaited(ErrorReporter.capture(e, StackTrace.current,
+          context: 'ai_chat_${e.code}'));
       setState(() {
         _items.add(_ChatMsg(
           mine: false,
@@ -634,12 +651,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
           isError: true,
           mode: _mode,
           stateKind: asistenErr ? assistantErrorState(e) : null,
+          errorDetail: (e.detail ?? '').isEmpty ? e.code : e.detail,
         ));
         _sending = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       final asistenErr = _mode == 'asisten';
+      unawaited(ErrorReporter.capture(e, StackTrace.current,
+          context: 'ai_chat_unhandled'));
       setState(() {
         _items.add(_ChatMsg(
           mine: false,
@@ -647,6 +667,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
           isError: true,
           mode: _mode,
           stateKind: asistenErr ? 'server_tidak_tersedia' : null,
+          errorDetail: e.toString(),
         ));
         _sending = false;
       });
@@ -2103,6 +2124,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                             if (m.stateKind != null && !m.mine)
                               _AssistantStateCard(
                                 stateKind: m.stateKind!,
+                                detail: m.errorDetail,
                                 onRetry: () => _send(_lastUserText),
                                 onPlan: () => Navigator.of(context).push(
                                   MaterialPageRoute(
@@ -2416,10 +2438,14 @@ class _AssistantStateCard extends StatelessWidget {
   final String stateKind;
   final VoidCallback onRetry;
   final VoidCallback onPlan;
+  /// Detail teknis error (HTTP/provider) — tampil kecil di bawah sub
+  /// agar penyebab asli terlihat, bukan cuma kartu generik.
+  final String? detail;
   const _AssistantStateCard({
     required this.stateKind,
     required this.onRetry,
     required this.onPlan,
+    this.detail,
   });
 
   (IconData, String, String, bool) _spec() {
@@ -2496,6 +2522,12 @@ class _AssistantStateCard extends StatelessWidget {
             Text(sub,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: DribTokens.textSecondary, fontSize: 12.5)),
+            if (detail != null && detail!.trim().isNotEmpty) ...[
+              const SizedBox(height: 4),
+              SelectableText(detail!.trim(),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: DribTokens.textSecondary, fontSize: 11)),
+            ],
             const SizedBox(height: SsrSpace.sm),
             isQuota
                 ? FilledButton(

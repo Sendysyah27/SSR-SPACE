@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.83.1+311
+
+1. Perbaikan Mang AI tidak menjawab sama sekali sejak build 310: URL router publik kini dinormalkan (tidak lagi ganda `/v1/v1`), dan batas token jawaban diperlonggar agar balasan tidak terpotong di tengah.
+2. Bila server AI masih gagal, kartu error kini menampilkan penyebab teknis aslinya (status HTTP/pesan provider) — bukan hanya "Server AI tidak tersedia" — dan kegagalan dicatat di monitoring error aplikasi agar bisa ditelusuri.
+
+## What's new in 2.83.1+311
+
+1. Fix for Mang AI not responding at all since build 310: the public router URL is now normalized (no more doubled `/v1/v1`), and the reply token cap is loosened so replies are not cut off mid-sentence.
+2. If the AI server still fails, the error card now shows the actual technical cause (HTTP status/provider message) instead of just "AI server unavailable", and failures are recorded in app error monitoring for tracing.
+
+Versi terpasang: 2.83.1+311.
+
 ## Yang baru di 2.83.1+310
 
 1. Jawaban Mang AI Asisten kini dibatasi maks 3 kalimat (rincian deret angka lewat kartu visual, bukan paragraf panjang) — tidak lagi memuntahkan seluruh data dalam satu balasan panjang yang lama munculnya.

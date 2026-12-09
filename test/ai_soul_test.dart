@@ -176,7 +176,7 @@ void main() {
     test('prompt Asisten memuat batas 3 kalimat + konstanta rem', () {
       expect(aiAssistantSoul, contains('MAKS 3 kalimat'));
       expect(aiAssistantMaxSentences, 3);
-      expect(aiAssistantMaxTokens, 400);
+      expect(aiAssistantMaxTokens, 1200);
     });
   });
 

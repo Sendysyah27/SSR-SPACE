@@ -5,8 +5,8 @@ import 'package:ssr_space/services/ai_key_store.dart';
 
 void main() {
   group('defaultNineBaseUrl', () {
-    test('publik router.pos-ssr.site/v1', () {
-      expect(defaultNineBaseUrl, 'https://router.pos-ssr.site/v1');
+    test('publik router.pos-ssr.site tanpa /v1 (klien menambahkannya)', () {
+      expect(defaultNineBaseUrl, 'https://router.pos-ssr.site');
     });
     test('model default = fastest (alias router)', () {
       expect(defaultNineModel, 'fastest');
@@ -33,6 +33,40 @@ void main() {
     });
   });
 
+  group('normalizeNineBase (bug ganda /v1 2026-12-09)', () {
+    test('buang /v1 ganda + slash', () {
+      expect(normalizeNineBase('https://router.pos-ssr.site/v1'),
+          'https://router.pos-ssr.site');
+      expect(normalizeNineBase('https://router.pos-ssr.site/v1/v1/'),
+          'https://router.pos-ssr.site');
+      expect(
+          normalizeNineBase('https://router.pos-ssr.site'),
+          'https://router.pos-ssr.site');
+      expect(normalizeNineBase('http://127.0.0.1:20128/v1'),
+          'http://127.0.0.1:20128');
+      expect(normalizeNineBase(''), '');
+    });
+    test('resolve: /v1 lama -> tanpa /v1', () {
+      expect(
+          resolveNineBaseUrl('https://router.pos-ssr.site/v1'),
+          defaultNineBaseUrl);
+      expect(
+          resolveNineBaseUrl('https://router.example.com/v1/'),
+          'https://router.example.com');
+    });
+    test('ikatan kunci lama (.../v1) tetap berlaku untuk base baru', () {
+      expect(
+        resolveNineKey(
+          storedKey: 'k',
+          boundBase: 'https://router.pos-ssr.site/v1',
+          storedBasePref: 'https://router.pos-ssr.site/v1',
+          effectiveBase: 'https://router.pos-ssr.site',
+        ),
+        'k',
+      );
+    });
+  });
+
   group('resolveNineBaseUrl', () {
     test('kosong -> default publik', () {
       expect(resolveNineBaseUrl(''), defaultNineBaseUrl);
@@ -48,10 +82,10 @@ void main() {
         defaultNineBaseUrl,
       );
     });
-    test('custom https dipertahankan (slash akhir dibuang)', () {
+    test('custom https dipertahankan (slash + /v1 akhir dibuang)', () {
       expect(
         resolveNineBaseUrl('https://router.example.com/v1/'),
-        'https://router.example.com/v1',
+        'https://router.example.com',
       );
     });
     test('http non-loopback -> default (audit P3-9)', () {
@@ -72,7 +106,7 @@ void main() {
   });
 
   group('resolveNineKey', () {
-    const pub = 'https://router.pos-ssr.site/v1';
+    const pub = 'https://router.pos-ssr.site';
     const local = 'http://127.0.0.1:20128';
     test('terikat + base cocok -> kunci', () {
       expect(
@@ -143,7 +177,7 @@ void main() {
   });
 
   group('resolveEffectiveNineKey', () {
-    const pub = 'https://router.pos-ssr.site/v1';
+    const pub = 'https://router.pos-ssr.site';
     test('tanpa kunci tersimpan + default ada -> default', () {
       expect(
         resolveEffectiveNineKey(
