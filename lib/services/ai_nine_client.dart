@@ -52,17 +52,12 @@ String _nineError(Object? body) {
   return '';
 }
 
-/// Isi `choices[0].message.content` yang bisa String atau list part.
-String _contentText(Object? content) {
-  if (content is String) return content;
-  if (content is List) {
-    final buf = StringBuffer();
-    for (final p in content) {
-      if (p is Map && p['text'] is String) buf.write(p['text'] as String);
-    }
-    return buf.toString();
-  }
-  return '';
+/// Teks balasan dari satu choice: content (String/list part), fallback
+/// reasoning_content bila content kosong. Lihat [chatReplyText].
+String _choiceText(Map<dynamic, dynamic> first) {
+  final msg = first['message'];
+  if (msg is! Map) return '';
+  return chatReplyText(msg['content'], msg['reasoning_content']);
 }
 
 /// Chat lewat 9router lokal. [kind]: 'chat' | 'receipt' | 'quick'.
@@ -115,8 +110,9 @@ Future<({String text, String provider})> aiChatViaNine(
     system: sys,
     userPrompt: maskPii(prompt),
     history: maskedHistory,
-    dataContext:
-        (dataContext ?? '').trim().isEmpty ? null : maskPii(dataContext!),
+    dataContext: (dataContext ?? '').trim().isEmpty
+        ? null
+        : maskPii(dataContext!),
   );
   final Object userContent = hasImage
       ? <Map<String, dynamic>>[
@@ -132,10 +128,7 @@ Future<({String text, String provider})> aiChatViaNine(
         ]
       : maskPii(prompt);
   if (hasImage) {
-    messages[messages.length - 1] = {
-      'role': 'user',
-      'content': userContent,
-    };
+    messages[messages.length - 1] = {'role': 'user', 'content': userContent};
   }
 
   final body = <String, dynamic>{
@@ -149,76 +142,92 @@ Future<({String text, String provider})> aiChatViaNine(
   final effectiveTimeout =
       timeout ?? (hasImage ? nineVisionTimeout : nineTimeout);
   final uri = Uri.parse('$base/v1/chat/completions');
-  try {
-    final res = await http
-        .post(
-          uri,
-          headers: <String, String>{
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $key',
-          },
-          body: jsonEncode(body),
-        )
-        .timeout(effectiveTimeout);
-
-    Object? decoded;
+  // Satu percobaan dicoba [_nineAttempt]; bila balasan kosong (model
+  // reasoning combo menghabiskan budget tanpa konten, atau timeout
+  // backend lambat) dicoba SEKALI lagi — combo fastest memang
+  // failover antar-backend, percobaan kedua sering kena backend
+  // sehat (bug Mang AI 2026-12-10). Kunci ditolak/login tidak diulang.
+  for (var attempt = 0; attempt < 2; attempt++) {
     try {
-      decoded = jsonDecode(res.body);
-    } catch (_) {
-      decoded = res.body;
-    }
+      final res = await http
+          .post(
+            uri,
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $key',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(effectiveTimeout);
 
-    if (res.statusCode == 401 || res.statusCode == 403) {
-      throw const AiFailure(
-        'denied',
-        '[9router] API key ditolak. Periksa key di Provider AI.',
-      );
-    }
-    if (res.statusCode == 429) {
-      throw const AiFailure(
-        'server',
-        '[9router] Limit model tercapai, coba lagi nanti.',
-      );
-    }
-    if (res.statusCode >= 400) {
-      final msg = _nineError(decoded);
+      Object? decoded;
+      try {
+        decoded = jsonDecode(res.body);
+      } catch (_) {
+        decoded = res.body;
+      }
+
+      if (res.statusCode == 401 || res.statusCode == 403) {
+        throw const AiFailure(
+          'denied',
+          '[9router] API key ditolak. Periksa key di Provider AI.',
+        );
+      }
+      if (res.statusCode == 429) {
+        throw const AiFailure(
+          'server',
+          '[9router] Limit model tercapai, coba lagi nanti.',
+        );
+      }
+      if (res.statusCode >= 400) {
+        final msg = _nineError(decoded);
+        throw AiFailure(
+          'server',
+          '[9router] HTTP ${res.statusCode}'
+              '${msg.isEmpty ? '' : ': ${_snip(msg)}'}',
+        );
+      }
+      if (decoded is! Map) {
+        throw const AiFailure('server', '[9router] body bukan JSON.');
+      }
+      final choices = decoded['choices'];
+      String text = '';
+      if (choices is List && choices.isNotEmpty) {
+        final first = choices.first;
+        if (first is Map) text = _choiceText(first);
+      }
+      if (text.trim().isEmpty) {
+        if (attempt == 0) continue; // kosong -> coba backend lain.
+        throw const AiFailure(
+          'server',
+          '[9router] AI tidak mengembalikan teks.',
+        );
+      }
+      if (isReceipt) {
+        text = normalizeReceiptContract(text, cats);
+      } else {
+        text = normalizeChatContract(text);
+      }
+      return (text: text, provider: nineProviderName);
+    } on AiFailure catch (e) {
+      // Kunci ditolak & limit tidak berubah oleh retry; selain itu
+      // (body bukan JSON) percobaan kedua boleh dicoba.
+      if (e.code == 'denied' || attempt == 1) rethrow;
+      continue;
+    } on TimeoutException {
+      if (attempt == 0) continue;
+      throw const AiFailure('timeout', '[9router] Timeout.');
+    } on http.ClientException catch (e) {
+      if (attempt == 0) continue;
       throw AiFailure(
         'server',
-        '[9router] HTTP ${res.statusCode}'
-            '${msg.isEmpty ? '' : ': ${_snip(msg)}'}',
+        '[9router] Tidak bisa menghubungi $base (${_snip(e.message)}).',
       );
+    } catch (e) {
+      if (attempt == 0) continue;
+      throw AiFailure('server', '[9router] ${_snip(e.toString())}');
     }
-    if (decoded is! Map) {
-      throw const AiFailure('server', '[9router] body bukan JSON.');
-    }
-    final choices = decoded['choices'];
-    String text = '';
-    if (choices is List && choices.isNotEmpty) {
-      final first = choices.first;
-      if (first is Map) {
-        final msg = first['message'];
-        if (msg is Map) text = _contentText(msg['content']);
-      }
-    }
-    if (text.trim().isEmpty) {
-      throw const AiFailure('server', '[9router] AI tidak mengembalikan teks.');
-    }
-    if (isReceipt) {
-      text = normalizeReceiptContract(text, cats);
-    } else {
-      text = normalizeChatContract(text);
-    }
-    return (text: text, provider: nineProviderName);
-  } on AiFailure {
-    rethrow;
-  } on TimeoutException {
-    throw const AiFailure('timeout', '[9router] Timeout.');
-  } on http.ClientException catch (e) {
-    throw AiFailure(
-      'server',
-      '[9router] Tidak bisa menghubungi $base (${_snip(e.message)}).',
-    );
-  } catch (e) {
-    throw AiFailure('server', '[9router] ${_snip(e.toString())}');
   }
+  // Tak terjangkau (loop selalu return/throw), tapi compiler butuh.
+  throw const AiFailure('server', '[9router] AI tidak mengembalikan teks.');
 }

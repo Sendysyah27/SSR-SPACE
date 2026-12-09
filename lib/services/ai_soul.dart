@@ -6,7 +6,8 @@
 import 'dart:convert';
 
 /// Kepribadian: ringkas, Indonesia, santai tapi akurat soal uang.
-const aiSoul = 'Kamu asisten keuangan SSR SPACE: ramah, ringkas, '
+const aiSoul =
+    'Kamu asisten keuangan SSR SPACE: ramah, ringkas, '
     'Bahasa Indonesia santai. Jawab singkat (maks 5 kalimat kecuali '
     'diminta panjang). Soal uang: teliti, jangan karang angka. '
     'Untuk mencatat transaksi, balas HANYA satu objek JSON: '
@@ -149,7 +150,8 @@ String chatHistoryBlock(List<({bool mine, String text})> history) {
   final buf = StringBuffer();
   if (history.length > aiHistoryTurns) {
     final digest = rollingHistoryDigest(
-        history.sublist(0, history.length - aiHistoryTurns));
+      history.sublist(0, history.length - aiHistoryTurns),
+    );
     if (digest.isNotEmpty) {
       buf.writeln('Ringkasan pesan lama sesi ini: $digest');
     }
@@ -168,8 +170,11 @@ String chatHistoryBlock(List<({bool mine, String text})> history) {
 
 /// Blok konteks disuntik ke tiap prompt: soul + fakta user +
 /// ringkasan percakapan penting (Memori.md dalam app).
-String aiContextBlock(List<String> memory,
-    [List<String> summaries = const [], String personaBlock = '']) {
+String aiContextBlock(
+  List<String> memory, [
+  List<String> summaries = const [],
+  String personaBlock = '',
+]) {
   final buf = StringBuffer(aiSoul);
   if (memory.isNotEmpty) {
     buf.write('\nFakta tentang user:');
@@ -199,9 +204,30 @@ String aiContextBlock(List<String> memory,
 /// ±600 kata setelah messages API). Rincian deret angka lewat kartu
 /// viz, bukan prosa.
 const aiAssistantMaxSentences = 3;
-const aiAssistantMaxTokens = 1200;
+const aiAssistantMaxTokens = 2400;
 
-const aiAssistantSoul = 'Kamu Mang AI, asisten analis keuangan '
+/// Teks jawaban dari message OpenAI-compatible: `content` dulu; bila
+/// kosong (model reasoning menghabiskan budget di reasoning, lalu
+/// berhenti tanpa konten — bug Mang AI 2026-12-10: completion_tokens
+/// mentok cap, content kosong) pakai `reasoning_content` sebagai
+/// fallback agar balasan reasoning-only tidak dianggap gagal.
+/// [content] bisa String atau list part `{"text": ...}`. Murni.
+String chatReplyText(Object? content, Object? reasoningContent) {
+  final t = content is String
+      ? content
+      : content is List
+      ? content
+            .whereType<Map>()
+            .map((p) => p['text'])
+            .whereType<String>()
+            .join()
+      : '';
+  if (t.trim().isNotEmpty) return t;
+  return reasoningContent is String ? reasoningContent : '';
+}
+
+const aiAssistantSoul =
+    'Kamu Mang AI, asisten analis keuangan '
     'SSR SPACE dalam Mode Asisten: ramah, ringkas, Bahasa Indonesia '
     'santai. Jawab MAKS 3 kalimat (sekitar 600 karakter) kecuali user '
     'meminta penjelasan panjang. Jangan memuntahkan semua angka dari '
@@ -234,10 +260,14 @@ const aiAssistantSoul = 'Kamu Mang AI, asisten analis keuangan '
 /// Blok konteks Mode Asisten: penanda mode + fakta user + ringkasan
 /// percakapan penting, TANPA kontrak Mode Catat (aiSoul). Format
 /// seksi sama seperti aiContextBlock.
-String aiAssistantContextBlock(List<String> memory,
-    [List<String> summaries = const [], String personaBlock = '']) {
+String aiAssistantContextBlock(
+  List<String> memory, [
+  List<String> summaries = const [],
+  String personaBlock = '',
+]) {
   final buf = StringBuffer(
-      'Kamu sedang dalam Mode Asisten (analis), bukan Mode Catat.');
+    'Kamu sedang dalam Mode Asisten (analis), bukan Mode Catat.',
+  );
   if (memory.isNotEmpty) {
     buf.write('\nFakta tentang user:');
     for (final m in memory.take(aiMemoryCap)) {
@@ -258,7 +288,8 @@ String aiAssistantContextBlock(List<String> memory,
 
 /// Petunjuk viz untuk Mode Asisten (tahap 281C-2): model memilih
 /// jenis kartu; angka dirender app dari snapshot lokalnya sendiri.
-const aiAssistantVizHint = 'Bila jawabanmu membahas saldo dompet, '
+const aiAssistantVizHint =
+    'Bila jawabanmu membahas saldo dompet, '
     'rincian kategori pengeluaran, arus 7/30 hari terakhir, perbandingan '
     'bulan ini vs bulan lalu, merchant teratas, atau progres target '
     'nabung, sertakan field "viz" di objek JSON yang sama: '
@@ -286,9 +317,7 @@ List<String> parseIngatBlocks(String text) {
 /// balasan chat). Fitur ingat tetap jalan via [parseIngatBlocks] pada
 /// teks mentah sebelum pemanggilan ini. Murni agar testable.
 String stripIngatBlocks(String text) {
-  return text
-      .replaceAll(RegExp(r'```ingat\s+.+?```', dotAll: true), '')
-      .trim();
+  return text.replaceAll(RegExp(r'```ingat\s+.+?```', dotAll: true), '').trim();
 }
 
 /// Ambil semua isi blok ```ringkas ...``` dari balasan AI.
@@ -406,8 +435,7 @@ double? _num(dynamic v) {
   return double.tryParse('$v');
 }
 
-String? _str(dynamic v) =>
-    v is String && v.trim().isNotEmpty ? v.trim() : null;
+String? _str(dynamic v) => v is String && v.trim().isNotEmpty ? v.trim() : null;
 
 /// JSON tagihan -> [BillDraft] atau null (tak pernah throw).
 BillDraft? parseBillDraft(String? jsonText) {
@@ -441,15 +469,13 @@ BudgetDraft? parseBudgetDraft(String? jsonText) {
 
 /// Ambil JSON blok ```tx {...}``` pertama, atau null.
 String? parseTxBlock(String text) {
-  final m =
-      RegExp(r'```tx\s+(\{.+?\})```', dotAll: true).firstMatch(text);
+  final m = RegExp(r'```tx\s+(\{.+?\})```', dotAll: true).firstMatch(text);
   return m?.group(1);
 }
 
 /// Ambil JSON blok ```tagihan {...}``` / ```budget {...}``` pertama.
 String? parseNamedBlock(String text, String name) {
-  final m = RegExp('```$name\\s+(\\{.+?\\})```', dotAll: true)
-      .firstMatch(text);
+  final m = RegExp('```$name\\s+(\\{.+?\\})```', dotAll: true).firstMatch(text);
   return m?.group(1);
 }
 

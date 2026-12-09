@@ -33,8 +33,10 @@ void main() {
   });
 
   test('aiContextBlock sertakan fakta + ringkasan', () {
-    final b =
-        aiContextBlock(['nama Sendy'], ['user mau nabung 500rb per bulan']);
+    final b = aiContextBlock(
+      ['nama Sendy'],
+      ['user mau nabung 500rb per bulan'],
+    );
     expect(b.contains('Fakta tentang user'), isTrue);
     expect(b.contains('nama Sendy'), isTrue);
     expect(b.contains('Ringkasan percakapan penting'), isTrue);
@@ -71,14 +73,17 @@ void main() {
 
   test('aiContextBlock sisipkan blok persona di akhir', () {
     final b = aiContextBlock(
-        ['fakta'], const [], '\nGaya jawab pilihan user: X');
+      ['fakta'],
+      const [],
+      '\nGaya jawab pilihan user: X',
+    );
     expect(b.contains('Gaya jawab pilihan user: X'), isTrue);
     expect(b.contains('fakta'), isTrue);
   });
 
   test('chatHistoryBlock jendela 16 + digest pesan lama', () {
     final h = [
-      for (var i = 1; i <= 20; i++) (mine: i.isOdd, text: 'pesan nomor $i')
+      for (var i = 1; i <= 20; i++) (mine: i.isOdd, text: 'pesan nomor $i'),
     ];
     final b = chatHistoryBlock(h);
     expect(b.contains('Ringkasan pesan lama sesi ini'), isTrue);
@@ -176,14 +181,41 @@ void main() {
     test('prompt Asisten memuat batas 3 kalimat + konstanta rem', () {
       expect(aiAssistantSoul, contains('MAKS 3 kalimat'));
       expect(aiAssistantMaxSentences, 3);
-      expect(aiAssistantMaxTokens, 1200);
+      expect(aiAssistantMaxTokens, 2400);
+    });
+  });
+
+  group('chatReplyText (bug Mang AI 2026-12-10)', () {
+    test('content menang atas reasoning_content', () {
+      expect(chatReplyText('halo', 'proses mikir'), 'halo');
+      expect(
+        chatReplyText([
+          {'type': 'text', 'text': 'ha'},
+          {'type': 'text', 'text': 'lo'},
+        ], 'proses mikir'),
+        'halo',
+      );
+    });
+
+    test('content kosong -> fallback reasoning_content', () {
+      expect(chatReplyText('', 'Saldo kamu sehat.'), 'Saldo kamu sehat.');
+      expect(chatReplyText('  ', 'sisa mikir'), 'sisa mikir');
+      expect(chatReplyText(null, 'sisa mikir'), 'sisa mikir');
+    });
+
+    test('dua-duanya kosong -> string kosong (gagal jujur)', () {
+      expect(chatReplyText('', ''), '');
+      expect(chatReplyText(null, null), '');
+      expect(chatReplyText(42, 7), '');
     });
   });
 
   group('sanitizeProseReply + replyIsUsable', () {
     test('buang awalan speaker + fence + bold', () {
-      expect(sanitizeProseReply('Mang AI: Hai sen! Ada yang mau dicek?'),
-          'Hai sen! Ada yang mau dicek?');
+      expect(
+        sanitizeProseReply('Mang AI: Hai sen! Ada yang mau dicek?'),
+        'Hai sen! Ada yang mau dicek?',
+      );
       expect(sanitizeProseReply('```json\n**Halo**\n```'), 'Halo');
     });
 

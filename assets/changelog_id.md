@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.83.1+312
+
+1. Mang AI kini mencoba lagi satu kali otomatis bila model membalas kosong atau lambat — sebelumnya Anda harus menekan "Coba lagi" manual dan tetap gagal. Bila model hanya memberi alasan mikir tanpa jawaban teks, alasan itu kini dipakai sebagai jawaban.
+2. Batas token jawaban chat dinaikkan agar model reasoning tidak lagi kehabisan ruang sebelum sempat menjawab.
+
+## What's new in 2.83.1+312
+
+1. Mang AI now automatically retries once when the model returns an empty or slow reply — previously you had to tap "Try again" manually and still fail. If the model only produces reasoning without answer text, that reasoning is now used as the reply.
+2. The chat reply token cap is raised so reasoning models no longer run out of room before answering.
+
+Versi terpasang: 2.83.1+312.
+
 ## Yang baru di 2.83.1+311
 
 1. Perbaikan Mang AI tidak menjawab sama sekali sejak build 310: URL router publik kini dinormalkan (tidak lagi ganda `/v1/v1`), dan batas token jawaban diperlonggar agar balasan tidak terpotong di tengah.
