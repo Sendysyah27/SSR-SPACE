@@ -207,12 +207,17 @@ Future<void> recordNfcAdjustment({
     note: 'Penyesuaian NFC $bank •• $last4',
     date: ymd(now),
   );
-  await addNfcCheck(NfcCheck(
-    uid: uid,
-    bank: bank,
-    balance: cardBalance,
-    at: now.toIso8601String(),
-  ));
+  try {
+    await addNfcCheck(NfcCheck(
+      uid: uid,
+      bank: bank,
+      balance: cardBalance,
+      at: now.toIso8601String(),
+    ));
+  } catch (e) {
+    // best-effort: riwayat cek lokal; transaksi yang sudah masuk adalah kebenaran
+    debugPrint('nfc check record: $e');
+  }
 }
 
 /// Kartu → dompet baru + saldo awal + taut. Gagal tengah = rollback

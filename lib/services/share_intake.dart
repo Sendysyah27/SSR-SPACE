@@ -451,7 +451,8 @@ class ShareIntake {
         ),
       );
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('nfc open: $e');
       return false;
     } finally {
       _busy = false;
