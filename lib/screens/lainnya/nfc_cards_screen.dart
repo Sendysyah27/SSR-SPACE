@@ -6,8 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/services/nfc_emoney.dart';
 import 'package:ssr_space/services/nfc_emoney_logic.dart';
-import 'package:ssr_space/services/notif_parse.dart';
-import 'package:ssr_space/services/transaction_service.dart';
 import 'package:ssr_space/services/plan_limits.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
@@ -619,14 +617,14 @@ class _AdjustSheetState extends State<_AdjustSheet> {
   Future<void> _record() async {
     setState(() => busy = true);
     try {
-      await TransactionService().add(
+      await recordNfcAdjustment(
         orgId: widget.orgId,
-        type: widget.offer.type,
-        amount: widget.offer.amount,
         walletId: widget.walletId,
-        category: 'Penyesuaian',
-        note: 'Penyesuaian NFC ${widget.read.bank} •• ${widget.last4}',
-        date: ymd(DateTime.now()),
+        offer: widget.offer,
+        cardBalance: widget.read.balance ?? 0,
+        bank: widget.read.bank,
+        last4: widget.last4,
+        uid: widget.read.uid,
       );
       await widget.onDone();
       if (!mounted) return;

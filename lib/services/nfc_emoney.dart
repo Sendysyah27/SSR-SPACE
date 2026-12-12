@@ -118,6 +118,7 @@ Future<void> nfcStop() async {
 
 const _kNfcCards = 'nfc_cards';
 const _kNfcChecks = 'nfc_history_checks';
+const _kNfcAutoRecord = 'nfc_auto_record';
 
 Future<List<NfcCard>> loadNfcCards() async {
   final prefs = await SharedPreferences.getInstance();
@@ -173,6 +174,45 @@ Future<void> addNfcCheck(NfcCheck check) async {
     _kNfcChecks,
     jsonEncode([for (final c in capped) c.toJson()]),
   );
+}
+
+Future<bool> loadNfcAutoRecord() async {
+  final prefs = await SharedPreferences.getInstance();
+  return prefs.getBool(_kNfcAutoRecord) ?? true;
+}
+
+Future<void> saveNfcAutoRecord(bool v) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool(_kNfcAutoRecord, v);
+}
+
+/// Catat selisih NFC sebagai transaksi Penyesuaian + riwayat cek.
+/// Error diteruskan ke pemanggil (pemanggil yang memutuskan fallback).
+Future<void> recordNfcAdjustment({
+  required String orgId,
+  required String walletId,
+  required ({String type, double amount}) offer,
+  required int cardBalance,
+  required String bank,
+  required String last4,
+  required String uid,
+}) async {
+  final now = DateTime.now();
+  await TransactionService().add(
+    orgId: orgId,
+    type: offer.type,
+    amount: offer.amount,
+    walletId: walletId,
+    category: 'Penyesuaian',
+    note: 'Penyesuaian NFC $bank •• $last4',
+    date: ymd(now),
+  );
+  await addNfcCheck(NfcCheck(
+    uid: uid,
+    bank: bank,
+    balance: cardBalance,
+    at: now.toIso8601String(),
+  ));
 }
 
 /// Kartu → dompet baru + saldo awal + taut. Gagal tengah = rollback
