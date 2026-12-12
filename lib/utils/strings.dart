@@ -2244,6 +2244,15 @@ const _t = <String, Map<String, String>>{
   },
   'nfc_matched': {'id': 'Sudah cocok dengan buku', 'en': 'Matches the books'},
   'nfc_diff': {'id': 'Selisih {m}', 'en': 'Difference {m}'},
+  'nfc_auto_record': {'id': 'Catat selisih otomatis', 'en': 'Auto-record difference'},
+  'nfc_auto_record_sub': {
+    'id': 'Saldo kartu langsung jadi penyesuaian, tanpa konfirmasi',
+    'en': 'Card balance becomes an adjustment right away, no confirmation',
+  },
+  'nfc_auto_recorded': {
+    'id': 'Selisih {m} tercatat otomatis',
+    'en': 'Difference {m} auto-recorded',
+  },
   // We Space: mode + aktivitas
   'sp_mode': {'id': 'Mode Space', 'en': 'Space mode'},
   'sp_mode_desc': {

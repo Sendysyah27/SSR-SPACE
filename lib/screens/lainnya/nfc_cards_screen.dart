@@ -1,5 +1,8 @@
 // E-Money NFC: daftar kartu tertaut + tempel-baca + histori cek lokal.
-// Read-only: tanpa top-up, tanpa transaksi otomatis, tanpa migration.
+// Selisih kartu bisa auto-tercatat (toggle, default ON); tanpa top-up,
+// tanpa migration.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_nfc_kit/flutter_nfc_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +10,8 @@ import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/services/nfc_emoney.dart';
 import 'package:ssr_space/services/nfc_emoney_logic.dart';
 import 'package:ssr_space/services/plan_limits.dart';
+import 'package:ssr_space/services/space_service.dart';
+import 'package:ssr_space/services/today_widget.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
@@ -32,6 +37,8 @@ class NfcCardsScreen extends StatefulWidget {
 class _NfcCardsScreenState extends State<NfcCardsScreen> {
   bool loading = true;
   bool scanning = false;
+  bool autoRecord = true;
+  bool _autoScanDone = false;
   List<NfcCard> cards = [];
   List<NfcCheck> checks = [];
   List<Wallet> wallets = [];
@@ -54,6 +61,7 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
     }
     final cs = await loadNfcCards();
     final hs = await loadNfcChecks();
+    final ar = await loadNfcAutoRecord();
     try {
       nfcAv = await FlutterNfcKit.nfcAvailability;
     } catch (e) {
@@ -65,8 +73,31 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
       wallets = ws;
       cards = cs;
       checks = hs;
+      autoRecord = ar;
       loading = false;
     });
+    if (widget.autoScan && !_autoScanDone) {
+      _autoScanDone = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && nfcAv == NFCAvailability.available) {
+          _scan();
+        }
+      });
+    }
+  }
+
+  void _onAutoRecordChanged(bool v) {
+    setState(() => autoRecord = v);
+    unawaited(_saveAutoRecord(v));
+  }
+
+  Future<void> _saveAutoRecord(bool v) async {
+    try {
+      await saveNfcAutoRecord(v);
+    } catch (e) {
+      // best-effort: gagal simpan prefs, state UI tetap berubah.
+      debugPrint('nfc auto-record prefs: $e');
+    }
   }
 
   String _walletName(String? id) {
@@ -108,6 +139,7 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
     NfcCardRead read, {
     required String? wid,
     required bool matched,
+    String? autoRecordedNote,
   }) async {
     if (!mounted) return;
     await showModalBottomSheet<void>(
@@ -118,6 +150,7 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
         wallets: wallets,
         linkedWalletId: wid,
         matched: matched,
+        autoRecordedNote: autoRecordedNote,
         onSave: _save,
         onMade: () async {
           await _load();
@@ -158,6 +191,44 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
     if (adj == null) {
       await _showResult(read, wid: wid, matched: true);
       return;
+    }
+    if (autoRecord) {
+      try {
+        await recordNfcAdjustment(
+          orgId: orgId,
+          walletId: wid,
+          offer: adj,
+          cardBalance: read.balance!,
+          bank: read.bank,
+          last4: _last4(read.number),
+          uid: read.uid,
+        );
+        // best-effort: refresh widget fail-silent (pola tx_input_sheet).
+        unawaited(refreshBudgetWidgetSnapshot(orgId).catchError((_) {}));
+        if (!mounted) return;
+        await _showResult(
+          read,
+          wid: wid,
+          matched: false,
+          autoRecordedNote: tr('nfc_auto_recorded').replaceFirst(
+            '{m}',
+            amt(adj.amount),
+          ),
+        );
+        await _load();
+        return;
+      } on SpaceException catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
+        await _showResult(read, wid: wid, matched: false);
+        return;
+      } catch (e) {
+        // best-effort: auto-catat gagal → fallback sheet tawar manual.
+        debugPrint('nfc auto-record: $e');
+        if (!mounted) return;
+      }
     }
     await showModalBottomSheet<void>(
       context: context,
@@ -241,7 +312,13 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
                 else ...[
                   if (nfcAv == NFCAvailability.disabled)
                     _NfcOffBanner(onRetry: _load),
-                  _ScanCard(scanning: scanning, onTap: _scan, onStop: nfcStop),
+                  _ScanCard(
+                    scanning: scanning,
+                    onTap: _scan,
+                    onStop: nfcStop,
+                    autoRecord: autoRecord,
+                    onAutoRecordChanged: _onAutoRecordChanged,
+                  ),
                 ],
                 _CardsCard(
                   cards: cards,
@@ -300,11 +377,15 @@ class _ScanCard extends StatelessWidget {
   final bool scanning;
   final VoidCallback onTap;
   final Future<void> Function() onStop;
+  final bool autoRecord;
+  final ValueChanged<bool> onAutoRecordChanged;
 
   const _ScanCard({
     required this.scanning,
     required this.onTap,
     required this.onStop,
+    required this.autoRecord,
+    required this.onAutoRecordChanged,
   });
 
   @override
@@ -325,6 +406,7 @@ class _ScanCard extends StatelessWidget {
             onPressed: scanning ? onStop : null,
             child: Text(tr('nfc_stop')),
           ),
+          _AutoRecordTile(value: autoRecord, onChanged: onAutoRecordChanged),
           if (scanning) ...[
             const SizedBox(height: SsrSpace.sm),
             const LinearProgressIndicator(),
@@ -333,6 +415,25 @@ class _ScanCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+// Toggle catat selisih otomatis (default ON, prefs nfc_auto_record).
+class _AutoRecordTile extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _AutoRecordTile({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(tr('nfc_auto_record')),
+      subtitle: Text(tr('nfc_auto_record_sub')),
+      value: value,
+      onChanged: onChanged,
     );
   }
 }
@@ -423,6 +524,7 @@ class _ResultSheet extends StatefulWidget {
   final String? linkedWalletId;
   final Future<void> Function() onMade;
   final bool matched;
+  final String? autoRecordedNote;
 
   const _ResultSheet({
     required this.read,
@@ -431,6 +533,7 @@ class _ResultSheet extends StatefulWidget {
     required this.linkedWalletId,
     required this.onMade,
     required this.matched,
+    this.autoRecordedNote,
   });
 
   @override
@@ -440,8 +543,13 @@ class _ResultSheet extends StatefulWidget {
 class _BalanceHead extends StatelessWidget {
   final NfcCardRead read;
   final bool matched;
+  final String? autoRecordedNote;
 
-  const _BalanceHead({required this.read, required this.matched});
+  const _BalanceHead({
+    required this.read,
+    required this.matched,
+    this.autoRecordedNote,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -454,6 +562,10 @@ class _BalanceHead extends StatelessWidget {
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         Text(read.bank),
+        if (autoRecordedNote != null) ...[
+          const SizedBox(height: SsrSpace.sm),
+          Text(autoRecordedNote!),
+        ],
         if (matched) ...[
           const SizedBox(height: SsrSpace.sm),
           Text(tr('nfc_matched')),
@@ -551,7 +663,11 @@ class _ResultSheetState extends State<_ResultSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _BalanceHead(read: widget.read, matched: widget.matched),
+            _BalanceHead(
+              read: widget.read,
+              matched: widget.matched,
+              autoRecordedNote: widget.autoRecordedNote,
+            ),
             const SizedBox(height: SsrSpace.md),
             if (widget.linkedWalletId == null) ...[
               _MakeWalletBtn(busy: busy, onTap: _make),
@@ -621,7 +737,7 @@ class _AdjustSheetState extends State<_AdjustSheet> {
         orgId: widget.orgId,
         walletId: widget.walletId,
         offer: widget.offer,
-        cardBalance: widget.read.balance ?? 0,
+        cardBalance: widget.read.balance!,
         bank: widget.read.bank,
         last4: widget.last4,
         uid: widget.read.uid,
