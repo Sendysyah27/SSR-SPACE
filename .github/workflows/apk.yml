@@ -678,7 +678,7 @@ jobs:
           info.write_text('''<?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:minWidth="180dp"
-              android:minHeight="80dp"
+              android:minHeight="140dp"
               android:updatePeriodMillis="1800000"
               android:initialLayout="@layout/today_widget"
               android:resizeMode="horizontal"
@@ -866,6 +866,17 @@ jobs:
                       } catch (Throwable ignored) {
                       }
                       try {
+                          Intent qiNfc = new Intent(Intent.ACTION_VIEW,
+                                  Uri.parse("ssrspace://nfc-scan"));
+                          qiNfc.setPackage(c.getPackageName());
+                          PendingIntent piNfc = PendingIntent.getActivity(
+                                  c, 3, qiNfc,
+                                  PendingIntent.FLAG_UPDATE_CURRENT
+                                          | PendingIntent.FLAG_IMMUTABLE);
+                          v.setOnClickPendingIntent(R.id.wg_btn_nfc, piNfc);
+                      } catch (Throwable ignored) {
+                      }
+                      try {
                           m.updateAppWidget(id, v);
                       } catch (Throwable ignored) {
                       }
@@ -926,6 +937,10 @@ jobs:
                       android:layout_weight="1"
                       android:text="Catat Masuk" />
               </LinearLayout>
+              <Button android:id="@+id/wg_btn_nfc"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:text="Cek NFC" />
           </LinearLayout>
           '''
           laydir = pathlib.Path('android/app/src/main/res/layout')
@@ -935,7 +950,7 @@ jobs:
           info_tpl = '''<?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:minWidth="180dp"
-              android:minHeight="110dp"
+              android:minHeight="140dp"
               android:updatePeriodMillis="1800000"
               android:initialLayout="@layout/__LAYOUT__"
               android:resizeMode="horizontal"
@@ -982,6 +997,17 @@ jobs:
                           PendingIntent.FLAG_UPDATE_CURRENT
                                   | PendingIntent.FLAG_IMMUTABLE);
                   v.setOnClickPendingIntent(R.id.wg_btn_in, piIn);
+              } catch (Throwable ignored) {
+              }
+              try {
+                  Intent qiNfc = new Intent(Intent.ACTION_VIEW,
+                          Uri.parse("ssrspace://nfc-scan"));
+                  qiNfc.setPackage(c.getPackageName());
+                  PendingIntent piNfc = PendingIntent.getActivity(
+                          c, 3, qiNfc,
+                          PendingIntent.FLAG_UPDATE_CURRENT
+                                  | PendingIntent.FLAG_IMMUTABLE);
+                  v.setOnClickPendingIntent(R.id.wg_btn_nfc, piNfc);
               } catch (Throwable ignored) {
               }
               '''
@@ -1087,6 +1113,16 @@ jobs:
           '''
               assert '</activity>' in s, 'activity block tak ketemu (qe)'
               s = s.replace('</activity>', filt_qe + '      </activity>', 1)
+          if 'android:host="nfc-scan"' not in s:
+              filt_nfc = '''          <intent-filter>
+                  <action android:name="android.intent.action.VIEW" />
+                  <category android:name="android.intent.category.DEFAULT" />
+                  <category android:name="android.intent.category.BROWSABLE" />
+                  <data android:scheme="ssrspace" android:host="nfc-scan" />
+              </intent-filter>
+          '''
+              assert '</activity>' in s, 'activity block tak ketemu (nfc)'
+              s = s.replace('</activity>', filt_nfc + '      </activity>', 1)
           if 'android:mimeType="image/*"' not in s:
               filt_sh = '''          <intent-filter>
                   <action android:name="android.intent.action.SEND" />
@@ -1108,6 +1144,7 @@ jobs:
               '@xml/budget_widget_info', '@xml/balance_widget_info',
               'TodayWidgetProvider', 'SsrQsTile',
               'android:scheme="ssrspace"', 'android:host="quick-entry"',
+              'android:host="nfc-scan"',
               'android:name="android.intent.action.SEND"',
               'android:name="android.intent.action.SEND_MULTIPLE"',
               'android:mimeType="image/*"',
@@ -1127,20 +1164,29 @@ jobs:
                              'FLAG_IMMUTABLE',
                              'ssrspace://quick-entry?type=out',
                              'ssrspace://quick-entry?type=in', 'wg_btn_out',
-                             'wg_btn_in', 'flutter.widget_snapshot'):
+                             'wg_btn_in', 'wg_btn_nfc',
+                             'ssrspace://nfc-scan',
+                             'flutter.widget_snapshot'):
                   assert needle in fs, cls + ' kehilangan: ' + needle
               assert 'MethodChannel' not in fs, cls + ' bocor channel'
           for layout in ('today_widget', 'budget_widget', 'balance_widget'):
               lf = laydir / (layout + '.xml')
               assert lf.exists(), layout + ' hilang'
               ls = lf.read_text()
-              assert 'wg_btn_out' in ls and 'wg_btn_in' in ls, \
+              assert 'wg_btn_out' in ls and 'wg_btn_in' in ls \
+                  and 'wg_btn_nfc' in ls, \
                   layout + ' tanpa tombol'
           for info_name in ('budget_widget_info', 'balance_widget_info'):
               inf = xmldir / (info_name + '.xml')
               assert inf.exists(), info_name + ' hilang'
               assert 'updatePeriodMillis="1800000"' in inf.read_text(), \
                   info_name + ' periode salah'
+              assert 'minHeight="140dp"' in inf.read_text(), \
+                  info_name + ' minHeight salah (baris NFC)'
+          today_info = xmldir / 'today_widget_info.xml'
+          assert today_info.exists(), 'today_widget_info hilang'
+          assert 'minHeight="140dp"' in today_info.read_text(), \
+              'today_widget_info minHeight salah (baris NFC)'
           assert sc.exists(), 'shortcuts.xml hilang'
           scs = sc.read_text()
           assert 'ssr_catat' in scs, 'shortcut id salah'
@@ -1155,7 +1201,103 @@ jobs:
           assert 'wg_btn_out' in tps, 'provider hari-ini tanpa tombol'
           assert 'ssrspace://quick-entry?type=in' in tps, \
               'provider hari-ini tanpa uri masuk'
+          assert 'wg_btn_nfc' in tps, 'provider hari-ini tanpa tombol NFC'
+          assert 'ssrspace://nfc-scan' in tps, \
+              'provider hari-ini tanpa uri NFC'
           print('fase2-widget native inject ok:', dotted)
+          EOF
+      - run: |
+          python3 - <<'EOF'
+          import glob, pathlib
+          # Trampoline NFC (Task 5): NfcTapActivity menangkap
+          # ACTION_TECH_DISCOVERED lalu membuka deep-link
+          # ssrspace://nfc-scan (scan jalan di Dart). Activity TIDAK
+          # membaca tag (tanpa getParcelableExtra/EXTRA_TAG/getTag) —
+          # Review Focus 1: payload tag tak boleh bocor ke mana pun.
+          mains = glob.glob('android/app/src/main/kotlin/**/MainActivity.*',
+                             recursive=True)
+          mains += glob.glob('android/app/src/main/java/**/MainActivity.*',
+                              recursive=True)
+          assert len(mains) == 1, f'MainActivity tak ketemu: {mains}'
+          pkgdir = pathlib.Path(mains[0]).parent
+          dotted = '.'.join(pkgdir.parts[pkgdir.parts.index('kotlin' if 'kotlin' in pkgdir.parts else 'java') + 1:])
+          assert dotted, 'package kosong'
+          xmldir = pathlib.Path('android/app/src/main/res/xml')
+          xmldir.mkdir(parents=True, exist_ok=True)
+          tech = xmldir / 'nfc_tech_filter.xml'
+          tech.write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+              <tech-list><tech>android.nfc.tech.NfcF</tech></tech-list>
+              <tech-list><tech>android.nfc.tech.IsoDep</tech></tech-list>
+              <tech-list><tech>android.nfc.tech.MifareClassic</tech></tech-list>
+          </resources>
+          ''')
+          tap = pkgdir / 'NfcTapActivity.java'
+          tap.write_text('''package __PKG__;
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.nfc.NfcAdapter;
+          import android.os.Bundle;
+          public class NfcTapActivity extends Activity {
+              private boolean fired = false;
+              @Override protected void onResume() {
+                  super.onResume();
+                  if (fired) return;
+                  fired = true;
+                  try {
+                      Intent i = getIntent();
+                      if (i != null && NfcAdapter.ACTION_TECH_DISCOVERED.equals(i.getAction())) {
+                          Intent view = new Intent(Intent.ACTION_VIEW,
+                                  Uri.parse("ssrspace://nfc-scan"));
+                          view.setPackage(getPackageName());
+                          view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                  | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                  | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                          startActivity(view);
+                      }
+                  } catch (Throwable ignored) {
+                  }
+                  finish();
+              }
+          }
+          '''.replace('__PKG__', dotted))
+          m = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          s = m.read_text()
+          perm_before = s.count('<uses-permission')
+          if '.NfcTapActivity' not in s:
+              act = '''          <activity android:name=".NfcTapActivity" android:exported="true" android:excludeFromRecents="true" android:noHistory="true" android:theme="@android:style/Theme.NoDisplay">
+                  <intent-filter>
+                      <action android:name="android.nfc.action.TECH_DISCOVERED" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                  </intent-filter>
+                  <meta-data android:name="android.nfc.action.TECH_DISCOVERED" android:resource="@xml/nfc_tech_filter" />
+              </activity>
+          '''
+              assert '</application>' in s, 'application block tak ketemu'
+              s = s.replace('</application>', act + '</application>', 1)
+          m.write_text(s)
+          t = m.read_text()
+          for needle in ('.NfcTapActivity',
+                         'android.nfc.action.TECH_DISCOVERED',
+                         '@xml/nfc_tech_filter',
+                         'android:host="nfc-scan"', 'Theme.NoDisplay'):
+              assert needle in t, 'manifest kehilangan: ' + needle
+          assert t.count('<uses-permission') == perm_before, \
+              'permission baru bocor'
+          assert tap.exists(), 'NfcTapActivity.java hilang'
+          assert tech.exists(), 'nfc_tech_filter.xml hilang'
+          tech_s = tech.read_text()
+          for needle in ('android.nfc.tech.NfcF',
+                         'android.nfc.tech.IsoDep',
+                         'android.nfc.tech.MifareClassic'):
+              assert needle in tech_s, 'tech-filter kehilangan: ' + needle
+          tap_s = tap.read_text()
+          assert 'ssrspace://nfc-scan' in tap_s, 'trampoline tanpa deep-link'
+          for bad in ('getParcelableExtra', 'EXTRA_TAG', 'getTag'):
+              assert bad not in tap_s, 'trampoline membaca tag NFC: ' + bad
+          assert 'MethodChannel' not in tap_s, 'trampoline bocor channel'
+          print('nfc-tap trampoline inject ok:', dotted)
           EOF
       - run: |
           python3 - <<'EOF'
