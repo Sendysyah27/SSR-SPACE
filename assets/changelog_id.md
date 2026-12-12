@@ -1,5 +1,19 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.84.0+313
+
+1. Tempel kartu e-money saat aplikasi tertutup kini langsung membuka menu NFC dan memindai kartu secara otomatis — tidak perlu lagi membuka aplikasi lalu menekan pindai manual.
+2. Bila pencatat otomatis di menu NFC aktif, saldo kartu yang terbaca langsung tercatat sebagai penyesuaian saldo dompet terkait.
+3. Widget kini punya tombol "Cek NFC" untuk memindai kartu langsung dari layar utama.
+
+## What's new in 2.84.0+313
+
+1. Tapping your e-money card while the app is closed now opens the NFC menu and scans the card automatically — no need to open the app and trigger a manual scan.
+2. When auto-record is turned on in the NFC menu, the scanned card balance is recorded right away as an adjustment to the linked wallet balance.
+3. The widget now has a "Check NFC" button so you can scan your card straight from the home screen.
+
+Versi terpasang: 2.84.0+313.
+
 ## Yang baru di 2.83.1+312
 
 1. Mang AI kini mencoba lagi satu kali otomatis bila model membalas kosong atau lambat — sebelumnya Anda harus menekan "Coba lagi" manual dan tetap gagal. Bila model hanya memberi alasan mikir tanpa jawaban teks, alasan itu kini dipakai sebagai jawaban.
