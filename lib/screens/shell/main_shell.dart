@@ -204,6 +204,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       ),
     );
     session.touch();
+    unawaited(_checkDetailThenQuick());
   }
 
   /// Detail dulu, quick-entry sesudahnya (SERIAL, anti-tumpuk sheet):

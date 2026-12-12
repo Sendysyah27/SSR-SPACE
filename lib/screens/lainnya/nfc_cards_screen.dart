@@ -23,7 +23,9 @@ String _last4(String n) {
 }
 
 class NfcCardsScreen extends StatefulWidget {
-  const NfcCardsScreen({super.key});
+  const NfcCardsScreen({super.key, this.autoScan = false});
+
+  final bool autoScan;
 
   @override
   State<NfcCardsScreen> createState() => _NfcCardsScreenState();

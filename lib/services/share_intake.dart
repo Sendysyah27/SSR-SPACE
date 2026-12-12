@@ -5,7 +5,9 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ssr_space/screens/lainnya/nfc_cards_screen.dart';
 import 'package:ssr_space/services/app_categories.dart';
+import 'package:ssr_space/services/nfc_scan_link.dart';
 import 'package:ssr_space/services/quick_link.dart';
 import 'package:ssr_space/services/receipt_kind.dart';
 import 'package:ssr_space/services/receipt_parse.dart';
@@ -141,6 +143,14 @@ class ShareIntake {
             await queuePending(type);
           } catch (_) {}
         }
+        if (isNfcScanLink(uri)) {
+          try {
+            await queuePendingNfcScan();
+          } catch (e) {
+            // best-effort: stash dingin tak melempar; gagal antre = tap hilang.
+            debugPrint('antre nfc-scan (cold) gagal: $e');
+          }
+        }
       }
     } catch (_) {}
     try {
@@ -197,6 +207,42 @@ class ShareIntake {
   /// Deep-link hangat: siap -> sheet langsung; belum siap (keluar/belum
   /// workspace/terkunci) -> antre + snackbar jujur. Asing -> diam.
   static Future<void> handleLink(BuildContext context, Uri uri) async {
+    if (isNfcScanLink(uri)) {
+      // Terkunci -> antre + snackbar jujur (jangan buka layar NFC).
+      if (isLocked()) {
+        try {
+          await queuePendingNfcScan();
+        } catch (e) {
+          // best-effort: antre gagal = tap hilang; snackbar tetap jujur.
+          debugPrint('antre nfc-scan (terkunci) gagal: $e');
+        }
+        if (!context.mounted) return;
+        _snack(
+          context,
+          _t('wg_locked_queued', 'Terkunci — antrean dibuka setelah unlock.'),
+        );
+        return;
+      }
+      final nfcReady = await _ready();
+      // Sibuk (sheet lain terbuka) -> antre juga: single-slot, latest wins.
+      if (nfcReady && !_busy) {
+        if (!context.mounted) return;
+        await _openNfc(context);
+        return;
+      }
+      try {
+        await queuePendingNfcScan();
+      } catch (e) {
+        // best-effort: antre gagal = tap hilang; snackbar tetap jujur.
+        debugPrint('antre nfc-scan (belum siap) gagal: $e');
+      }
+      if (!context.mounted) return;
+      _snack(
+        context,
+        _t('wg_locked_queued', 'Belum siap — antrean dibuka setelah siap.'),
+      );
+      return;
+    }
     final type = parseQuickLink(uri);
     if (type == null) return;
     // Terkunci -> antre + snackbar jujur (jangan buka sheet).
@@ -305,6 +351,40 @@ class ShareIntake {
       }
       if (!context.mounted) return saved;
     }
+    var nfcPending = false;
+    try {
+      nfcPending = await takePendingNfcScan();
+    } catch (e) {
+      // best-effort: baca antre gagal = anggap tak ada (fail-soft).
+      debugPrint('ambil antre nfc-scan gagal: $e');
+    }
+    if (nfcPending) {
+      // Shell mati sesudah ambil: kembalikan antrean (pending sudah
+      // terambil, jangan hilang diam-diam).
+      if (!context.mounted) {
+        try {
+          await queuePendingNfcScan();
+        } catch (e) {
+          // best-effort: antre ulang gagal = tap hilang saat shell mati.
+          debugPrint('antre ulang nfc-scan (shell mati) gagal: $e');
+        }
+        return saved;
+      }
+      var nfcOpened = false;
+      if (!_busy) nfcOpened = await _openNfc(context);
+      if (nfcOpened) {
+        saved = true;
+      } else if (_busy || !context.mounted) {
+        // Kalah balapan dgn sheet lain / shell mati: kembalikan antrean.
+        try {
+          await queuePendingNfcScan();
+        } catch (e) {
+          // best-effort: antre ulang gagal = tap hilang saat kalah balapan.
+          debugPrint('antre ulang nfc-scan (kalah balapan) gagal: $e');
+        }
+      }
+      if (!context.mounted) return saved;
+    }
     final share = await takeSharePath();
     if (!share.wasQueued) return saved;
     if (share.path == null) {
@@ -354,6 +434,23 @@ class ShareIntake {
     _busy = true;
     try {
       return await openTxInputSheet(context, initialType: type);
+    } catch (_) {
+      return false;
+    } finally {
+      _busy = false;
+    }
+  }
+
+  static Future<bool> _openNfc(BuildContext context) async {
+    if (_busy || !context.mounted) return false;
+    _busy = true;
+    try {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const NfcCardsScreen(autoScan: true),
+        ),
+      );
+      return true;
     } catch (_) {
       return false;
     } finally {
