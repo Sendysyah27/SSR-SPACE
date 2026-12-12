@@ -234,6 +234,7 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
         if (!mounted) return;
       }
     }
+    if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
