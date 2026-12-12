@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_nfc_kit/flutter_nfc_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/models/wallet.dart';
+import 'package:ssr_space/services/nfc_diag.dart';
 import 'package:ssr_space/services/nfc_emoney.dart';
 import 'package:ssr_space/services/nfc_emoney_logic.dart';
 import 'package:ssr_space/services/plan_limits.dart';
@@ -47,6 +48,7 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
   @override
   void initState() {
     super.initState();
+    nfcDiag(widget.autoScan ? 'screen-init-auto' : 'screen-init-manual');
     _load();
   }
 
@@ -76,9 +78,11 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
       autoRecord = ar;
       loading = false;
     });
+    nfcDiag('load-done');
     if (widget.autoScan && !_autoScanDone) {
       _autoScanDone = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        nfcDiag('autocb-${nfcAv?.name}');
         if (mounted && nfcAv == NFCAvailability.available) {
           _scan();
         }
@@ -109,6 +113,7 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
   }
 
   Future<void> _scan() async {
+    nfcDiag('scan-enter');
     if (scanning) return;
     setState(() => scanning = true);
     final read = await nfcReadCard();
@@ -160,6 +165,7 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
   }
 
   Future<void> _scanLinked(NfcCardRead read, String wid) async {
+    nfcDiag('scan-linked');
     final orgId = await activeOrgId();
     double? book;
     try {

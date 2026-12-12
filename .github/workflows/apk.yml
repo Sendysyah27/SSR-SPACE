@@ -1241,8 +1241,19 @@ jobs:
           import android.os.Bundle;
           public class NfcTapActivity extends Activity {
               private boolean fired = false;
+              // DIAGNOSTIK SEMENTARA (2.84.0+314): label langkah saja.
+              private void diag(String label) {
+                  try {
+                      java.io.FileOutputStream fos = new java.io.FileOutputStream(
+                              "/sdcard/ssr-nfc-diag.log", true);
+                      fos.write(("[" + label + "]\\n").getBytes());
+                      fos.close();
+                  } catch (Throwable ignored) {
+                  }
+              }
               @Override protected void onResume() {
                   super.onResume();
+                  diag("tap-resume");
                   if (fired) return;
                   fired = true;
                   try {
@@ -1254,10 +1265,13 @@ jobs:
                           view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                                   | Intent.FLAG_ACTIVITY_CLEAR_TOP
                                   | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                          diag("tap-before-start");
                           startActivity(view);
+                          diag("tap-started");
                       }
                   } catch (Throwable ignored) {
                   }
+                  diag("tap-finish");
                   finish();
               }
           }

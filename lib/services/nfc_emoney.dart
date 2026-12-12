@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:prepaid_lib_flutter_null_safety/unik_lib_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/services/error_reporter.dart';
+import 'package:ssr_space/services/nfc_diag.dart';
 import 'package:ssr_space/services/nfc_emoney_logic.dart';
 import 'package:ssr_space/services/notif_parse.dart';
 import 'package:ssr_space/services/transaction_service.dart';
@@ -50,7 +51,9 @@ class NfcCardRead {
 }
 
 Future<NfcCardRead> nfcReadCard() async {
+  nfcDiag('read-enter');
   await nfcInitOnce();
+  nfcDiag('read-init');
   final uid = <String>[''];
   final num = <String>[''];
   final bal = <String>[''];
@@ -77,6 +80,7 @@ Future<NfcCardRead> nfcReadCard() async {
     err = '$e';
     ErrorReporter.capture(e, StackTrace.current, context: 'nfc_read');
   }
+  nfcDiag('read-info ok=$ok to=$timeout err=${err.isNotEmpty}');
   var entries = <NfcCardEntry>[];
   if (ok) {
     try {
@@ -87,6 +91,7 @@ Future<NfcCardRead> nfcReadCard() async {
       debugPrint('nfc history: $e');
     }
   }
+  nfcDiag('read-history-done');
   try {
     await UnikLibFlutter.stopReader(
       messageSuccess: ok ? 'Baca kartu berhasil' : '',

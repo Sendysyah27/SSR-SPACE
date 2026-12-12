@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.84.0+314
+
+1. Build diagnostik NFC: mencatat langkah pemindaian dari tempelan kartu di luar aplikasi untuk menelusuri penyebab aplikasi tertutup paksa pada jalur tersebut. Bukan perubahan fitur — pemindaian manual di menu NFC tetap seperti sebelumnya.
+
+## What's new in 2.84.0+314
+
+1. NFC diagnostic build: records the scan steps from tapping your card outside the app to trace why the app force-closes on that path. Not a feature change — manual scanning in the NFC menu is unchanged.
+
+Versi terpasang: 2.84.0+314.
+
 ## Yang baru di 2.84.0+313
 
 1. Tempel kartu e-money saat aplikasi tertutup kini langsung membuka menu NFC dan memindai kartu secara otomatis — tidak perlu lagi membuka aplikasi lalu menekan pindai manual.

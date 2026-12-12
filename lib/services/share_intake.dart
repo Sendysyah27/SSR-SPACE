@@ -7,6 +7,7 @@ import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/screens/lainnya/nfc_cards_screen.dart';
 import 'package:ssr_space/services/app_categories.dart';
+import 'package:ssr_space/services/nfc_diag.dart';
 import 'package:ssr_space/services/nfc_scan_link.dart';
 import 'package:ssr_space/services/quick_link.dart';
 import 'package:ssr_space/services/receipt_kind.dart';
@@ -144,6 +145,7 @@ class ShareIntake {
           } catch (_) {}
         }
         if (isNfcScanLink(uri)) {
+          nfcDiag('stash-nfc');
           try {
             await queuePendingNfcScan();
           } catch (e) {
@@ -208,6 +210,7 @@ class ShareIntake {
   /// workspace/terkunci) -> antre + snackbar jujur. Asing -> diam.
   static Future<void> handleLink(BuildContext context, Uri uri) async {
     if (isNfcScanLink(uri)) {
+      nfcDiag('handle-nfc');
       // Terkunci -> antre + snackbar jujur (jangan buka layar NFC).
       if (isLocked()) {
         try {
@@ -354,6 +357,7 @@ class ShareIntake {
     var nfcPending = false;
     try {
       nfcPending = await takePendingNfcScan();
+      nfcDiag(nfcPending ? 'consume-take-yes' : 'consume-take-no');
     } catch (e) {
       // best-effort: baca antre gagal = anggap tak ada (fail-soft).
       debugPrint('ambil antre nfc-scan gagal: $e');
@@ -445,11 +449,13 @@ class ShareIntake {
     if (_busy || !context.mounted) return false;
     _busy = true;
     try {
+      nfcDiag('open-nfc-push');
       await Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => const NfcCardsScreen(autoScan: true),
         ),
       );
+      nfcDiag('open-nfc-popped');
       return true;
     } catch (e) {
       debugPrint('nfc open: $e');
