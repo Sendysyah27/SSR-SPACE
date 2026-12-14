@@ -75,6 +75,192 @@ void main() {
     expect(GlassRadius.lg, 16.0);
   });
 
+  group('tema komponen AppTheme kedua mode', () {
+    test('permukaan, isian, divider, dan error mengikuti token', () {
+      final light = AppTheme.light();
+      expect(light.scaffoldBackgroundColor, Ind.groupedL);
+      expect(light.colorScheme.surface, Ind.surfaceL);
+      expect(light.colorScheme.error, AppColors.destructiveTextL);
+      expect(light.inputDecorationTheme.fillColor, Ind.fillL);
+      expect(light.dividerTheme.thickness, 0.5);
+      expect(light.dividerTheme.color, Ind.separatorL);
+      expect(light.listTileTheme.minTileHeight, 44);
+
+      final dark = AppTheme.dark();
+      expect(dark.scaffoldBackgroundColor, Ind.groupedD);
+      expect(dark.colorScheme.surface, Ind.surfaceD);
+      expect(dark.colorScheme.error, AppColors.destructiveTextD);
+      expect(dark.inputDecorationTheme.fillColor, Ind.fillD);
+      expect(dark.dividerTheme.thickness, 0.5);
+      expect(dark.dividerTheme.color, Ind.separatorD);
+      expect(dark.listTileTheme.minTileHeight, 44);
+    });
+
+    test('input radius token di kedua tema', () {
+      for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+        final enabled =
+            theme.inputDecorationTheme.enabledBorder as OutlineInputBorder;
+        expect(enabled.borderRadius, BorderRadius.circular(SsrRadius.input));
+        final focused =
+            theme.inputDecorationTheme.focusedBorder as OutlineInputBorder;
+        expect(focused.borderRadius, BorderRadius.circular(SsrRadius.input));
+        expect(focused.borderSide.width, 1.6);
+      }
+      final lightFocused =
+          AppTheme.light().inputDecorationTheme.focusedBorder
+              as OutlineInputBorder;
+      expect(lightFocused.borderSide.color, Ind.primaryL);
+      final darkFocused =
+          AppTheme.dark().inputDecorationTheme.focusedBorder
+              as OutlineInputBorder;
+      expect(darkFocused.borderSide.color, Ind.primaryD);
+    });
+
+    test('bottom sheet radius atas 20 + drag handle', () {
+      for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+        expect(theme.bottomSheetTheme.showDragHandle, isTrue);
+        final shape = theme.bottomSheetTheme.shape! as RoundedRectangleBorder;
+        expect(
+          shape.borderRadius,
+          const BorderRadius.vertical(top: Radius.circular(20)),
+        );
+      }
+      expect(AppTheme.light().bottomSheetTheme.backgroundColor, Ind.surfaceL);
+      expect(AppTheme.dark().bottomSheetTheme.backgroundColor, Ind.surfaceD);
+    });
+
+    test('switch terpilih primer, outline transparan, tak terpilih fill', () {
+      final light = AppTheme.light();
+      expect(
+        light.switchTheme.trackColor!.resolve({WidgetState.selected}),
+        Ind.primaryL,
+      );
+      expect(
+        light.switchTheme.thumbColor!.resolve({WidgetState.selected}),
+        Colors.white,
+      );
+      expect(light.switchTheme.trackColor!.resolve(<WidgetState>{}), Ind.fillL);
+      expect(
+        light.switchTheme.trackOutlineColor!.resolve(<WidgetState>{}),
+        Colors.transparent,
+      );
+      expect(
+        light.switchTheme.trackOutlineColor!.resolve({WidgetState.selected}),
+        Colors.transparent,
+      );
+
+      final dark = AppTheme.dark();
+      expect(
+        dark.switchTheme.trackColor!.resolve({WidgetState.selected}),
+        Ind.primaryD,
+      );
+      expect(
+        dark.switchTheme.thumbColor!.resolve({WidgetState.selected}),
+        Colors.white,
+      );
+      expect(dark.switchTheme.trackColor!.resolve(<WidgetState>{}), Ind.fillD);
+      expect(
+        dark.switchTheme.trackOutlineColor!.resolve(<WidgetState>{}),
+        Colors.transparent,
+      );
+    });
+
+    test('tipografi persis spec bagian 6', () {
+      for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+        final text = theme.textTheme;
+        expect(text.displaySmall!.fontSize, 32);
+        expect(text.displaySmall!.fontWeight, FontWeight.w700);
+        expect(text.titleLarge!.fontSize, 22);
+        expect(text.titleLarge!.fontWeight, FontWeight.w600);
+        expect(text.titleMedium!.fontSize, 17);
+        expect(text.titleMedium!.fontWeight, FontWeight.w600);
+        expect(text.titleSmall!.fontSize, 15);
+        expect(text.titleSmall!.fontWeight, FontWeight.w600);
+        expect(text.bodyLarge!.fontSize, 16);
+        expect(text.bodyLarge!.height, 1.45);
+        expect(text.bodyMedium!.fontSize, 14);
+        expect(text.bodyMedium!.height, 1.4);
+        expect(text.bodySmall!.fontSize, 13);
+        expect(text.labelLarge!.fontSize, 14);
+        expect(text.labelLarge!.fontWeight, FontWeight.w600);
+      }
+      expect(AppTheme.light().textTheme.bodySmall!.color, Ind.secondaryL);
+      expect(AppTheme.dark().textTheme.bodySmall!.color, Ind.secondaryD);
+    });
+
+    test('appbar hairline, slider, dialog, snackbar', () {
+      final lightShape = AppTheme.light().appBarTheme.shape! as Border;
+      expect(lightShape.bottom.color, Ind.separatorL);
+      expect(lightShape.bottom.width, 0.5);
+      final darkShape = AppTheme.dark().appBarTheme.shape! as Border;
+      expect(darkShape.bottom.color, Ind.separatorD);
+      expect(darkShape.bottom.width, 0.5);
+
+      expect(AppTheme.light().sliderTheme.thumbColor, Ind.primaryL);
+      expect(AppTheme.light().sliderTheme.activeTrackColor, Ind.primaryL);
+      expect(AppTheme.dark().sliderTheme.thumbColor, Ind.primaryD);
+      expect(AppTheme.dark().sliderTheme.activeTrackColor, Ind.primaryD);
+
+      for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+        final dialogShape = theme.dialogTheme.shape! as RoundedRectangleBorder;
+        expect(dialogShape.borderRadius, BorderRadius.circular(14));
+        final snackShape = theme.snackBarTheme.shape! as RoundedRectangleBorder;
+        expect(snackShape.borderRadius, BorderRadius.circular(14));
+      }
+      expect(AppTheme.light().dialogTheme.backgroundColor, Ind.surfaceL);
+      expect(AppTheme.dark().dialogTheme.backgroundColor, Ind.surfaceD);
+      expect(AppTheme.light().snackBarTheme.backgroundColor, Ind.labelL);
+      expect(
+        AppTheme.light().snackBarTheme.contentTextStyle!.color,
+        Colors.white,
+      );
+      expect(AppTheme.dark().snackBarTheme.backgroundColor, Ind.labelD);
+      expect(
+        AppTheme.dark().snackBarTheme.contentTextStyle!.color,
+        Ind.groupedD,
+      );
+    });
+
+    test('search dan dropdown mengikuti fill/surface', () {
+      final light = AppTheme.light();
+      expect(
+        light.searchBarTheme.backgroundColor!.resolve(<WidgetState>{}),
+        Ind.fillL,
+      );
+      expect(light.searchBarTheme.elevation!.resolve(<WidgetState>{}), 0);
+      final lightSearchShape = light.searchBarTheme.shape!.resolve(
+        <WidgetState>{},
+      ) as RoundedRectangleBorder;
+      expect(
+        lightSearchShape.borderRadius,
+        BorderRadius.circular(SsrRadius.input),
+      );
+      expect(
+        light.dropdownMenuTheme.menuStyle!.backgroundColor!.resolve(
+          <WidgetState>{},
+        ),
+        Ind.surfaceL,
+      );
+      final lightMenuShape = light.dropdownMenuTheme.menuStyle!.shape!.resolve(
+        <WidgetState>{},
+      ) as RoundedRectangleBorder;
+      expect(lightMenuShape.borderRadius, BorderRadius.circular(14));
+
+      final dark = AppTheme.dark();
+      expect(
+        dark.searchBarTheme.backgroundColor!.resolve(<WidgetState>{}),
+        Ind.fillD,
+      );
+      expect(dark.searchBarTheme.elevation!.resolve(<WidgetState>{}), 0);
+      expect(
+        dark.dropdownMenuTheme.menuStyle!.backgroundColor!.resolve(
+          <WidgetState>{},
+        ),
+        Ind.surfaceD,
+      );
+    });
+  });
+
   test('pasangan kunci kedua tema lolos AA (>= 4.5)', () {
     expect(_contrast(Ind.labelL, Ind.surfaceL), greaterThanOrEqualTo(4.5));
     expect(_contrast(Ind.secondaryL, Ind.groupedL), greaterThanOrEqualTo(4.5));

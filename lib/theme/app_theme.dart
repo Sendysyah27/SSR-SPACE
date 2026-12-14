@@ -110,9 +110,9 @@ class AppTheme {
     const scheme = ColorScheme.light(
       primary: Ind.primaryL,
       onPrimary: Colors.white,
-      surface: Colors.white,
+      surface: Ind.surfaceL,
       onSurface: Ind.labelL,
-      error: AppColors.rust,
+      error: AppColors.destructiveTextL,
       onError: Colors.white,
       outline: Ind.separatorL,
     );
@@ -126,6 +126,7 @@ class AppTheme {
         foregroundColor: Ind.labelL,
         elevation: 0,
         centerTitle: false,
+        shape: Border(bottom: BorderSide(color: Ind.separatorL, width: 0.5)),
         titleTextStyle: TextStyle(
           fontFamily: SsrFonts.body,
           fontSize: 22,
@@ -138,38 +139,44 @@ class AppTheme {
         displaySmall: TextStyle(
           fontFamily: SsrFonts.display,
           fontSize: 32,
-          fontWeight: FontWeight.w400,
+          fontWeight: FontWeight.w700,
           letterSpacing: -0.5,
           color: Ind.labelL,
         ),
         titleLarge: TextStyle(
           fontFamily: SsrFonts.body,
-          fontSize: 20,
+          fontSize: 22,
           fontWeight: FontWeight.w600,
-          letterSpacing: -0.2,
+          letterSpacing: -0.3,
           color: Ind.labelL,
         ),
         titleMedium: TextStyle(
           fontFamily: SsrFonts.body,
-          fontSize: 16,
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+          color: Ind.labelL,
+        ),
+        titleSmall: TextStyle(
+          fontFamily: SsrFonts.body,
+          fontSize: 15,
           fontWeight: FontWeight.w600,
           color: Ind.labelL,
         ),
         bodyLarge: TextStyle(
           fontFamily: SsrFonts.body,
           fontSize: 16,
-          height: 1.5,
+          height: 1.45,
           color: Ind.labelL,
         ),
         bodyMedium: TextStyle(
           fontFamily: SsrFonts.body,
           fontSize: 14,
-          height: 1.5,
+          height: 1.4,
           color: Ind.labelL,
         ),
         bodySmall: TextStyle(
           fontFamily: SsrFonts.body,
-          fontSize: 12,
+          fontSize: 13,
           height: 1.4,
           color: Ind.secondaryL,
         ),
@@ -214,7 +221,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: Ind.fillL,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(SsrRadius.input),
           borderSide: const BorderSide(color: Ind.separatorL),
@@ -232,7 +239,11 @@ class AppTheme {
           vertical: 14,
         ),
       ),
-      dividerTheme: const DividerThemeData(thickness: 0.8, space: 1, color: Ind.separatorL),
+      dividerTheme: const DividerThemeData(
+        thickness: 0.5,
+        space: 1,
+        color: Ind.separatorL,
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: Ind.labelL,
@@ -242,14 +253,17 @@ class AppTheme {
           fontSize: 14,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SsrRadius.tile),
+          borderRadius: BorderRadius.circular(SsrRadius.button),
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: Colors.white,
+        backgroundColor: Ind.surfaceL,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(SsrRadius.hero),
+          ),
         ),
+        showDragHandle: true,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -262,15 +276,45 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return Ind.primaryL;
           }
-          return null;
+          return Ind.fillL;
         }),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      sliderTheme: const SliderThemeData(
+        thumbColor: Ind.primaryL,
+        activeTrackColor: Ind.primaryL,
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: Ind.surfaceL,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(SsrRadius.button)),
+        ),
+      ),
+      searchBarTheme: SearchBarThemeData(
+        elevation: WidgetStateProperty.all(0),
+        backgroundColor: WidgetStateProperty.all(Ind.fillL),
+        shape: WidgetStateProperty.all(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SsrRadius.input),
+          ),
+        ),
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        menuStyle: MenuStyle(
+          backgroundColor: WidgetStateProperty.all(Ind.surfaceL),
+          shape: WidgetStateProperty.all(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(SsrRadius.button),
+            ),
+          ),
+        ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: Ind.primaryL,
       ),
       listTileTheme: const ListTileThemeData(
         contentPadding: EdgeInsets.symmetric(horizontal: 4),
-        minTileHeight: 52,
+        minTileHeight: 44,
       ),
     );
   }
@@ -281,7 +325,7 @@ class AppTheme {
       onPrimary: Ind.onPrimaryD,
       surface: Ind.surfaceD,
       onSurface: Ind.labelD,
-      error: AppColors.rust,
+      error: AppColors.destructiveTextD,
       onError: Ind.labelD,
       outline: Ind.separatorD,
     );
@@ -295,6 +339,7 @@ class AppTheme {
         foregroundColor: Ind.labelD,
         elevation: 0,
         centerTitle: false,
+        shape: Border(bottom: BorderSide(color: Ind.separatorD, width: 0.5)),
         titleTextStyle: TextStyle(
           fontFamily: SsrFonts.body,
           fontSize: 22,
@@ -307,38 +352,44 @@ class AppTheme {
         displaySmall: TextStyle(
           fontFamily: SsrFonts.display,
           fontSize: 32,
-          fontWeight: FontWeight.w400,
+          fontWeight: FontWeight.w700,
           letterSpacing: -0.5,
           color: Ind.labelD,
         ),
         titleLarge: TextStyle(
           fontFamily: SsrFonts.body,
-          fontSize: 20,
+          fontSize: 22,
           fontWeight: FontWeight.w600,
-          letterSpacing: -0.2,
+          letterSpacing: -0.3,
           color: Ind.labelD,
         ),
         titleMedium: TextStyle(
           fontFamily: SsrFonts.body,
-          fontSize: 16,
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+          color: Ind.labelD,
+        ),
+        titleSmall: TextStyle(
+          fontFamily: SsrFonts.body,
+          fontSize: 15,
           fontWeight: FontWeight.w600,
           color: Ind.labelD,
         ),
         bodyLarge: TextStyle(
           fontFamily: SsrFonts.body,
           fontSize: 16,
-          height: 1.5,
+          height: 1.45,
           color: Ind.labelD,
         ),
         bodyMedium: TextStyle(
           fontFamily: SsrFonts.body,
           fontSize: 14,
-          height: 1.5,
+          height: 1.4,
           color: Ind.labelD,
         ),
         bodySmall: TextStyle(
           fontFamily: SsrFonts.body,
-          fontSize: 12,
+          fontSize: 13,
           height: 1.4,
           color: Ind.secondaryD,
         ),
@@ -383,25 +434,18 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Ind.surfaceD,
+        fillColor: Ind.fillD,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(
-            color: Colors.white.withValues(alpha: 0.12),
-          ),
+          borderRadius: BorderRadius.circular(SsrRadius.input),
+          borderSide: const BorderSide(color: Ind.separatorD),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(
-            color: Colors.white.withValues(alpha: 0.12),
-          ),
+          borderRadius: BorderRadius.circular(SsrRadius.input),
+          borderSide: const BorderSide(color: Ind.separatorD),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(
-            color: Ind.primaryD,
-            width: 1.6,
-          ),
+          borderRadius: BorderRadius.circular(SsrRadius.input),
+          borderSide: const BorderSide(color: Ind.primaryD, width: 1.6),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
@@ -409,27 +453,30 @@ class AppTheme {
         ),
       ),
       dividerTheme: const DividerThemeData(
-        thickness: 0.8,
+        thickness: 0.5,
         space: 1,
-        color: AppColors.lineDark,
+        color: Ind.separatorD,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: Ind.surfaceD,
+        backgroundColor: Ind.labelD,
         contentTextStyle: const TextStyle(
           fontFamily: SsrFonts.body,
-          color: Ind.labelD,
+          color: Ind.groupedD,
           fontSize: 14,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SsrRadius.tile),
+          borderRadius: BorderRadius.circular(SsrRadius.button),
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: Ind.surfaceD,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(SsrRadius.hero),
+          ),
         ),
+        showDragHandle: true,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -442,15 +489,45 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return Ind.primaryD;
           }
-          return null;
+          return Ind.fillD;
         }),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      sliderTheme: const SliderThemeData(
+        thumbColor: Ind.primaryD,
+        activeTrackColor: Ind.primaryD,
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: Ind.surfaceD,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(SsrRadius.button)),
+        ),
+      ),
+      searchBarTheme: SearchBarThemeData(
+        elevation: WidgetStateProperty.all(0),
+        backgroundColor: WidgetStateProperty.all(Ind.fillD),
+        shape: WidgetStateProperty.all(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SsrRadius.input),
+          ),
+        ),
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        menuStyle: MenuStyle(
+          backgroundColor: WidgetStateProperty.all(Ind.surfaceD),
+          shape: WidgetStateProperty.all(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(SsrRadius.button),
+            ),
+          ),
+        ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: Ind.primaryD,
       ),
       listTileTheme: const ListTileThemeData(
         contentPadding: EdgeInsets.symmetric(horizontal: 4),
-        minTileHeight: 52,
+        minTileHeight: 44,
       ),
     );
   }
