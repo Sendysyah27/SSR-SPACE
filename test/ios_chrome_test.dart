@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/theme/tokens.dart';
+import 'package:ssr_space/widgets/labeled_section_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
+import 'package:ssr_space/widgets/section_card.dart';
 
 // Fondasi token iOS hibrida (Task 1): nama + nilai persis spec §5.
 // Tes ini HANYA bisa jalan di CI — flutter tidak ada di VM Termux.
@@ -315,5 +318,173 @@ void main() {
       _contrast(AppColors.destructiveTextD, tint),
       greaterThanOrEqualTo(4.5),
     );
+  });
+
+  group('widget fondasi iOS (Task 3)', () {
+    testWidgets('label LabeledSectionCard di atas kartu (tema terang)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(
+            body: Padding(
+              padding: EdgeInsets.all(16),
+              child: LabeledSectionCard(
+                label: 'Seksi Uji',
+                children: [Text('Isi satu'), Text('Isi dua')],
+              ),
+            ),
+          ),
+        ),
+      );
+      final labelY = tester.getTopLeft(find.text('Seksi Uji')).dy;
+      final card = find
+          .ancestor(of: find.text('Isi satu'), matching: find.byType(Container))
+          .first;
+      final cardY = tester.getTopLeft(card).dy;
+      expect(labelY, lessThan(cardY));
+    });
+
+    testWidgets('NavTile 360x640 scale 1.3 tanpa exception, judul 16', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Builder(
+            builder: (ctx) => MediaQuery(
+              data: MediaQuery.of(ctx)
+                  .copyWith(textScaler: TextScaler.linear(1.3)),
+              child: Scaffold(
+                body: NavTile(
+                  icon: Icons.settings,
+                  title: 'Judul Panjang Sekali',
+                  subtitle: 'Subjudul juga panjang untuk diuji',
+                  onTap: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final title = tester.widget<Text>(find.text('Judul Panjang Sekali'));
+      expect(title.style!.fontSize, 16);
+      expect(title.style!.fontWeight, FontWeight.w400);
+      final sub = tester.widget<Text>(
+        find.text('Subjudul juga panjang untuk diuji'),
+      );
+      expect(sub.style!.fontSize, 13);
+      expect(sub.style!.fontWeight, FontWeight.w400);
+    });
+
+    testWidgets('SsrBackButton menampilkan chevron kiri 44 + callback', (
+      tester,
+    ) async {
+      var tapped = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: SsrBackButton(
+              tooltip: 'Kembali',
+              onPressed: () => tapped = true,
+            ),
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.chevron_left), findsOneWidget);
+      expect(find.byTooltip('Kembali'), findsOneWidget);
+      final backSize = tester.getSize(find.byType(SsrBackButton));
+      expect(backSize.width, greaterThanOrEqualTo(44));
+      expect(backSize.height, greaterThanOrEqualTo(44));
+      await tester.tap(find.byType(SsrBackButton));
+      await tester.pump();
+      expect(tapped, isTrue);
+    });
+
+    testWidgets('SsrBackButton default memanggil maybePop', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Builder(
+            builder: (ctx) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(ctx).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const Scaffold(body: SsrBackButton()),
+                    ),
+                  ),
+                  child: const Text('Buka'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Buka'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SsrBackButton), findsOneWidget);
+      await tester.tap(find.byType(SsrBackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Buka'), findsOneWidget);
+      expect(find.byType(SsrBackButton), findsNothing);
+    });
+
+    testWidgets('dekorasi sectionCardDecoration terang datar tanpa shadow', (
+      tester,
+    ) async {
+      late BoxDecoration deco;
+      late BoxDecoration decoBordered;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Builder(
+            builder: (ctx) {
+              deco = sectionCardDecoration(ctx);
+              decoBordered = sectionCardDecoration(
+                ctx,
+                borderColor: Colors.red,
+              );
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      expect(deco.boxShadow, isNull);
+      expect(deco.color, Ind.surfaceL);
+      expect(deco.borderRadius, BorderRadius.circular(SsrRadius.card));
+      expect(deco.border, isNull);
+      expect(decoBordered.border, isNotNull);
+    });
+
+    testWidgets('SsrLargeTitleBar judul 32 + trailing', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: SsrLargeTitleBar(
+              title: 'Beranda',
+              trailing: IconButton(
+                tooltip: 'Aksi',
+                icon: const Icon(Icons.more_horiz),
+                onPressed: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final title = tester.widget<Text>(find.text('Beranda'));
+      expect(title.style!.fontSize, 32);
+      expect(title.style!.fontWeight, FontWeight.w700);
+      expect(title.style!.letterSpacing, -0.4);
+      expect(find.byTooltip('Aksi'), findsOneWidget);
+    });
   });
 }

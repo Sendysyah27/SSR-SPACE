@@ -22,15 +22,20 @@ class SectionCard extends StatelessWidget {
     return Container(
       margin: margin,
       padding: padding,
-      decoration: sectionCardDecoration(context, color: color, borderColor: borderColor),
+      decoration: sectionCardDecoration(
+        context,
+        color: color,
+        borderColor: borderColor,
+      ),
       child: child,
     );
   }
 }
 
-/// Dekorasi kartu yang SAMA persis dengan [SectionCard], untuk Sliver
-/// yang tak bisa dibungkus Container (riwayat lazy di dompet/laporan).
-/// Dipakai via DecoratedSliver(position background) + SliverPadding.
+/// Dekorasi kartu grup datar gaya iOS: sama persis dengan [SectionCard],
+/// tanpa bayangan. Untuk Sliver yang tak bisa dibungkus Container
+/// (riwayat lazy di dompet/laporan) dipakai via DecoratedSliver.
+/// Border hanya bila [borderColor] diberikan.
 BoxDecoration sectionCardDecoration(
   BuildContext context, {
   Color? color,
@@ -41,13 +46,47 @@ BoxDecoration sectionCardDecoration(
     color: color ?? scheme.surface,
     borderRadius: BorderRadius.circular(SsrRadius.card),
     border: borderColor == null ? null : Border.all(color: borderColor),
-    // SATU level bayangan industrial (R-12): penanda kartu terangkat.
-    boxShadow: [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.07),
-      blurRadius: 20,
-      offset: const Offset(0, 6),
-    ),
-    ],
   );
+}
+
+/// Judul besar tab akar (32/w700) mengikuti pola Large Title iOS.
+/// Diletakkan sebagai item pertama scroll konten tab sehingga ikut
+/// tergulung; [trailing] opsional berupa tombol ikon 44 di kanan.
+class SsrLargeTitleBar extends StatelessWidget {
+  final String title;
+  final Widget? trailing;
+
+  const SsrLargeTitleBar({super.key, required this.title, this.trailing});
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final base = textTheme.displaySmall;
+    final tr = trailing;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: base?.copyWith(
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+          ),
+          if (tr != null) ...[
+            const SizedBox(width: SsrSpace.sm),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              child: tr,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

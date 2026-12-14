@@ -4,8 +4,9 @@ import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
 
-/// Baris menu "Lainnya": ikon + judul (+ subjudul & chip status) + chevron.
-/// Satu-satunya tempat pola ini dipakai: layar Lainnya (other_screen).
+/// Baris menu gaya grup iOS: tile ikon primer alpha + judul 16/w400
+/// + subjudul 13/w400 sekunder + chevron 14 sekunder. Chip status
+/// existing tetap di trailing sebelum chevron.
 class NavTile extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -37,8 +38,8 @@ class NavTile extends StatelessWidget {
         title: Text(
           title,
           style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
+            fontSize: 16,
+            fontWeight: FontWeight.w400,
             color: DribTokens.inkOf(context),
           ),
         ),
@@ -46,8 +47,8 @@ class NavTile extends StatelessWidget {
             ? Text(
                 s,
                 style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
                   color: DribTokens.secondaryOf(context),
                 ),
               )
@@ -58,7 +59,8 @@ class NavTile extends StatelessWidget {
             if (c != null) ...[c, const SizedBox(width: SsrSpace.sm)],
             DuoIcon(
               AppIcons.chevron,
-              color: Theme.of(context).textTheme.bodySmall?.color,
+              size: 14,
+              color: DribTokens.secondaryOf(context),
             ),
           ],
         ),
@@ -68,22 +70,50 @@ class NavTile extends StatelessWidget {
   }
 }
 
-/// Ikon 38x38 kotak pastel plek frame .cat (radius 13, ikon 19).
-/// Dipakai hub Profil + sheet mode input.
+/// Tile ikon 32x32 radius 8: latar primer alpha per tema (terang
+/// 0.12 dari `primaryL`, gelap 0.18 dari `primaryD`), glyph 18
+/// `primaryOf`. Dipakai hub Profil + sheet mode input via [NavTile].
 class _NavIconTile extends StatelessWidget {
   final IconData icon;
   const _NavIconTile(this.icon);
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final bg = (dark ? Ind.primaryD : Ind.primaryL).withValues(
+      alpha: dark ? 0.18 : 0.12,
+    );
     return Container(
-      width: 38,
-      height: 38,
+      width: 32,
+      height: 32,
       decoration: BoxDecoration(
-        color: const Color(0xFFE3EEFD),
-        borderRadius: BorderRadius.circular(13),
+        color: bg,
+        borderRadius: BorderRadius.circular(SsrRadius.chip),
       ),
-      child: DuoIcon(icon, color: DribTokens.primaryStrong, size: 19),
+      child: DuoIcon(icon, color: DribTokens.primaryOf(context), size: 18),
+    );
+  }
+}
+
+/// Tombol kembali 44 chevron kiri Material berwarna `primaryOf`.
+/// Tanpa [onPressed]: aksi default `Navigator.maybePop` (pop halaman
+/// push, no-op di akar). [tooltip] diteruskan apa adanya (null =
+/// tanpa tooltip).
+class SsrBackButton extends StatelessWidget {
+  final VoidCallback? onPressed;
+  final String? tooltip;
+
+  const SsrBackButton({super.key, this.onPressed, this.tooltip});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      icon: Icon(Icons.chevron_left, color: DribTokens.primaryOf(context)),
+      iconSize: 24,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+      tooltip: tooltip,
+      onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
     );
   }
 }

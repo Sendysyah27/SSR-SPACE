@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
+import 'package:ssr_space/widgets/section_card.dart';
 
-/// Kartu putih gaya baru TAHAP 2 restyle: radius 20, bayangan sangat
-/// halus. Pengganti SectionCard/GlassCard KHUSUS layar yang sudah
-/// direstyle (Beranda); layar lain tetap pakai widget lama.
+/// Kartu grup datar gaya iOS: dekorasi sama dengan [SectionCard]
+/// ([sectionCardDecoration]) lewat warna [DribTokens.cardOf].
+/// Padding default existing dipertahankan.
 class DribCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -23,10 +24,9 @@ class DribCard extends StatelessWidget {
     final card = Container(
       margin: margin,
       padding: padding,
-      decoration: BoxDecoration(
+      decoration: sectionCardDecoration(
+        context,
         color: DribTokens.cardOf(context),
-        borderRadius: BorderRadius.circular(DribTokens.cardRadius),
-        boxShadow: DribTokens.cardShadow,
       ),
       child: child,
     );

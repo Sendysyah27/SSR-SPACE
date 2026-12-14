@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/strings.dart';
@@ -52,7 +53,7 @@ class WalletRow extends StatelessWidget {
             height: 46,
             decoration: BoxDecoration(
               color: pastel.bg,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(SsrRadius.tile),
             ),
             child: Center(child: WalletArt(type, name: name)),
           ),
@@ -92,12 +93,20 @@ class WalletRow extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       fontSize: 13.5,
                       color: DribTokens.inkOf(context),
-                      fontFeatures: const [
-                        FontFeature.tabularFigures()
-                      ],
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
             ),
           ),
+          // Chevron hanya bila baris memang push detail (onTap ada) —
+          // kondisi existing dipertahankan, tanpa navigasi baru.
+          if (onTap != null) ...[
+            const SizedBox(width: SsrSpace.sm),
+            DuoIcon(
+              AppIcons.chevron,
+              size: 14,
+              color: DribTokens.secondaryOf(context),
+            ),
+          ],
         ],
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:ssr_space/services/wallet_brand.dart';
 import 'package:ssr_space/theme/app_icons.dart';
+import 'package:ssr_space/theme/app_theme.dart';
 
 /// Ikon dompet per tipe dari SVG redrawn (P2 wallet-svg-pack).
 /// Gaya garis 1.5px, warna via colorFilter (file tanpa warna hardcode).
@@ -67,7 +68,7 @@ class _BrandBadge extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: Color(brand.argb),
-        borderRadius: BorderRadius.circular(size * 0.28),
+        borderRadius: BorderRadius.circular(SsrRadius.tile),
       ),
       child: Center(
         child: Text(

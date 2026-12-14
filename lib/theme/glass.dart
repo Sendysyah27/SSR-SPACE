@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:ssr_space/theme/app_theme.dart';
+import 'package:ssr_space/theme/dribbble_tokens.dart';
+
 import 'tokens.dart';
 
-/// Glassmorphism primitives (Batch 1 — Design System 2.61.0+164).
-/// Kartu kaca: gradient statis + border putih + shadow halus.
-/// Batch 7 (2.61.0+170): BackdropFilter blur DIHAPUS demi performa
-/// (blur real-time mahal di GPU); efek kaca disimulasikan gradient.
-/// Selalu pakai di atas background gelap agar efek kaca terlihat.
+/// Permukaan kartu solid gaya grup iOS (eks "kartu kaca").
+///
+/// Batch 7 (2.61.0+170): BackdropFilter blur dihapus demi performa.
+/// Kini gradient putih + bayangan kartu juga dihapus: permukaan solid
+/// [DribTokens.cardOf] plus border separator. Parameter `blur`/
+/// `opacity`/`borderOpacity` dipertahankan di API demi kompatibilitas
+/// dan diabaikan (pola existing file ini sejak Batch 7).
 class GlassCard extends StatelessWidget {
   const GlassCard({
     super.key,
@@ -31,36 +36,17 @@ class GlassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(borderRadius);
-    // Batch 7 (2.61.0+170): tanpa BackdropFilter — gradient statis
-    // meniru kaca buram tanpa cost GPU. Param `blur` dipertahankan
-    // demi kompatibilitas API tapi diabaikan.
     final card = Container(
       padding: padding,
       decoration: BoxDecoration(
+        color: DribTokens.cardOf(context),
         borderRadius: radius,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(alpha: opacity + 0.06),
-            Colors.white.withValues(alpha: opacity + 0.01),
-            Colors.white.withValues(alpha: opacity - 0.03),
-          ],
-          stops: const [0.0, 0.5, 1.0],
-        ),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: borderOpacity + 0.04),
-          width: 1,
-        ),
-        boxShadow: GlassElevation.card,
+        border: Border.all(color: DribTokens.borderOf(context), width: 0.5),
       ),
       child: child,
     );
     if (margin != null) {
-      return Padding(
-        padding: margin!,
-        child: _tapWrap(card),
-      );
+      return Padding(padding: margin!, child: _tapWrap(card));
     }
     return _tapWrap(card);
   }
@@ -78,7 +64,8 @@ class GlassCard extends StatelessWidget {
   }
 }
 
-/// Panel kaca besar — untuk hero / dashboard atas.
+/// Panel besar — untuk hero / dashboard atas. Kini permukaan solid
+/// sama dengan [GlassCard]; parameter diteruskan apa adanya.
 class GlassPanel extends StatelessWidget {
   const GlassPanel({
     super.key,
@@ -106,7 +93,8 @@ class GlassPanel extends StatelessWidget {
   }
 }
 
-/// Chip kaca kecil — untuk label / status mengambang.
+/// Chip kecil — untuk label / status mengambang. Permukaan solid
+/// sama dengan [GlassCard] radius penuh.
 class GlassChip extends StatelessWidget {
   const GlassChip({
     super.key,
@@ -132,23 +120,21 @@ class GlassChip extends StatelessWidget {
   }
 }
 
-/// Dekorasi gaya-kaca untuk Sliver. Selaras visual dengan GlassCard
-/// (semua kaca kini memakai gradient statis tanpa BackdropFilter).
-BoxDecoration glassSliverDecoration({double borderRadius = GlassRadius.lg}) {
+/// Dekorasi permukaan solid untuk Sliver, selaras [GlassCard].
+/// API lama (tanpa context) dipertahankan: tanpa [context] jatuh ke
+/// permukaan terang sebagai fallback; pemakai baru sebaiknya
+/// meneruskan context agar kartu gelap mengikuti tema.
+BoxDecoration glassSliverDecoration({
+  double borderRadius = GlassRadius.lg,
+  BuildContext? context,
+}) {
+  final color = context == null ? Ind.surfaceL : DribTokens.cardOf(context);
+  final borderColor = context == null
+      ? Ind.separatorL
+      : DribTokens.borderOf(context);
   return BoxDecoration(
+    color: color,
     borderRadius: BorderRadius.circular(borderRadius),
-    gradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        Colors.white.withValues(alpha: 0.14),
-        Colors.white.withValues(alpha: 0.08),
-      ],
-    ),
-    border: Border.all(
-      color: Colors.white.withValues(alpha: 0.08),
-      width: 1,
-    ),
-    boxShadow: GlassElevation.card,
+    border: Border.all(color: borderColor, width: 0.5),
   );
 }

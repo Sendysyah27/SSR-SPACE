@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
+import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/strings.dart';
 
 class LoadingView extends StatelessWidget {
@@ -47,20 +48,15 @@ class EmptyView extends StatelessWidget {
     if (ill != null) {
       return SvgPicture.asset(ill, height: 120, fit: BoxFit.contain);
     }
-    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: 56,
       height: 56,
       decoration: BoxDecoration(
-        color: scheme.outline.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(SsrRadius.card),
-        border: Border.all(color: scheme.outline),
+        shape: BoxShape.circle,
+        color: dark ? Ind.fillD : Ind.fillL,
       ),
-      child: DuoIcon(
-        icon,
-        size: 28,
-        color: scheme.primary,
-      ),
+      child: DuoIcon(icon, size: 28, color: DribTokens.secondaryOf(context)),
     );
   }
 

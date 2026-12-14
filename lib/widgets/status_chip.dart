@@ -18,16 +18,16 @@ class StatusChip extends StatelessWidget {
     this.isSmall = false,
   });
 
-  /// Latar chip: keempat tone memakai tint terang yang lolos AA di
-  /// kedua mode (diukur: danger 4,83:1, ink 4,73:1, neutral 7,07:1
-  /// light / 8,38:1 dark), jadi tidak butuh varian gelap — [dark]
-  /// sengaja tidak dipakai di sini.
+  /// Latar chip: tone selain danger memakai tint terang yang lolos
+  /// AA di kedua mode. Danger gelap memakai tint gelap token
+  /// ([AppColors.chipWarnBgDark]) agar teks destruktif gelap terbaca;
+  /// terang tidak berubah ([AppColors.chipWarnBg]).
   Color _bgOf(bool dark, ColorScheme scheme) {
     switch (tone) {
       case StatusTone.accent:
         return AppColors.chipAutoBg;
       case StatusTone.danger:
-        return AppColors.chipWarnBg;
+        return dark ? AppColors.chipWarnBgDark : AppColors.chipWarnBg;
       case StatusTone.ink:
         return AppColors.goldSoft;
       case StatusTone.neutral:
@@ -38,16 +38,17 @@ class StatusChip extends StatelessWidget {
   /// Teks chip. Tone accent tadinya memakai [ColorScheme.primary]
   /// mentah: di dark itu Ind.primaryD #5FCBB0 di atas chipAutoBg terang
   /// = 1,67:1 (tidak terbaca). Di dark pakai Ind.primaryL #0E4B44 yang
-  /// sama dengan light = 8,46:1. Tone lain sudah lolos di kedua mode
-  /// (danger = rust di atas chipWarnBg 4,83:1; ink = chipSurplusText
-  /// di atas goldSoft 4,73:1; neutral = onSurfaceVariant di atas
-  /// outline 7,07:1 light / 8,38:1 dark) — tidak diubah.
+  /// sama dengan light = 8,46:1. Danger gelap memakai
+  /// [AppColors.destructiveTextD] di atas [AppColors.chipWarnBgDark];
+  /// terang tidak berubah. Tone lain sudah lolos di kedua mode
+  /// (ink = chipSurplusText di atas goldSoft 4,73:1; neutral =
+  /// onSurfaceVariant di atas outline 7,07:1 light / 8,38:1 dark).
   Color _fgOf(bool dark, ColorScheme scheme) {
     switch (tone) {
       case StatusTone.accent:
         return dark ? Ind.primaryL : scheme.primary;
       case StatusTone.danger:
-        return scheme.error;
+        return dark ? AppColors.destructiveTextD : scheme.error;
       case StatusTone.ink:
         return AppColors.chipSurplusText;
       case StatusTone.neutral:
@@ -62,7 +63,9 @@ class StatusChip extends StatelessWidget {
     final bg = _bgOf(dark, scheme);
     final fg = _fgOf(dark, scheme);
     final text = tone == StatusTone.ink ? label.toUpperCase() : label;
-    final padding = isSmall ? const EdgeInsets.symmetric(horizontal: 8, vertical: 3) : const EdgeInsets.symmetric(horizontal: 12, vertical: 5);
+    final padding = isSmall
+        ? const EdgeInsets.symmetric(horizontal: 8, vertical: 3)
+        : const EdgeInsets.symmetric(horizontal: 12, vertical: 5);
     final fontSize = isSmall ? 11.0 : 12.5;
     return Container(
       padding: padding,

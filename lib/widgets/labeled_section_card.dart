@@ -4,10 +4,16 @@ import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 
-/// SectionCard dengan label kecil (bodySmall) + jarak xs di atas isi.
-/// [icon] opsional: DuoIcon kecil di depan label (hub + settings).
-/// Dipakai di seksi hub Lainnya dan Dompet (kartu total aset) -
-/// gaya label persis sama di semua pemakai (bodySmall), jadi aman digabung.
+/// Seksi berlabel gaya grup iOS: label di luar kartu (bodySmall
+/// sekunder, ikon opsional 14 primer), kartu grup datar di bawahnya.
+/// [margin] luar menghormati pemakai existing.
+///
+/// Separator antar baris TIDAK di-interleave otomatis di widget ini
+/// (keputusan Task 3, inventaris 26 call site: 8 di antaranya form
+/// campuran di mana hairline antar kontrol merusak). Baris yang
+/// memang daftar memakai wrapper Divider eksplisit di call site
+/// (Divider indent 16, thickness 0.5, warna separator per tema) —
+/// dipakai screen Task 7–12.
 class LabeledSectionCard extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -29,29 +35,43 @@ class LabeledSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ic = icon;
-    return SectionCard(
-      margin: margin,
-      color: color,
-      borderColor: borderColor,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (ic == null)
-            Text(label, style: Theme.of(context).textTheme.bodySmall)
-          else
-            Row(
-              children: [
-                DuoIcon(
-                  ic,
-                  size: 14,
-                  color: Theme.of(context).colorScheme.primary,
+    final labelStyle = Theme.of(context).textTheme.bodySmall;
+    final header = ic == null
+        ? Text(
+            label,
+            style: labelStyle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          )
+        : Row(
+            children: [
+              DuoIcon(ic, size: 14, color: DribTokens.primaryOf(context)),
+              const SizedBox(width: SsrSpace.xs),
+              Expanded(
+                child: Text(
+                  label,
+                  style: labelStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(width: SsrSpace.xs),
-                Text(label, style: Theme.of(context).textTheme.bodySmall),
-              ],
+              ),
+            ],
+          );
+    return Padding(
+      padding: margin,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          const SizedBox(height: SsrSpace.sm),
+          SectionCard(
+            color: color,
+            borderColor: borderColor,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: children,
             ),
-          const SizedBox(height: SsrSpace.xs),
-          ...children,
+          ),
         ],
       ),
     );
@@ -59,11 +79,12 @@ class LabeledSectionCard extends StatelessWidget {
 }
 
 /// Varian kartu dari [LabeledSectionCard] (Batch 5 — Pengaturan).
-/// API sama persis (label/icon/children/margin) agar pemakaian bisa
-/// diganti 1:1; body dirender di atas kartu sadar-tema [DribTokens.cardOf]
-/// (putih di light, gelap di dark) dengan teks sadar-tema
-/// ([DribTokens.inkOf]/[DribTokens.secondaryOf]) — teks default navy
-/// di atas kartu putih flat sudah basi sejak kartu jadi cardOf.
+/// API sama persis (label/icon/children/margin); label kini di luar
+/// kartu solid [DribTokens.cardOf] berborder separator, tanpa
+/// bayangan. Isi kartu tetap dibungkus override tema existing
+/// (teks [DribTokens.inkOf], input sekunder) supaya kontrol terbaca
+/// di kedua mode. Separator antar baris: wrapper eksplisit di call
+/// site, sama seperti [LabeledSectionCard].
 class GlassLabeledCard extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -81,75 +102,80 @@ class GlassLabeledCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ic = icon;
-    final m = margin;
     final base = Theme.of(context);
     final labelColor = DribTokens.secondaryOf(context);
-    // Kartu sadar-tema (cardOf); teks default ikut tema (inkOf) supaya
-    // terbaca di kedua mode. Kontrol dengan warna eksplisit (error,
-    // emas, dsb.) tak ikut berubah.
-    return Container(
-      margin: m == EdgeInsets.zero ? null : m,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: DribTokens.cardOf(context),
-        borderRadius:
-            BorderRadius.circular(DribTokens.cardRadius),
-        boxShadow: DribTokens.cardShadow,
-      ),
-      child: Theme(
-        data: base.copyWith(
-          textTheme: base.textTheme.apply(
-            bodyColor: DribTokens.inkOf(context),
-            displayColor: DribTokens.inkOf(context),
-          ),
-          iconTheme:
-              base.iconTheme.copyWith(color: DribTokens.inkOf(context)),
-          dividerTheme:
-              DividerThemeData(color: DribTokens.borderOf(context)),
-          inputDecorationTheme:
-              base.inputDecorationTheme.copyWith(
-            labelStyle:
-                TextStyle(color: labelColor, fontSize: 13),
-            hintStyle:
-                TextStyle(color: labelColor, fontSize: 13),
-            floatingLabelStyle:
-                TextStyle(color: labelColor, fontSize: 13),
-            prefixIconColor: DribTokens.secondaryOf(context),
-            suffixIconColor: DribTokens.secondaryOf(context),
-          ),
-        ),
-        child: DefaultTextStyle(
-          style: TextStyle(color: DribTokens.inkOf(context)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final labelStyle = base.textTheme.bodySmall?.copyWith(color: labelColor);
+    final header = ic == null
+        ? Text(
+            label,
+            style: labelStyle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          )
+        : Row(
             children: [
-              if (ic == null)
-                Text(label,
-                    style: TextStyle(
-                        color: DribTokens.inkOf(context),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800))
-              else
-                Row(
-                  children: [
-                    DuoIcon(
-                      ic,
-                      size: 14,
-                      color: DribTokens.primaryOf(context),
-                    ),
-                    const SizedBox(width: SsrSpace.xs),
-                    Text(label,
-                        style: TextStyle(
-                            color: DribTokens.inkOf(context),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800)),
-                  ],
+              DuoIcon(ic, size: 14, color: DribTokens.primaryOf(context)),
+              const SizedBox(width: SsrSpace.xs),
+              Expanded(
+                child: Text(
+                  label,
+                  style: labelStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              const SizedBox(height: SsrSpace.xs),
-              ...children,
+              ),
             ],
+          );
+    return Padding(
+      padding: margin,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          const SizedBox(height: SsrSpace.sm),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: DribTokens.cardOf(context),
+              borderRadius: BorderRadius.circular(SsrRadius.card),
+              border: Border.all(
+                color: DribTokens.borderOf(context),
+                width: 0.5,
+              ),
+            ),
+            child: Theme(
+              data: base.copyWith(
+                textTheme: base.textTheme.apply(
+                  bodyColor: DribTokens.inkOf(context),
+                  displayColor: DribTokens.inkOf(context),
+                ),
+                iconTheme: base.iconTheme.copyWith(
+                  color: DribTokens.inkOf(context),
+                ),
+                dividerTheme: DividerThemeData(
+                  color: DribTokens.borderOf(context),
+                ),
+                inputDecorationTheme: base.inputDecorationTheme.copyWith(
+                  labelStyle: TextStyle(color: labelColor, fontSize: 13),
+                  hintStyle: TextStyle(color: labelColor, fontSize: 13),
+                  floatingLabelStyle: TextStyle(
+                    color: labelColor,
+                    fontSize: 13,
+                  ),
+                  prefixIconColor: DribTokens.secondaryOf(context),
+                  suffixIconColor: DribTokens.secondaryOf(context),
+                ),
+              ),
+              child: DefaultTextStyle(
+                style: TextStyle(color: DribTokens.inkOf(context)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: children,
+                ),
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

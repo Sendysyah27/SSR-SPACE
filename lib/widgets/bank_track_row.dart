@@ -40,12 +40,15 @@ class BankTrackRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Chrome mengikuti tema komponen (switch/input Task 2); fungsi
+    // dropdown/kategori/switch tidak berubah sama sekali.
+    final textTheme = Theme.of(context).textTheme;
     return Column(
       children: [
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text(label),
-          subtitle: Text(subtitle),
+          title: Text(label, style: textTheme.bodyLarge),
+          subtitle: Text(subtitle, style: textTheme.bodySmall),
           value: value,
           onChanged: onChanged,
         ),
@@ -54,9 +57,8 @@ class BankTrackRow extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4, bottom: SsrSpace.xs),
             child: Text(
               tr('nt_wallet_conflict'),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.error,
-              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
             ),
           ),
         if (showMapping)
