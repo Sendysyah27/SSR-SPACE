@@ -1881,12 +1881,11 @@ class BerandaScreenState extends State<BerandaScreen> {
       children: [
         // Large Title tab akar: item pertama scroll konten (branch
         // konten saja — loading/error di _body tak membawanya).
-        // Padding negatif mengompensasi padding internal widget
-        // (20/16) terhadap padding ListView (lg) agar teks sejajar
-        // tepi kartu di bawahnya.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(-20, -16, -20, 0),
-          child: SsrLargeTitleBar(title: tr('nav_beranda')),
+        // Padding (0,0,0,8): padding ListView lg (16) sudah memberi
+        // inset kiri/atas, jadi teks mendarat di 16dp sejajar kartu.
+        SsrLargeTitleBar(
+          title: tr('nav_beranda'),
+          padding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
         ),
         const SizedBox(height: SsrSpace.sm),
         Padding(

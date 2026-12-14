@@ -52,11 +52,20 @@ BoxDecoration sectionCardDecoration(
 /// Judul besar tab akar (32/w700) mengikuti pola Large Title iOS.
 /// Diletakkan sebagai item pertama scroll konten tab sehingga ikut
 /// tergulung; [trailing] opsional berupa tombol ikon 44 di kanan.
+/// [padding] opsional — default (20,16,20,8) dipertahankan persis;
+/// pemakai yang scroll kontennya sudah berpadding sendiri boleh
+/// melewatkan padding samping/atas lebih kecil (mis. (0,0,0,8)).
 class SsrLargeTitleBar extends StatelessWidget {
   final String title;
   final Widget? trailing;
+  final EdgeInsetsGeometry padding;
 
-  const SsrLargeTitleBar({super.key, required this.title, this.trailing});
+  const SsrLargeTitleBar({
+    super.key,
+    required this.title,
+    this.trailing,
+    this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 8),
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +73,7 @@ class SsrLargeTitleBar extends StatelessWidget {
     final base = textTheme.displaySmall;
     final tr = trailing;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      padding: padding,
       child: Row(
         children: [
           Expanded(
