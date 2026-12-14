@@ -548,8 +548,8 @@ void main() {
       const selected = {WidgetState.selected};
       const unselected = <WidgetState>{};
       const thumbDark = Color(0xFF48484A);
-      final bg = style.backgroundColor!.resolve(selected);
-      final fg = style.foregroundColor!.resolve(selected);
+      final bg = style.backgroundColor!.resolve(selected)!;
+      final fg = style.foregroundColor!.resolve(selected)!;
       expect(bg, thumbDark);
       expect(fg, Ind.labelD);
       expect(
