@@ -12,6 +12,7 @@ class MaskToggle extends StatelessWidget {
       valueListenable: maskAmounts,
       builder: (context, masked, _) => IconButton(
         tooltip: masked ? tr('mt_show') : tr('o_mask'),
+        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
         icon: DuoIcon(masked ? AppIcons.eyeOff : AppIcons.eye),
         onPressed: () => setMaskAmounts(!masked),
       ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:ssr_space/theme/app_theme.dart';
-import 'package:ssr_space/theme/dribbble_tokens.dart';
 
 /// Baris titik PIN (13px ala mockup), display-only, tanpa TextField.
 ///
@@ -71,16 +70,27 @@ class _PinFieldState extends State<PinField> {
   }
 
   /// Satu titik PIN 13px ala frame mockup grup Auth: lingkaran border
-  /// 2px navy; terisi = navy penuh, kosong = transparan. Kolom yang
-  /// tidak sedang dipilih (form dua kolom) cincinnya lebih redup.
+  /// 2px; terisi = label tema penuh, kosong = transparan dengan cincin
+  /// separator penuh (kolom aktif primer penuh).
   /// Mode non-obscure tidak dipakai pemanggil mana pun — indikator
   /// selalu titik, digit mentah tidak pernah digambar.
   Widget _box(BuildContext context, int i, bool filled) {
-    final scheme = Theme.of(context).colorScheme;
-    final base = widget.digitColor ?? DribTokens.navy;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    // Terisi = label tema (terang = navy existing, gelap = labelD agar
+    // tetap terlihat di latar hitam); digitColor eksplisit menang.
+    final base = widget.digitColor ?? (dark ? Ind.labelD : Ind.labelL);
+    // Kosong: separator penuh per tema (bukan alpha tipis); kolom aktif
+    // primer penuh. Error memakai token destruktif scheme (Task 2).
+    final separator = dark ? Ind.separatorD : Ind.separatorL;
     final ring = widget.error != null
         ? scheme.error
-        : base.withValues(alpha: widget.selected ? 1 : 0.35);
+        : filled
+        ? base
+        : widget.selected
+        ? scheme.primary
+        : separator;
     return Container(
       width: 13,
       height: 13,

@@ -15,12 +15,14 @@ class MonthPicker extends StatelessWidget {
       children: [
         IconButton(
           tooltip: tr('mp_prev'),
+          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
           icon: const DuoIcon(AppIcons.monthPrev),
           onPressed: () => onChanged(prevMonth(month)),
         ),
         Text(monthLabel(month), style: Theme.of(context).textTheme.titleMedium),
         IconButton(
           tooltip: tr('mp_next'),
+          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
           icon: const DuoIcon(AppIcons.monthNext),
           onPressed: isCurrent ? null : () => onChanged(nextMonth(month)),
         ),

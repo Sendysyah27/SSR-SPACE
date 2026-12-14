@@ -57,7 +57,7 @@ class TxNumpad extends StatelessWidget {
                             child: Text(
                               key,
                               style: const TextStyle(
-                                fontSize: 22,
+                                fontSize: 17,
                                 fontWeight: FontWeight.w600,
                                 fontFeatures: [FontFeature.tabularFigures()],
                               ),

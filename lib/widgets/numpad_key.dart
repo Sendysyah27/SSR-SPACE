@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 
-/// Satu tombol numpad: 60px (di atas minimum sentuh 44px), surface
-/// terangkat dengan garis outline, cipratan primer saat ditekan.
-/// Dipakai TxNumpad (nominal) dan PinPad (PIN) supaya gaya seragam.
+/// Satu tombol numpad: 60px (di atas minimum sentuh 44px), isian fill
+/// token per tema radius 12 tanpa bayangan/border, cipratan primer
+/// saat ditekan. Dipakai TxNumpad (nominal) dan PinPad (PIN) supaya
+/// gaya seragam.
 class NumpadKey extends StatelessWidget {
   final Widget child;
   final VoidCallback onTap;
@@ -18,15 +19,18 @@ class NumpadKey extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
     return Material(
-      color: scheme.outline.withValues(alpha: 0.35),
+      color: dark ? Ind.fillD : Ind.fillL,
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SsrRadius.tile),
-        side: BorderSide(color: scheme.outline),
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide.none,
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(SsrRadius.tile),
+        borderRadius: BorderRadius.circular(12),
         splashColor: scheme.primary.withValues(alpha: 0.22),
         highlightColor: scheme.primary.withValues(alpha: 0.12),
         onTap: onTap,

@@ -9,11 +9,13 @@ class _Zone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
     return Skeletonizer.zone(
       enabled: true,
       effect: ShimmerEffect(
-        baseColor: scheme.outline,
+        baseColor: dark ? Ind.fillD : Ind.fillL,
         highlightColor: scheme.surface,
       ),
       child: ListView(

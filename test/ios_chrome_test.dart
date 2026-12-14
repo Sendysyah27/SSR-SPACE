@@ -8,6 +8,7 @@ import 'package:ssr_space/theme/tokens.dart';
 import 'package:ssr_space/widgets/labeled_section_card.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/widgets/section_card.dart';
+import 'package:ssr_space/widgets/tx_type_selector.dart';
 
 // Fondasi token iOS hibrida (Task 1): nama + nilai persis spec §5.
 // Tes ini HANYA bisa jalan di CI — flutter tidak ada di VM Termux.
@@ -485,6 +486,109 @@ void main() {
       expect(title.style!.fontWeight, FontWeight.w700);
       expect(title.style!.letterSpacing, -0.4);
       expect(find.byTooltip('Aksi'), findsOneWidget);
+    });
+  });
+
+  group('segmented iOS (Task 4)', () {
+    Future<ButtonStyle> pumpSelectorStyle(
+      WidgetTester tester,
+      ThemeData theme,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: TxTypeSelector(value: 'out', onChanged: (_) {}),
+          ),
+        ),
+      );
+      final segmented = tester.widget<SegmentedButton<String>>(
+        find.byWidgetPredicate((w) => w is SegmentedButton<String>),
+      );
+      return segmented.style!;
+    }
+
+    testWidgets(
+      'terang: thumb surfaceL, teks labelL, tak terpilih transparan',
+      (tester) async {
+        final style = await pumpSelectorStyle(tester, AppTheme.light());
+        const selected = {WidgetState.selected};
+        const unselected = <WidgetState>{};
+        expect(
+          style.backgroundColor!.resolve(selected),
+          Ind.surfaceL,
+          reason: 'thumb terang = permukaan, bukan primer',
+        );
+        expect(style.backgroundColor!.resolve(selected), isNot(Ind.primaryL));
+        expect(style.foregroundColor!.resolve(selected), Ind.labelL);
+        expect(style.backgroundColor!.resolve(unselected), Colors.transparent);
+        expect(
+          style.foregroundColor!.resolve(unselected),
+          Ind.secondaryL,
+          reason: 'tidak terpilih = warna bodySmall tema terang',
+        );
+        expect(
+          style.side!.resolve(selected)!.color,
+          Colors.transparent,
+          reason: 'border antar segmen transparan',
+        );
+        expect(style.side!.resolve(unselected)!.color, Colors.transparent);
+        final textStyle = style.textStyle!.resolve(selected)!;
+        expect(textStyle.fontSize, 13);
+        expect(textStyle.fontWeight, FontWeight.w600);
+      },
+    );
+
+    testWidgets('gelap: thumb 48484A, teks labelD kontras >= 4.5', (
+      tester,
+    ) async {
+      final style = await pumpSelectorStyle(tester, AppTheme.dark());
+      const selected = {WidgetState.selected};
+      const unselected = <WidgetState>{};
+      const thumbDark = Color(0xFF48484A);
+      final bg = style.backgroundColor!.resolve(selected);
+      final fg = style.foregroundColor!.resolve(selected);
+      expect(bg, thumbDark);
+      expect(fg, Ind.labelD);
+      expect(
+        _contrast(fg, bg),
+        greaterThanOrEqualTo(4.5),
+        reason: 'teks terpilih gelap lolos AA di atas thumb gelap',
+      );
+      expect(style.backgroundColor!.resolve(unselected), Colors.transparent);
+      expect(style.foregroundColor!.resolve(unselected), Ind.secondaryD);
+      expect(style.side!.resolve(selected)!.color, Colors.transparent);
+      expect(style.side!.resolve(unselected)!.color, Colors.transparent);
+    });
+
+    testWidgets('kontainer TxTypeSelector memakai fill per tema', (
+      tester,
+    ) async {
+      for (final entry in {
+        Brightness.light: Ind.fillL,
+        Brightness.dark: Ind.fillD,
+      }.entries) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: entry.key == Brightness.dark
+                ? AppTheme.dark()
+                : AppTheme.light(),
+            home: Scaffold(
+              body: TxTypeSelector(value: 'in', onChanged: (_) {}),
+            ),
+          ),
+        );
+        final container = tester.widget<DecoratedBox>(
+          find
+              .ancestor(
+                of: find.byWidgetPredicate((w) => w is SegmentedButton<String>),
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+        );
+        final deco = container.decoration as BoxDecoration;
+        expect(deco.color, entry.value);
+      }
     });
   });
 }

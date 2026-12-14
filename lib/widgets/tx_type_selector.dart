@@ -1,32 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/strings.dart';
 
-/// Gaya segmented tunggal seluruh app: pilihan terisi primer penuh,
-/// sisanya surface dengan teks sekunder, border primer/outline.
-/// Selalu ikut colorScheme ambient via context yang wajib diisi.
+/// Thumb terpilih mode gelap (satu-satunya hex segmented gelap yang
+/// diizinkan spec iOS hibrida §8.3): abu terangkat di atas kontainer
+/// fill gelap, teks label gelap di atasnya lolos AA.
+const Color _segmentedThumbDark = Color(0xFF48484A);
+
+/// Gaya segmented tunggal seluruh app ala iOS: kontainer fill per tema
+/// (di TxTypeSelector dibungkus DecoratedBox; call site lain menaruh
+/// SegmentedButton di atas permukaan induknya), segmen terpilih
+/// permukaan terangkat (putih di terang, [_segmentedThumbDark] di
+/// gelap) dengan teks label w600, segmen tidak terpilih transparan
+/// dengan teks bodySmall, border antar segmen transparan di semua
+/// state. Tanda tangan tetap untuk call site existing.
 ButtonStyle ssrSegmentedStyle(BuildContext context) {
-  final scheme = Theme.of(context).colorScheme;
+  final theme = Theme.of(context);
+  final dark = theme.brightness == Brightness.dark;
+  final thumb = dark ? _segmentedThumbDark : Ind.surfaceL;
+  final selectedFg = dark ? Ind.labelD : Ind.labelL;
   final unselectedFg =
-      Theme.of(context).textTheme.bodySmall?.color ?? scheme.onSurface;
+      theme.textTheme.bodySmall?.color ?? theme.colorScheme.onSurface;
   return ButtonStyle(
     backgroundColor: WidgetStateProperty.resolveWith((states) {
       if (states.contains(WidgetState.selected)) {
-        return scheme.primary;
+        return thumb;
       }
       return Colors.transparent;
     }),
     foregroundColor: WidgetStateProperty.resolveWith((states) {
       if (states.contains(WidgetState.selected)) {
-        return scheme.onPrimary;
+        return selectedFg;
       }
       return unselectedFg;
     }),
-    side: WidgetStateProperty.resolveWith((states) {
-      if (states.contains(WidgetState.selected)) {
-        return BorderSide(color: scheme.primary);
-      }
-      return BorderSide(color: scheme.outline);
-    }),
+    side: WidgetStateProperty.all(const BorderSide(color: Colors.transparent)),
     textStyle: WidgetStateProperty.all(
       const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
     ),
@@ -34,8 +42,8 @@ ButtonStyle ssrSegmentedStyle(BuildContext context) {
 }
 
 /// Pilihan jenis transaksi Masuk / Keluar / Transfer (pill toggle).
-/// Satu gaya untuk semua pemakaian: pilihan terisi primer penuh,
-/// sisanya surface dengan teks sekunder.
+/// API dan nilai string tidak berubah; kontainer fill per tema
+/// menampung thumb terpilih ala segmented iOS.
 class TxTypeSelector extends StatelessWidget {
   final String value;
   final ValueChanged<String> onChanged;
@@ -48,16 +56,26 @@ class TxTypeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SegmentedButton<String>(
-      segments: [
-        ButtonSegment(value: 'in', label: Text(tr('tx_in'))),
-        ButtonSegment(value: 'out', label: Text(tr('tx_out'))),
-        ButtonSegment(value: 'transfer', label: Text(tr('tx_transfer'))),
-      ],
-      selected: {value},
-      onSelectionChanged: (v) => onChanged(v.first),
-      showSelectedIcon: false,
-      style: ssrSegmentedStyle(context),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: dark ? Ind.fillD : Ind.fillL,
+        borderRadius: BorderRadius.circular(SsrRadius.pill),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: SegmentedButton<String>(
+          segments: [
+            ButtonSegment(value: 'in', label: Text(tr('tx_in'))),
+            ButtonSegment(value: 'out', label: Text(tr('tx_out'))),
+            ButtonSegment(value: 'transfer', label: Text(tr('tx_transfer'))),
+          ],
+          selected: {value},
+          onSelectionChanged: (v) => onChanged(v.first),
+          showSelectedIcon: false,
+          style: ssrSegmentedStyle(context),
+        ),
+      ),
     );
   }
 }

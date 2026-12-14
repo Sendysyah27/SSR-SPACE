@@ -30,16 +30,14 @@ class CategoryChips extends StatelessWidget {
           children: [
             for (final c in cats)
               InkWell(
-                borderRadius: BorderRadius.circular(SsrRadius.chip),
+                borderRadius: BorderRadius.circular(SsrRadius.pill),
                 onTap: () {
                   controller.text = c;
                   onPick?.call(c);
                 },
                 child: StatusChip(
                   label: c,
-                  tone: c == selected
-                      ? StatusTone.accent
-                      : StatusTone.neutral,
+                  tone: c == selected ? StatusTone.accent : StatusTone.neutral,
                 ),
               ),
           ],
