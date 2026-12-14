@@ -36,8 +36,8 @@ class StatusChip extends StatelessWidget {
   }
 
   /// Teks chip. Tone accent tadinya memakai [ColorScheme.primary]
-  /// mentah: di dark itu Ind.blueD #5FCBB0 di atas chipAutoBg terang
-  /// = 1,67:1 (tidak terbaca). Di dark pakai Ind.blue #0E4B44 yang
+  /// mentah: di dark itu Ind.primaryD #5FCBB0 di atas chipAutoBg terang
+  /// = 1,67:1 (tidak terbaca). Di dark pakai Ind.primaryL #0E4B44 yang
   /// sama dengan light = 8,46:1. Tone lain sudah lolos di kedua mode
   /// (danger = rust di atas chipWarnBg 4,83:1; ink = chipSurplusText
   /// di atas goldSoft 4,73:1; neutral = onSurfaceVariant di atas
@@ -45,7 +45,7 @@ class StatusChip extends StatelessWidget {
   Color _fgOf(bool dark, ColorScheme scheme) {
     switch (tone) {
       case StatusTone.accent:
-        return dark ? Ind.blue : scheme.primary;
+        return dark ? Ind.primaryL : scheme.primary;
       case StatusTone.danger:
         return scheme.error;
       case StatusTone.ink:

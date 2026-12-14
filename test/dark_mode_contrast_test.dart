@@ -76,13 +76,13 @@ void main() {
     await _pumpNavTile(t, AppTheme.dark());
     final ctx = t.element(find.byType(NavTile));
     final card = DribTokens.cardOf(ctx);
-    expect(card, const Color(0xFF161713));
+    expect(card, const Color(0xFF1C1C1E));
     final titleStyle = t.widget<Text>(find.text('Dompet')).style!;
     final subStyle = t.widget<Text>(find.text('Atur daftar dompet')).style!;
-    // Angka harapan dari audit (dihitung dari hex): judul 15,89:1,
-    // subjudul 7,73:1. Ambang assert longgar (4,5) supaya tes tidak
+    // Angka harapan dari token spec (dihitung dari hex): judul 15,25:1,
+    // subjudul 5,93:1. Ambang assert longgar (4,5) supaya tes tidak
     // rapuh terhadap pembulatan; angka eksak tercatat di laporan audit.
-    expect(titleStyle.color, Ind.inkD);
+    expect(titleStyle.color, Ind.labelD);
     expect(subStyle.color, Ind.secondaryD);
     expect(contrast(titleStyle.color!, card), greaterThanOrEqualTo(4.5));
     expect(contrast(subStyle.color!, card), greaterThanOrEqualTo(4.5));
@@ -99,18 +99,18 @@ void main() {
 
     await _pumpNavTile(t, AppTheme.dark());
     ctx = t.element(find.byType(NavTile));
-    expect(DribTokens.inkOf(ctx), Ind.inkD);
+    expect(DribTokens.inkOf(ctx), Ind.labelD);
     expect(DribTokens.secondaryOf(ctx), Ind.secondaryD);
-    expect(DribTokens.borderOf(ctx), Ind.lineD);
-    expect(DribTokens.primaryOf(ctx), Ind.blueD);
-    expect(DribTokens.bgOf(ctx), Ind.scaffoldD);
-    // Divider dark (lineD) harus halus di atas kartu gelap, bukan
-    // garis terang seperti border lama (13,62:1).
+    expect(DribTokens.borderOf(ctx), Ind.separatorD);
+    expect(DribTokens.primaryOf(ctx), Ind.primaryD);
+    expect(DribTokens.bgOf(ctx), Ind.groupedD);
+    // Divider dark (separatorD) harus halus di atas kartu gelap, bukan
+    // garis terang seperti border lama.
     expect(
       contrast(DribTokens.borderOf(ctx), DribTokens.cardOf(ctx)),
       lessThan(2.0),
     );
-    // Ikon aksen dark (blueD) tetap lolos AA di atas kartu gelap.
+    // Ikon aksen dark (primaryD) tetap lolos AA di atas kartu gelap.
     expect(
       contrast(DribTokens.primaryOf(ctx), DribTokens.cardOf(ctx)),
       greaterThanOrEqualTo(4.5),

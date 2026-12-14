@@ -26,32 +26,33 @@ class AppColors {
   static const chipSurplusText = Color(0xFF7A5E14);
   static const chipAutoBg = Color(0xFFE4EFEA);
   static const chipWarnBg = Color(0xFFF6E4E1);
+  // Destruktif per tema (spec §5): teks rust terang/gelap lolos AA di
+  // permukaan masing-masing; tint chip gelap alpha 0.16 di atas kartu.
+  static const destructiveTextL = Color(0xFFB23A2E);
+  static const destructiveTextD = Color(0xFFE88A79);
+  static const chipWarnBgDark = Color(0x29E88A79);
 }
 
-/// Token Paper Ledger (2026-11-21): chrome kertas hangat, satu aksen warna uang.
-/// Nilai Industrial iPhone lama diganti sesuai mockup `ssr-space-mockup-2026`.
-/// Rincian lama: chrome netral
-/// premium, satu aksen biru. Alasan tiap nilai:
-/// - scaffold/surface abu iOS (grup + kartu terbaca tanpa border tebal).
-/// - teks sekunder #6E6E73 di putih ≈5.0 (AA); dark #98989D di hitam aman.
-/// - aksen #007AFF (putih di atasnya ≈4.5); dark #0A84FF.
-/// - radius 20 kartu / 14 kecil-input / 999 pill / 14 tombol (R-11).
-/// - bayangan SATU level 0/8/24 6% untuk hero/kartu terangkat (R-12).
-/// Warna makna uang (emerald/rust/gold) TIDAK diubah: tetap untuk
-/// masuk/keluar/tabungan + label kata.
+/// Token iOS hibrida kedua tema (spec 2026-12-15 §5): grup iOS memisahkan
+/// permukaan kartu tanpa bayangan; fill untuk isian inset; primer emerald
+/// SSR per tema. Warna makna uang (emerald/rust/gold) TIDAK diubah: tetap
+/// untuk masuk/keluar/tabungan + label kata.
 class Ind {
-  static const scaffoldL = Color(0xFFF5F4EF);
-  static const card2L = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF191A16);
-  static const secondaryL = Color(0xFF565A52);
-  static const lineL = Color(0xFFE2E0D8);
-  static const blue = Color(0xFF0E4B44);
-  static const scaffoldD = Color(0xFF0C0D0B);
-  static const surfaceD = Color(0xFF161713);
-  static const inkD = Color(0xFFF2F1E9);
-  static const secondaryD = Color(0xFFA9AB9F);
-  static const lineD = Color(0xFF2A2B25);
-  static const blueD = Color(0xFF5FCBB0);
+  static const groupedL = Color(0xFFF2F2F7);
+  static const groupedD = Color(0xFF000000);
+  static const surfaceL = Color(0xFFFFFFFF);
+  static const surfaceD = Color(0xFF1C1C1E);
+  static const labelL = Color(0xFF1C1C1E);
+  static const labelD = Color(0xFFF2F2F7);
+  static const secondaryL = Color(0xFF636366);
+  static const secondaryD = Color(0xFF98989D);
+  static const separatorL = Color(0xFFC6C6C8);
+  static const separatorD = Color(0xFF38383A);
+  static const primaryL = Color(0xFF0E4B44);
+  static const primaryD = Color(0xFF5FCBB0);
+  static const fillL = Color(0x1F767680);
+  static const fillD = Color(0xFF2C2C2E);
+  static const onPrimaryD = Color(0xFF000000);
   // Semantik iOS (brief §1.1): KHUSUS grafik/fill besar, BUKAN teks
   // (di putih gagal AA: green ±2.2, orange ±2.1). Teks makna tetap
   // emerald/rust/gold-dark yang lolos AA. Deviasi tercatat (R-37).
@@ -77,11 +78,11 @@ class SsrMotion {
 
 class SsrRadius {
   static const chip = 8.0;
-  static const input = 14.0;
-  static const tile = 14.0;
+  static const input = 10.0;
+  static const tile = 10.0;
   static const button = 14.0;
-  static const card = 20.0;
-  static const hero = 24.0;
+  static const card = 16.0;
+  static const hero = 20.0;
   static const pill = 999.0;
 }
 
@@ -107,22 +108,22 @@ class SsrFonts {
 class AppTheme {
   static ThemeData light() {
     const scheme = ColorScheme.light(
-      primary: Ind.blue,
+      primary: Ind.primaryL,
       onPrimary: Colors.white,
       surface: Colors.white,
-      onSurface: Ind.ink,
+      onSurface: Ind.labelL,
       error: AppColors.rust,
       onError: Colors.white,
-      outline: Ind.lineL,
+      outline: Ind.separatorL,
     );
     return ThemeData(
       useMaterial3: true,
       fontFamily: SsrFonts.body,
-      scaffoldBackgroundColor: Ind.scaffoldL,
+      scaffoldBackgroundColor: Ind.groupedL,
       colorScheme: scheme,
       appBarTheme: const AppBarTheme(
-        backgroundColor: Ind.scaffoldL,
-        foregroundColor: Ind.ink,
+        backgroundColor: Ind.groupedL,
+        foregroundColor: Ind.labelL,
         elevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
@@ -130,7 +131,7 @@ class AppTheme {
           fontSize: 22,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.3,
-          color: Ind.ink,
+          color: Ind.labelL,
         ),
       ),
       textTheme: const TextTheme(
@@ -139,32 +140,32 @@ class AppTheme {
           fontSize: 32,
           fontWeight: FontWeight.w400,
           letterSpacing: -0.5,
-          color: Ind.ink,
+          color: Ind.labelL,
         ),
         titleLarge: TextStyle(
           fontFamily: SsrFonts.body,
           fontSize: 20,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.2,
-          color: Ind.ink,
+          color: Ind.labelL,
         ),
         titleMedium: TextStyle(
           fontFamily: SsrFonts.body,
           fontSize: 16,
           fontWeight: FontWeight.w600,
-          color: Ind.ink,
+          color: Ind.labelL,
         ),
         bodyLarge: TextStyle(
           fontFamily: SsrFonts.body,
           fontSize: 16,
           height: 1.5,
-          color: Ind.ink,
+          color: Ind.labelL,
         ),
         bodyMedium: TextStyle(
           fontFamily: SsrFonts.body,
           fontSize: 14,
           height: 1.5,
-          color: Ind.ink,
+          color: Ind.labelL,
         ),
         bodySmall: TextStyle(
           fontFamily: SsrFonts.body,
@@ -176,13 +177,13 @@ class AppTheme {
           fontFamily: SsrFonts.body,
           fontSize: 14,
           fontWeight: FontWeight.w600,
-          color: Ind.ink,
+          color: Ind.labelL,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(48, 48),
-          backgroundColor: Ind.blue,
+          backgroundColor: Ind.primaryL,
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -198,8 +199,8 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
-          foregroundColor: Ind.ink,
-          side: const BorderSide(color: Ind.lineL),
+          foregroundColor: Ind.labelL,
+          side: const BorderSide(color: Ind.separatorL),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(SsrRadius.button),
           ),
@@ -208,7 +209,7 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(48, 44),
-          foregroundColor: Ind.blue,
+          foregroundColor: Ind.primaryL,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -216,25 +217,25 @@ class AppTheme {
         fillColor: Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(SsrRadius.input),
-          borderSide: const BorderSide(color: Ind.lineL),
+          borderSide: const BorderSide(color: Ind.separatorL),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(SsrRadius.input),
-          borderSide: const BorderSide(color: Ind.lineL),
+          borderSide: const BorderSide(color: Ind.separatorL),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(SsrRadius.input),
-          borderSide: const BorderSide(color: Ind.blue, width: 1.6),
+          borderSide: const BorderSide(color: Ind.primaryL, width: 1.6),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 14,
         ),
       ),
-      dividerTheme: const DividerThemeData(thickness: 0.8, space: 1, color: Ind.lineL),
+      dividerTheme: const DividerThemeData(thickness: 0.8, space: 1, color: Ind.separatorL),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: Ind.ink,
+        backgroundColor: Ind.labelL,
         contentTextStyle: const TextStyle(
           fontFamily: SsrFonts.body,
           color: Colors.white,
@@ -259,13 +260,13 @@ class AppTheme {
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return Ind.blue;
+            return Ind.primaryL;
           }
           return null;
         }),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: Ind.blue,
+        color: Ind.primaryL,
       ),
       listTileTheme: const ListTileThemeData(
         contentPadding: EdgeInsets.symmetric(horizontal: 4),
@@ -276,22 +277,22 @@ class AppTheme {
 
   static ThemeData dark() {
     const scheme = ColorScheme.dark(
-      primary: Ind.blueD,
-      onPrimary: Ind.scaffoldD,
+      primary: Ind.primaryD,
+      onPrimary: Ind.onPrimaryD,
       surface: Ind.surfaceD,
-      onSurface: Ind.inkD,
+      onSurface: Ind.labelD,
       error: AppColors.rust,
-      onError: Ind.inkD,
-      outline: Ind.lineD,
+      onError: Ind.labelD,
+      outline: Ind.separatorD,
     );
     return ThemeData(
       useMaterial3: true,
       fontFamily: SsrFonts.body,
-      scaffoldBackgroundColor: Ind.scaffoldD,
+      scaffoldBackgroundColor: Ind.groupedD,
       colorScheme: scheme,
       appBarTheme: const AppBarTheme(
-        backgroundColor: Ind.scaffoldD,
-        foregroundColor: Ind.inkD,
+        backgroundColor: Ind.groupedD,
+        foregroundColor: Ind.labelD,
         elevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
@@ -299,7 +300,7 @@ class AppTheme {
           fontSize: 22,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.3,
-          color: Ind.inkD,
+          color: Ind.labelD,
         ),
       ),
       textTheme: const TextTheme(
@@ -308,32 +309,32 @@ class AppTheme {
           fontSize: 32,
           fontWeight: FontWeight.w400,
           letterSpacing: -0.5,
-          color: Ind.inkD,
+          color: Ind.labelD,
         ),
         titleLarge: TextStyle(
           fontFamily: SsrFonts.body,
           fontSize: 20,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.2,
-          color: Ind.inkD,
+          color: Ind.labelD,
         ),
         titleMedium: TextStyle(
           fontFamily: SsrFonts.body,
           fontSize: 16,
           fontWeight: FontWeight.w600,
-          color: Ind.inkD,
+          color: Ind.labelD,
         ),
         bodyLarge: TextStyle(
           fontFamily: SsrFonts.body,
           fontSize: 16,
           height: 1.5,
-          color: Ind.inkD,
+          color: Ind.labelD,
         ),
         bodyMedium: TextStyle(
           fontFamily: SsrFonts.body,
           fontSize: 14,
           height: 1.5,
-          color: Ind.inkD,
+          color: Ind.labelD,
         ),
         bodySmall: TextStyle(
           fontFamily: SsrFonts.body,
@@ -345,14 +346,14 @@ class AppTheme {
           fontFamily: SsrFonts.body,
           fontSize: 14,
           fontWeight: FontWeight.w600,
-          color: Ind.inkD,
+          color: Ind.labelD,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(48, 48),
-          backgroundColor: Ind.blueD,
-          foregroundColor: Ind.scaffoldD,
+          backgroundColor: Ind.primaryD,
+          foregroundColor: Ind.onPrimaryD,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(SsrRadius.button),
@@ -367,8 +368,8 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
-          foregroundColor: Ind.inkD,
-          side: const BorderSide(color: Ind.lineD),
+          foregroundColor: Ind.labelD,
+          side: const BorderSide(color: Ind.separatorD),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(SsrRadius.button),
           ),
@@ -377,7 +378,7 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(48, 44),
-          foregroundColor: Ind.blueD,
+          foregroundColor: Ind.primaryD,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -398,7 +399,7 @@ class AppTheme {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(
-            color: Ind.blueD,
+            color: Ind.primaryD,
             width: 1.6,
           ),
         ),
@@ -417,7 +418,7 @@ class AppTheme {
         backgroundColor: Ind.surfaceD,
         contentTextStyle: const TextStyle(
           fontFamily: SsrFonts.body,
-          color: Ind.inkD,
+          color: Ind.labelD,
           fontSize: 14,
         ),
         shape: RoundedRectangleBorder(
@@ -439,13 +440,13 @@ class AppTheme {
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return Ind.blueD;
+            return Ind.primaryD;
           }
           return null;
         }),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: Ind.blueD,
+        color: Ind.primaryD,
       ),
       listTileTheme: const ListTileThemeData(
         contentPadding: EdgeInsets.symmetric(horizontal: 4),

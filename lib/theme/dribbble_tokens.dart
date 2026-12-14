@@ -15,28 +15,28 @@ import 'package:ssr_space/theme/app_theme.dart';
 ///
 /// Ungu/pink HANYA untuk ikon kategori pastel (bukan tombol/teks besar).
 abstract final class DribTokens {
-  /// Latar aplikasi: biru-abu muda.
-  static const Color bg = Color(0xFFF5F4EF);
+  /// Latar aplikasi: grup iOS terang.
+  static const Color bg = Color(0xFFF2F2F7);
 
   /// Permukaan kartu: putih.
   static const Color card = Color(0xFFFFFFFF);
 
-  /// Latar aplikasi sadar-tema: gelap (navy malam) saat mode dark.
+  /// Latar aplikasi sadar-tema: hitam pekat saat mode dark.
   static Color bgOf(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF0C0D0B)
+          ? const Color(0xFF000000)
           : bg;
 
-  /// Permukaan kartu sadar-tema: gelap (navy malam) saat mode dark.
+  /// Permukaan kartu sadar-tema: permukaan gelap iOS saat mode dark.
   static Color cardOf(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF161713)
+          ? const Color(0xFF1C1C1E)
           : card;
 
-  /// Tinta teks utama sadar-tema: gelap -> Ind.inkD, terang -> navy.
-  /// Nilai terang = token lama persis (light mode tidak berubah).
+  /// Tinta teks utama sadar-tema: gelap -> Ind.labelD, terang -> navy.
+  /// Nilai terang = nilai token spec persis.
   static Color inkOf(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? Ind.inkD : navy;
+      Theme.of(context).brightness == Brightness.dark ? Ind.labelD : navy;
 
   /// Teks sekunder sadar-tema: gelap -> Ind.secondaryD, terang -> textSecondary.
   static Color secondaryOf(BuildContext context) =>
@@ -44,22 +44,22 @@ abstract final class DribTokens {
           ? Ind.secondaryD
           : textSecondary;
 
-  /// Border/divider sadar-tema: gelap -> Ind.lineD, terang -> border.
+  /// Border/divider sadar-tema: gelap -> Ind.separatorD, terang -> border.
   static Color borderOf(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? Ind.lineD : border;
+      Theme.of(context).brightness == Brightness.dark ? Ind.separatorD : border;
 
-  /// Aksen primer sadar-tema (ikon/teks aksen): gelap -> Ind.blueD,
+  /// Aksen primer sadar-tema (ikon/teks aksen): gelap -> Ind.primaryD,
   /// terang -> primaryStrong.
   static Color primaryOf(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-          ? Ind.blueD
+          ? Ind.primaryD
           : primaryStrong;
 
   /// Aksen utama: tombol, aksen, link.
   static const Color primary = Color(0xFF0E4B44);
 
   /// Tinta teks/ikon.
-  static const Color navy = Color(0xFF191A16);
+  static const Color navy = Color(0xFF1C1C1E);
 
   /// Ujung gelap gradient kartu saldo & input nominal.
   static const Color navyDeep = Color(0xFF101210);
@@ -74,7 +74,7 @@ abstract final class DribTokens {
   static const Color onNavy = Color(0xFFF5F4EF);
 
   /// Radius kartu.
-  static const double cardRadius = 20;
+  static const double cardRadius = 16;
 
   /// Radius sheet/dialog besar.
   static const double sheetRadius = 24;
@@ -121,7 +121,7 @@ abstract final class DribTokens {
   );
 
   /// Teks sekunder di atas kartu putih.
-  static const Color textSecondary = Color(0xFF565A52);
+  static const Color textSecondary = Color(0xFF636366);
 
   /// Bolder aksi utama (hover/penting), tetap satu keluarga biru.
   static const Color primaryStrong = Color(0xFF0A3B35);
@@ -130,7 +130,7 @@ abstract final class DribTokens {
   static const Color blueLight = Color(0xFFE7ECE6);
 
   /// Border kartu/sepertor.
-  static const Color border = Color(0xFFE2E0D8);
+  static const Color border = Color(0xFFC6C6C8);
 
   /// Teks aksen di surface terang (a11y).
   static const Color accentOrangeText = Color(0xFFD97316);
