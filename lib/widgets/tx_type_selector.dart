@@ -8,8 +8,7 @@ import 'package:ssr_space/utils/strings.dart';
 const Color _segmentedThumbDark = Color(0xFF48484A);
 
 /// Gaya segmented tunggal seluruh app ala iOS: kontainer fill per tema
-/// (di TxTypeSelector dibungkus DecoratedBox; call site lain menaruh
-/// SegmentedButton di atas permukaan induknya), segmen terpilih
+/// (lihat [ssrSegmentedContainer]), segmen terpilih
 /// permukaan terangkat (putih di terang, [_segmentedThumbDark] di
 /// gelap) dengan teks label w600, segmen tidak terpilih transparan
 /// dengan teks bodySmall, border antar segmen transparan di semua
@@ -41,6 +40,22 @@ ButtonStyle ssrSegmentedStyle(BuildContext context) {
   );
 }
 
+/// Kontainer segmented iOS bersama: fill token per brightness +
+/// radius pill + Padding(3) mengelilingi [child]. Dipakai
+/// TxTypeSelector; task-task pemakai `ssrSegmentedStyle` lain
+/// membungkus `SegmentedButton`-nya dengan helper ini (ruling
+/// pre-review Task 4) agar kontainer konsisten.
+Widget ssrSegmentedContainer(BuildContext context, Widget child) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return DecoratedBox(
+    decoration: BoxDecoration(
+      color: dark ? Ind.fillD : Ind.fillL,
+      borderRadius: BorderRadius.circular(SsrRadius.pill),
+    ),
+    child: Padding(padding: const EdgeInsets.all(3), child: child),
+  );
+}
+
 /// Pilihan jenis transaksi Masuk / Keluar / Transfer (pill toggle).
 /// API dan nilai string tidak berubah; kontainer fill per tema
 /// menampung thumb terpilih ala segmented iOS.
@@ -56,25 +71,18 @@ class TxTypeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: dark ? Ind.fillD : Ind.fillL,
-        borderRadius: BorderRadius.circular(SsrRadius.pill),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: SegmentedButton<String>(
-          segments: [
-            ButtonSegment(value: 'in', label: Text(tr('tx_in'))),
-            ButtonSegment(value: 'out', label: Text(tr('tx_out'))),
-            ButtonSegment(value: 'transfer', label: Text(tr('tx_transfer'))),
-          ],
-          selected: {value},
-          onSelectionChanged: (v) => onChanged(v.first),
-          showSelectedIcon: false,
-          style: ssrSegmentedStyle(context),
-        ),
+    return ssrSegmentedContainer(
+      context,
+      SegmentedButton<String>(
+        segments: [
+          ButtonSegment(value: 'in', label: Text(tr('tx_in'))),
+          ButtonSegment(value: 'out', label: Text(tr('tx_out'))),
+          ButtonSegment(value: 'transfer', label: Text(tr('tx_transfer'))),
+        ],
+        selected: {value},
+        onSelectionChanged: (v) => onChanged(v.first),
+        showSelectedIcon: false,
+        style: ssrSegmentedStyle(context),
       ),
     );
   }

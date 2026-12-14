@@ -20,6 +20,15 @@ class CategoryChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final scheme = theme.colorScheme;
+    // Override token per spec §8.3.5 (tone tetap diteruskan apa adanya):
+    // terpilih primer solid + onPrimary tema; tak terpilih fill + label.
+    final selectedBg = dark ? Ind.primaryD : Ind.primaryL;
+    final selectedFg = dark ? Ind.onPrimaryD : scheme.onPrimary;
+    final unselectedBg = dark ? Ind.fillD : Ind.fillL;
+    final unselectedFg = dark ? Ind.labelD : Ind.labelL;
     return ValueListenableBuilder<List<String>>(
       valueListenable: appCategories,
       builder: (_, cats, __) {
@@ -38,6 +47,8 @@ class CategoryChips extends StatelessWidget {
                 child: StatusChip(
                   label: c,
                   tone: c == selected ? StatusTone.accent : StatusTone.neutral,
+                  backgroundColor: c == selected ? selectedBg : unselectedBg,
+                  foregroundColor: c == selected ? selectedFg : unselectedFg,
                 ),
               ),
           ],

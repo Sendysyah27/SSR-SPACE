@@ -10,12 +10,22 @@ class StatusChip extends StatelessWidget {
   final IconData? icon;
   final bool isSmall;
 
+  /// Override warna eksplisit (ruling pre-review Task 4): bila non-null
+  /// menang atas warna tone — dipakai CategoryChips agar chip kategori
+  /// terpilih primer solid dan tak terpilih fill token (spec §8.3.5)
+  /// tanpa mengubah tone/semantik status untuk pemanggil lain.
+  /// Null (default) = perilaku tone existing persis.
+  final Color? backgroundColor;
+  final Color? foregroundColor;
+
   const StatusChip({
     super.key,
     required this.label,
     this.tone = StatusTone.neutral,
     this.icon,
     this.isSmall = false,
+    this.backgroundColor,
+    this.foregroundColor,
   });
 
   /// Latar chip: tone selain danger memakai tint terang yang lolos
@@ -60,8 +70,8 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
-    final bg = _bgOf(dark, scheme);
-    final fg = _fgOf(dark, scheme);
+    final bg = backgroundColor ?? _bgOf(dark, scheme);
+    final fg = foregroundColor ?? _fgOf(dark, scheme);
     final text = tone == StatusTone.ink ? label.toUpperCase() : label;
     final padding = isSmall
         ? const EdgeInsets.symmetric(horizontal: 8, vertical: 3)

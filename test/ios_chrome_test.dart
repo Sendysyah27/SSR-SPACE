@@ -5,9 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/theme/tokens.dart';
+import 'package:ssr_space/widgets/category_chips.dart';
 import 'package:ssr_space/widgets/labeled_section_card.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/widgets/section_card.dart';
+import 'package:ssr_space/widgets/status_chip.dart';
 import 'package:ssr_space/widgets/tx_type_selector.dart';
 
 // Fondasi token iOS hibrida (Task 1): nama + nilai persis spec §5.
@@ -589,6 +591,59 @@ void main() {
         final deco = container.decoration as BoxDecoration;
         expect(deco.color, entry.value);
       }
+    });
+  });
+
+  // Ruling pre-review Task 4 (§8.3.5 mengikat): CategoryChips tetap
+  // meneruskan tone accent/neutral (test tone existing di
+  // category_chips_test.dart tetap valid), tetapi warna final datang
+  // dari override token — terpilih primer solid + onPrimary tema,
+  // tak terpilih fill + label. Assertion di sini mengikat field
+  // override pada widget StatusChip hasil pompa.
+  group('CategoryChips override warna (ruling Task 4)', () {
+    Future<void> pumpChips(WidgetTester tester, ThemeData theme) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: CategoryChips(
+              controller: TextEditingController(text: 'Makanan'),
+              selected: 'Makanan',
+            ),
+          ),
+        ),
+      );
+    }
+
+    StatusChip chipNamed(WidgetTester tester, String label) =>
+        tester.widget<StatusChip>(find.widgetWithText(StatusChip, label));
+
+    testWidgets('terang: terpilih primaryL/onPrimary, lain fillL/labelL', (
+      tester,
+    ) async {
+      await pumpChips(tester, AppTheme.light());
+      final selected = chipNamed(tester, 'Makanan');
+      expect(selected.tone, StatusTone.accent);
+      expect(selected.backgroundColor, Ind.primaryL);
+      expect(selected.foregroundColor, AppTheme.light().colorScheme.onPrimary);
+      final other = chipNamed(tester, 'Belanja');
+      expect(other.tone, StatusTone.neutral);
+      expect(other.backgroundColor, Ind.fillL);
+      expect(other.foregroundColor, Ind.labelL);
+    });
+
+    testWidgets('gelap: terpilih primaryD/onPrimaryD, lain fillD/labelD', (
+      tester,
+    ) async {
+      await pumpChips(tester, AppTheme.dark());
+      final selected = chipNamed(tester, 'Makanan');
+      expect(selected.tone, StatusTone.accent);
+      expect(selected.backgroundColor, Ind.primaryD);
+      expect(selected.foregroundColor, Ind.onPrimaryD);
+      final other = chipNamed(tester, 'Belanja');
+      expect(other.tone, StatusTone.neutral);
+      expect(other.backgroundColor, Ind.fillD);
+      expect(other.foregroundColor, Ind.labelD);
     });
   });
 }
