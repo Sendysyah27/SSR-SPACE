@@ -17,6 +17,7 @@ import 'package:ssr_space/services/pin_link_verify.dart';
 import 'package:ssr_space/services/session_service.dart';
 import 'package:ssr_space/services/transaction_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
+import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/screens/lainnya/ai_chat_screen.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
@@ -383,6 +384,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = dark ? Ind.primaryD : Ind.primaryL;
+    final glyph = dark ? Ind.onPrimaryD : Colors.white;
     return Scaffold(
       body: Stack(
         children: [
@@ -406,6 +410,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     onBudget: () => _select(2),
                     onLaporan: () => _select(3),
                     onProfil: _openProfil,
+                    onMangAi: _openMangAi,
                   ),
                   TransactionsScreen(key: txKey),
                   BudgetsScreen(key: budgetKey),
@@ -417,54 +422,29 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             ],
           ),
           Positioned(
-            right: 13,
-            bottom: 14,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(99),
-                onTap: _openMangAi,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(10, 9, 13, 9),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [DribTokens.navyDeep, DribTokens.navyBright],
+            left: 0,
+            right: 0,
+            bottom: 12,
+            child: Center(
+              child: Tooltip(
+                message: tr('qa_sheet_title'),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _openQuickActions,
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: primary,
+                        shape: BoxShape.circle,
+                        boxShadow: Ind.heroShadow(dark),
+                      ),
+                      child: Center(
+                        child: DuoIcon(AppIcons.add, color: glyph, size: 26),
+                      ),
                     ),
-                    borderRadius: BorderRadius.circular(99),
-                    boxShadow: [
-                      BoxShadow(
-                        color: DribTokens.navyDeep.withValues(alpha: 0.4),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 22,
-                        height: 22,
-                        decoration: const BoxDecoration(
-                          color: DribTokens.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.auto_awesome,
-                            size: 13, color: Colors.white),
-                      ),
-                      const SizedBox(width: 6),
-                      const Text(
-                        'Mang AI',
-                        style: TextStyle(
-                          fontFamily: DribTokens.fontFamily,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),
@@ -472,38 +452,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
         ],
       ),
-      floatingActionButton: Container(
-        width: 56,
-        height: 56,
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [DribTokens.primary, DribTokens.primaryStrong],
-          ),
-          borderRadius: BorderRadius.circular(19),
-          border: Border.all(color: DribTokens.bg, width: 5),
-          boxShadow: [
-            BoxShadow(
-              color: DribTokens.primaryStrong.withValues(alpha: 0.45),
-              blurRadius: 16,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(19),
-            onTap: _openQuickActions,
-            child: const Center(
-              child: DuoIcon(AppIcons.add, color: Colors.white, size: 26),
-            ),
-          ),
-        ),
-      ),
-      floatingActionButtonLocation:
-          FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: _DockedNav(
         index: index,
         onSelect: _select,
@@ -568,7 +516,7 @@ class _QaSheetState extends State<_QaSheet>
       decoration: BoxDecoration(
         color: DribTokens.cardOf(context),
         borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(DribTokens.sheetRadius),
+          top: Radius.circular(SsrRadius.hero),
         ),
       ),
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
@@ -678,10 +626,13 @@ class _OfflineBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final destructive =
+        Theme.of(context).brightness == Brightness.dark
+            ? AppColors.destructiveTextD
+            : AppColors.destructiveTextL;
     return Container(
       width: double.infinity,
-      color: scheme.error.withValues(alpha: 0.12),
+      color: destructive.withValues(alpha: 0.12),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: SafeArea(
         bottom: false,
@@ -693,7 +644,7 @@ class _OfflineBar extends StatelessWidget {
                 style: Theme.of(context)
                     .textTheme
                     .bodySmall
-                    ?.copyWith(color: scheme.error),
+                    ?.copyWith(color: destructive),
               ),
             ),
             TextButton(
@@ -710,9 +661,9 @@ class _OfflineBar extends StatelessWidget {
   }
 }
 
-/// Navigasi bawah TAHAP 2 restyle: BottomAppBar putih dengan coakan (notch)
-/// untuk FAB '+' di tengah dan 4 tab (2 kiri + 2 kanan coakan).
-/// Chat AI tidak lagi di navbar; dibuka dari sheet "Aksi Cepat" (FAB '+').
+/// Navigasi bawah datar iOS: permukaan 94% di atas scaffold grouped,
+/// border atas separator 0.5, isi 49 ditambah padding bawah safe area.
+/// Chat AI tidak lagi di navbar; dibuka dari sheet "Aksi Cepat" ('+').
 class _DockedNav extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelect;
@@ -724,45 +675,56 @@ class _DockedNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BottomAppBar(
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 8,
-      color: DribTokens.cardOf(context),
-      child: Row(
-        children: [
-          _NavBtn(
-            icon: AppIcons.home,
-            label: tr('nav_beranda'),
-            selected: index == 0,
-            onTap: () => onSelect(0),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      decoration: BoxDecoration(
+        color: (dark ? Ind.surfaceD : Ind.surfaceL).withValues(alpha: 0.94),
+        border: Border(
+          top: BorderSide(
+            color: dark ? Ind.separatorD : Ind.separatorL,
+            width: 0.5,
           ),
-          _NavBtn(
-            icon: AppIcons.transactions,
-            label: tr('nav_transaksi'),
-            selected: index == 1,
-            onTap: () => onSelect(1),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 49,
+          child: Row(
+            children: [
+              _NavBtn(
+                icon: AppIcons.home,
+                label: tr('nav_beranda'),
+                selected: index == 0,
+                onTap: () => onSelect(0),
+              ),
+              _NavBtn(
+                icon: AppIcons.transactions,
+                label: tr('nav_transaksi'),
+                selected: index == 1,
+                onTap: () => onSelect(1),
+              ),
+              _NavBtn(
+                icon: AppIcons.budget,
+                label: tr('nav_budget'),
+                selected: index == 2,
+                onTap: () => onSelect(2),
+              ),
+              _NavBtn(
+                icon: AppIcons.reports,
+                label: tr('nav_laporan'),
+                selected: index == 3,
+                onTap: () => onSelect(3),
+              ),
+            ],
           ),
-          // Ruang coakan FAB tengah.
-          const SizedBox(width: 72),
-          _NavBtn(
-            icon: AppIcons.budget,
-            label: tr('nav_budget'),
-            selected: index == 2,
-            onTap: () => onSelect(2),
-          ),
-          _NavBtn(
-            icon: AppIcons.reports,
-            label: tr('nav_laporan'),
-            selected: index == 3,
-            onTap: () => onSelect(3),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Satu tombol tab: ikon + label, aktif biru, nonaktif navy redup.
+/// Satu tombol tab: ikon 24 + label 10, terpilih w600 primer, lain w500 sekunder.
 class _NavBtn extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -778,33 +740,31 @@ class _NavBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final color = selected
-        ? DribTokens.primary
-        : Theme.of(context).colorScheme.onSurfaceVariant;
+        ? (dark ? Ind.primaryD : Ind.primaryL)
+        : (dark ? Ind.secondaryD : Ind.secondaryL);
     return Expanded(
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DuoIcon(icon, color: color),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight:
-                      selected ? FontWeight.w700 : FontWeight.w500,
-                  color: color,
-                ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DuoIcon(icon, color: color, size: 24),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: color,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

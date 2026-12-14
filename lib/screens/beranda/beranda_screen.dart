@@ -221,6 +221,7 @@ class BerandaScreen extends StatefulWidget {
   final VoidCallback? onBudget;
   final VoidCallback? onLaporan;
   final VoidCallback? onProfil;
+  final VoidCallback? onMangAi;
 
   const BerandaScreen({
     super.key,
@@ -228,6 +229,7 @@ class BerandaScreen extends StatefulWidget {
     this.onBudget,
     this.onLaporan,
     this.onProfil,
+    this.onMangAi,
   });
 
   @override
