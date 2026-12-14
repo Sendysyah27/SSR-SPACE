@@ -428,21 +428,29 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             child: Center(
               child: Tooltip(
                 message: tr('qa_sheet_title'),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: _openQuickActions,
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: primary,
-                        shape: BoxShape.circle,
-                        boxShadow: Ind.heroShadow(dark),
-                      ),
-                      child: Center(
-                        child: DuoIcon(AppIcons.add, color: glyph, size: 26),
+                // Lapisan: bayangan hero di Container transparan luar, lalu
+                // Material -> InkWell (ripple) -> Ink fill primer di bawah
+                // ripple -> glyph. Shadow di Ink ikut terpotong Material.
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: Ind.heroShadow(dark),
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: _openQuickActions,
+                      child: Ink(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: DuoIcon(AppIcons.add, color: glyph, size: 26),
+                        ),
                       ),
                     ),
                   ),
@@ -676,47 +684,53 @@ class _DockedNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      decoration: BoxDecoration(
-        color: (dark ? Ind.surfaceD : Ind.surfaceL).withValues(alpha: 0.94),
-        border: Border(
-          top: BorderSide(
-            color: dark ? Ind.separatorD : Ind.separatorL,
-            width: 0.5,
+    // Material jadi alas warna supaya ripple _NavBtn digambar di atasnya;
+    // border atas di Container transparan di atasnya (tanpa fill opak).
+    return Material(
+      color: (dark ? Ind.surfaceD : Ind.surfaceL).withValues(alpha: 0.94),
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: dark ? Ind.separatorD : Ind.separatorL,
+              width: 0.5,
+            ),
           ),
         ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 49,
-          child: Row(
-            children: [
-              _NavBtn(
-                icon: AppIcons.home,
-                label: tr('nav_beranda'),
-                selected: index == 0,
-                onTap: () => onSelect(0),
-              ),
-              _NavBtn(
-                icon: AppIcons.transactions,
-                label: tr('nav_transaksi'),
-                selected: index == 1,
-                onTap: () => onSelect(1),
-              ),
-              _NavBtn(
-                icon: AppIcons.budget,
-                label: tr('nav_budget'),
-                selected: index == 2,
-                onTap: () => onSelect(2),
-              ),
-              _NavBtn(
-                icon: AppIcons.reports,
-                label: tr('nav_laporan'),
-                selected: index == 3,
-                onTap: () => onSelect(3),
-              ),
-            ],
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 49,
+            child: Row(
+              children: [
+                _NavBtn(
+                  icon: AppIcons.home,
+                  label: tr('nav_beranda'),
+                  selected: index == 0,
+                  onTap: () => onSelect(0),
+                ),
+                _NavBtn(
+                  icon: AppIcons.transactions,
+                  label: tr('nav_transaksi'),
+                  selected: index == 1,
+                  onTap: () => onSelect(1),
+                ),
+                _NavBtn(
+                  icon: AppIcons.budget,
+                  label: tr('nav_budget'),
+                  selected: index == 2,
+                  onTap: () => onSelect(2),
+                ),
+                _NavBtn(
+                  icon: AppIcons.reports,
+                  label: tr('nav_laporan'),
+                  selected: index == 3,
+                  onTap: () => onSelect(3),
+                ),
+              ],
+            ),
           ),
         ),
       ),
