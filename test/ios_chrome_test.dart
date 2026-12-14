@@ -101,6 +101,10 @@ void main() {
         final enabled =
             theme.inputDecorationTheme.enabledBorder as OutlineInputBorder;
         expect(enabled.borderRadius, BorderRadius.circular(SsrRadius.input));
+        expect(enabled.borderSide.style, BorderStyle.none);
+        expect(enabled.borderSide.width, 0);
+        final base = theme.inputDecorationTheme.border as OutlineInputBorder;
+        expect(base.borderSide.style, BorderStyle.none);
         final focused =
             theme.inputDecorationTheme.focusedBorder as OutlineInputBorder;
         expect(focused.borderRadius, BorderRadius.circular(SsrRadius.input));
@@ -114,6 +118,22 @@ void main() {
           AppTheme.dark().inputDecorationTheme.focusedBorder
               as OutlineInputBorder;
       expect(darkFocused.borderSide.color, Ind.primaryD);
+      expect(
+        AppTheme.light().inputDecorationTheme.hintStyle!.color,
+        Ind.secondaryL,
+      );
+      expect(
+        AppTheme.light().inputDecorationTheme.floatingLabelStyle!.color,
+        Ind.secondaryL,
+      );
+      expect(
+        AppTheme.dark().inputDecorationTheme.hintStyle!.color,
+        Ind.secondaryD,
+      );
+      expect(
+        AppTheme.dark().inputDecorationTheme.floatingLabelStyle!.color,
+        Ind.secondaryD,
+      );
     });
 
     test('bottom sheet radius atas 20 + drag handle', () {
@@ -127,6 +147,14 @@ void main() {
       }
       expect(AppTheme.light().bottomSheetTheme.backgroundColor, Ind.surfaceL);
       expect(AppTheme.dark().bottomSheetTheme.backgroundColor, Ind.surfaceD);
+      expect(
+        AppTheme.light().bottomSheetTheme.dragHandleColor,
+        Ind.secondaryL.withValues(alpha: 0.4),
+      );
+      expect(
+        AppTheme.dark().bottomSheetTheme.dragHandleColor,
+        Ind.secondaryD.withValues(alpha: 0.4),
+      );
     });
 
     test('switch terpilih primer, outline transparan, tak terpilih fill', () {
@@ -198,8 +226,18 @@ void main() {
 
       expect(AppTheme.light().sliderTheme.thumbColor, Ind.primaryL);
       expect(AppTheme.light().sliderTheme.activeTrackColor, Ind.primaryL);
+      expect(AppTheme.light().sliderTheme.inactiveTrackColor, Ind.fillL);
+      expect(
+        AppTheme.light().sliderTheme.overlayColor,
+        Ind.primaryL.withValues(alpha: 0.12),
+      );
       expect(AppTheme.dark().sliderTheme.thumbColor, Ind.primaryD);
       expect(AppTheme.dark().sliderTheme.activeTrackColor, Ind.primaryD);
+      expect(AppTheme.dark().sliderTheme.inactiveTrackColor, Ind.fillD);
+      expect(
+        AppTheme.dark().sliderTheme.overlayColor,
+        Ind.primaryD.withValues(alpha: 0.12),
+      );
 
       for (final theme in [AppTheme.light(), AppTheme.dark()]) {
         final dialogShape = theme.dialogTheme.shape! as RoundedRectangleBorder;

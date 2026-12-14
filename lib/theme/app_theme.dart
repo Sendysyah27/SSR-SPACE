@@ -222,13 +222,21 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Ind.fillL,
+        hintStyle: const TextStyle(
+          fontFamily: SsrFonts.body,
+          color: Ind.secondaryL,
+        ),
+        floatingLabelStyle: const TextStyle(
+          fontFamily: SsrFonts.body,
+          color: Ind.secondaryL,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(SsrRadius.input),
-          borderSide: const BorderSide(color: Ind.separatorL),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(SsrRadius.input),
-          borderSide: const BorderSide(color: Ind.separatorL),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(SsrRadius.input),
@@ -256,14 +264,15 @@ class AppTheme {
           borderRadius: BorderRadius.circular(SsrRadius.button),
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: Ind.surfaceL,
-        shape: RoundedRectangleBorder(
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(SsrRadius.hero),
           ),
         ),
         showDragHandle: true,
+        dragHandleColor: Ind.secondaryL.withValues(alpha: 0.4),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -280,9 +289,11 @@ class AppTheme {
         }),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
-      sliderTheme: const SliderThemeData(
+      sliderTheme: SliderThemeData(
         thumbColor: Ind.primaryL,
         activeTrackColor: Ind.primaryL,
+        inactiveTrackColor: Ind.fillL,
+        overlayColor: Ind.primaryL.withValues(alpha: 0.12),
       ),
       dialogTheme: const DialogThemeData(
         backgroundColor: Ind.surfaceL,
@@ -435,13 +446,21 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Ind.fillD,
+        hintStyle: const TextStyle(
+          fontFamily: SsrFonts.body,
+          color: Ind.secondaryD,
+        ),
+        floatingLabelStyle: const TextStyle(
+          fontFamily: SsrFonts.body,
+          color: Ind.secondaryD,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(SsrRadius.input),
-          borderSide: const BorderSide(color: Ind.separatorD),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(SsrRadius.input),
-          borderSide: const BorderSide(color: Ind.separatorD),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(SsrRadius.input),
@@ -469,14 +488,15 @@ class AppTheme {
           borderRadius: BorderRadius.circular(SsrRadius.button),
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: Ind.surfaceD,
-        shape: RoundedRectangleBorder(
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(SsrRadius.hero),
           ),
         ),
         showDragHandle: true,
+        dragHandleColor: Ind.secondaryD.withValues(alpha: 0.4),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -493,9 +513,11 @@ class AppTheme {
         }),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
-      sliderTheme: const SliderThemeData(
+      sliderTheme: SliderThemeData(
         thumbColor: Ind.primaryD,
         activeTrackColor: Ind.primaryD,
+        inactiveTrackColor: Ind.fillD,
+        overlayColor: Ind.primaryD.withValues(alpha: 0.12),
       ),
       dialogTheme: const DialogThemeData(
         backgroundColor: Ind.surfaceD,
