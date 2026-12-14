@@ -67,6 +67,8 @@ import 'package:ssr_space/widgets/tx_row.dart';
 import 'package:ssr_space/widgets/tx_detail_sheet.dart';
 import 'package:ssr_space/theme/tokens.dart';
 import 'package:ssr_space/widgets/premium/premium_section_header.dart';
+import 'package:ssr_space/widgets/section_card.dart';
+import 'package:ssr_space/widgets/tx_type_selector.dart';
 
 /// Cache memori TTL 60 dtk untuk limit budget bulan berjalan — pola
 /// [WalletCache]. Beranda satu-satunya pemakai; diisi sesudah fetch,
@@ -1532,14 +1534,15 @@ class BerandaScreenState extends State<BerandaScreen> {
             ),
           ),
         ),
-        title: Text(tr('nav_beranda')),
         actions: [
           IconButton(
             icon: const Icon(Icons.smart_toy_outlined),
             tooltip: tr('chat_title'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AiChatScreen()),
-            ),
+            onPressed: widget.onMangAi ??
+                () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                          builder: (_) => const AiChatScreen()),
+                    ),
           ),
           IconButton(
             icon: const DuoIcon(AppIcons.settings, size: 22),
@@ -1876,6 +1879,16 @@ class BerandaScreenState extends State<BerandaScreen> {
         96,
       ),
       children: [
+        // Large Title tab akar: item pertama scroll konten (branch
+        // konten saja — loading/error di _body tak membawanya).
+        // Padding negatif mengompensasi padding internal widget
+        // (20/16) terhadap padding ListView (lg) agar teks sejajar
+        // tepi kartu di bawahnya.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(-20, -16, -20, 0),
+          child: SsrLargeTitleBar(title: tr('nav_beranda')),
+        ),
+        const SizedBox(height: SsrSpace.sm),
         Padding(
           padding: const EdgeInsets.only(bottom: SsrSpace.sm),
           child: _greetingCard(theme, scheme, _memoToday!),
@@ -2013,7 +2026,7 @@ class BerandaScreenState extends State<BerandaScreen> {
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
           decoration: BoxDecoration(
             gradient: _heroGradient(themeId),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(SsrRadius.hero),
             border: Border.all(color: onGrad.withValues(alpha: 0.15)),
             boxShadow: DribTokens.cardShadow,
           ),
@@ -2239,49 +2252,32 @@ class _PeriodPills extends StatelessWidget {
         valueListenable: homePeriodCustom,
         builder: (context, custom, _) => SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (var i = 0; i < _periods.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                _pill(
-                  context,
-                  _periods[i],
-                  value == _periods[i],
-                  _label(_periods[i], value, custom),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _pill(BuildContext context, String p, bool active, String label) {
-    final scheme = Theme.of(context).colorScheme;
-    return GestureDetector(
-      onTap: () {
-        if (p == 'calendar') {
-          onCalendarTap();
-        } else {
-          setHomePeriod(p);
-        }
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? scheme.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: active ? scheme.primary : scheme.outline,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: active ? scheme.onPrimary : scheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
-            fontSize: 13,
+          // IntrinsicWidth: beri SegmentedButton lebar intrinsiknya
+          // di dalam scroll horizontal (lebar tak terbatas).
+          child: IntrinsicWidth(
+            child: ssrSegmentedContainer(
+              context,
+              SegmentedButton<String>(
+                segments: [
+                  for (final p in _periods)
+                    ButtonSegment(
+                      value: p,
+                      label: Text(_label(p, value, custom)),
+                    ),
+                ],
+                selected: {value},
+                onSelectionChanged: (v) {
+                  final p = v.first;
+                  if (p == 'calendar') {
+                    onCalendarTap();
+                  } else {
+                    setHomePeriod(p);
+                  }
+                },
+                showSelectedIcon: false,
+                style: ssrSegmentedStyle(context),
+              ),
+            ),
           ),
         ),
       ),
@@ -2448,11 +2444,7 @@ class _HomeMenuRow extends StatelessWidget {
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: theme.colorScheme.outline),
-                ),
+                decoration: sectionCardDecoration(context),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
