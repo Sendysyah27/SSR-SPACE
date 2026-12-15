@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/tokens.dart';
 
 /// Batch 6 (2.61.0+169) — wadah kaca untuk bottom sheet & dialog.
@@ -13,7 +14,7 @@ import 'package:ssr_space/theme/tokens.dart';
 ///   builder: (_) => GlassSheetScaffold(child: MySheetContent()),
 /// );
 /// ```
-/// Jangan pasang `shape` di showModalBottomSheet — radius diatur di sini (28).
+/// Jangan pasang `shape` di showModalBottomSheet — radius diatur di sini (20).
 class GlassSheetScaffold extends StatelessWidget {
   const GlassSheetScaffold({
     super.key,
@@ -24,7 +25,8 @@ class GlassSheetScaffold extends StatelessWidget {
   final Widget child;
   final bool showHandle;
 
-  static const _radius = BorderRadius.vertical(top: Radius.circular(28));
+  static const _radius =
+      BorderRadius.vertical(top: Radius.circular(SsrRadius.hero));
 
   @override
   Widget build(BuildContext context) {
@@ -80,13 +82,15 @@ class _GlassDragHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Center(
       child: Container(
-        width: 44,
-        height: 5,
+        width: 40,
+        height: 4,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.28),
-          borderRadius: BorderRadius.circular(3),
+          color: theme.bottomSheetTheme.dragHandleColor ??
+              theme.colorScheme.outlineVariant,
+          borderRadius: BorderRadius.circular(2),
         ),
       ),
     );

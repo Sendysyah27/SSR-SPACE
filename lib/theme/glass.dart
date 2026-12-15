@@ -6,7 +6,7 @@ import 'tokens.dart';
 
 /// Permukaan kartu solid gaya grup iOS (eks "kartu kaca").
 ///
-/// Batch 7 (2.61.0+170): BackdropFilter blur dihapus demi performa.
+/// Batch 7 (2.61.0+170): blur real-time dihapus demi performa.
 /// Kini gradient putih + bayangan kartu juga dihapus: permukaan solid
 /// [DribTokens.cardOf] plus border separator. Parameter `blur`/
 /// `opacity`/`borderOpacity` dipertahankan di API demi kompatibilitas

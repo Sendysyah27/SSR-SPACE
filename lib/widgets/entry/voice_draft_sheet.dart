@@ -3,6 +3,7 @@ import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/services/category_icons.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
+import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/datetime.dart';
 import 'package:ssr_space/utils/mask.dart';
@@ -199,7 +200,7 @@ class _VoiceDraftSheetState extends State<_VoiceDraftSheet> {
     final dt = d.dateTime;
     final ymd =
         '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
-    const walletBlue = Color(0xFF0E4B44);
+    final walletColor = scheme.primary;
 
     return Container(
       decoration: BoxDecoration(
@@ -217,7 +218,8 @@ class _VoiceDraftSheetState extends State<_VoiceDraftSheet> {
             height: 4,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(2),
-              color: scheme.outlineVariant,
+              color: Theme.of(context).bottomSheetTheme.dragHandleColor ??
+                  scheme.outlineVariant,
             ),
           ),
           const SizedBox(height: 12),
@@ -232,7 +234,7 @@ class _VoiceDraftSheetState extends State<_VoiceDraftSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _circle(AppIcons.wallet, walletBlue),
+              _circle(AppIcons.wallet, walletColor),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Icon(Icons.arrow_forward_rounded,
@@ -282,7 +284,7 @@ class _VoiceDraftSheetState extends State<_VoiceDraftSheet> {
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 15),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(SsrRadius.button),
                     ),
                   ),
                   onPressed: _saving
@@ -300,11 +302,11 @@ class _VoiceDraftSheetState extends State<_VoiceDraftSheet> {
               Expanded(
                 child: FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: scheme.inverseSurface,
-                    foregroundColor: scheme.onInverseSurface,
+                    backgroundColor: scheme.primary,
+                    foregroundColor: scheme.onPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 15),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(SsrRadius.button),
                     ),
                   ),
                   onPressed: _saving ? null : _save,

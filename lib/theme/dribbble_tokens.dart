@@ -76,8 +76,8 @@ abstract final class DribTokens {
   /// Radius kartu.
   static const double cardRadius = 16;
 
-  /// Radius sheet/dialog besar.
-  static const double sheetRadius = 24;
+  /// Radius sheet/dialog besar (samakan hero spec: sudut atas sheet 20).
+  static const double sheetRadius = 20;
 
   /// Bayangan kartu: sangat halus (hitam 7%, blur 20, y 6).
   static List<BoxShadow> get cardShadow => const [
@@ -126,26 +126,29 @@ abstract final class DribTokens {
   /// Bolder aksi utama (hover/penting), tetap satu keluarga biru.
   static const Color primaryStrong = Color(0xFF0A3B35);
 
-  /// Tint biru terang untuk latar elemen non-hazard (particle/alert).
-  static const Color blueLight = Color(0xFFE7ECE6);
-
   /// Border kartu/sepertor.
   static const Color border = Color(0xFFC6C6C8);
 
   /// Teks aksen di surface terang (a11y).
   static const Color accentOrangeText = Color(0xFFD97316);
-  static const Color accentOrangeTextDark = Color(0xFFB96A12);
+
+  // Varian TEKS di atas [accentOrangeBg]: digelapkan dari #B96A12
+  // (3.51) ke #9D5A0F (4.61) agar lolos AA sebagai teks; fill identitas
+  // [accentOrange]/[accentOrangeText] tidak berubah.
+  static const Color accentOrangeTextDark = Color(0xFF9D5A0F);
 
   /// Badge/tint aksen non-bahaya.
   static const Color accentOrangeBg = Color(0xFFFDEBD3);
 
+  // Fill non-teks (grafik/ikon besar saja, ambang 3.0). Teks sukses/
+  // destruktif memakai primer/destruktif per tema (spec §5).
   static const Color success = Color(0xFF1E7A5F);
-  static const Color successText = Color(0xFF0E5B49);
 
   static const Color error = Color(0xFFC0503F);
-  static const Color errorText = Color(0xFF8E2C22);
 
   /// Ungu/pink HANYA untuk badge kategori pastel, bukan tombol/CTA.
+  /// Pengecualian identitas: fill + glyph saja; teks biasa di atas
+  /// tint pastelnya wajib lolos AA terpisah (audit Task 12).
   static const Color purple = Color(0xFF6D4BD8);
   static const Color purpleBg = Color(0xFFE4DCFF);
   static const Color pink = Color(0xFFC2437E);

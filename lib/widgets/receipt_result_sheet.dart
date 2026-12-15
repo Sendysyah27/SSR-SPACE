@@ -112,7 +112,7 @@ class ReceiptResultSheet extends StatelessWidget {
                       padding: const EdgeInsets.all(SsrSpace.sm),
                       decoration: BoxDecoration(
                         color: scheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(SsrRadius.card),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,7 +171,7 @@ class ReceiptResultSheet extends StatelessWidget {
                       padding: const EdgeInsets.all(SsrSpace.sm),
                       decoration: BoxDecoration(
                         color: scheme.errorContainer,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(SsrRadius.card),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,7 +331,7 @@ class _SummaryBox extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(SsrRadius.card),
       ),
       child: Column(
         children: [

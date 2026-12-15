@@ -6,6 +6,7 @@ import 'package:ssr_space/services/quick_input_parse.dart';
 import 'package:ssr_space/services/voice_native.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
+import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
@@ -172,7 +173,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    const micBlue = Color(0xFF0E4B44);
+    final micColor = scheme.primary;
     return Container(
       decoration: BoxDecoration(
         color: DribTokens.cardOf(context),
@@ -192,7 +193,8 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                 height: 4,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(2),
-                  color: scheme.outlineVariant,
+                  color: Theme.of(context).bottomSheetTheme.dragHandleColor ??
+                      scheme.outlineVariant,
                 ),
               ),
               Align(
@@ -222,10 +224,10 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
               height: 96,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: micBlue.withValues(alpha: 0.15),
+                color: micColor.withValues(alpha: 0.15),
               ),
               alignment: Alignment.center,
-              child: const Icon(AppIcons.voice, size: 44, color: micBlue),
+              child: Icon(AppIcons.voice, size: 44, color: micColor),
             ),
           ),
           const SizedBox(height: 16),
@@ -259,11 +261,11 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
             width: double.infinity,
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: scheme.inverseSurface,
-                foregroundColor: scheme.onInverseSurface,
+                backgroundColor: scheme.primary,
+                foregroundColor: scheme.onPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(SsrRadius.button),
                 ),
               ),
               onPressed: _phase == _Phase.listening

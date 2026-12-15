@@ -330,12 +330,14 @@ Future<bool?> _showOcrErrorSheet(BuildContext context) {
 }
 
 Widget _dragHandle(BuildContext ctx) {
+  final theme = Theme.of(ctx);
   return Container(
     width: 40,
     height: 4,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(2),
-      color: Theme.of(ctx).colorScheme.outlineVariant,
+      color: theme.bottomSheetTheme.dragHandleColor ??
+          theme.colorScheme.outlineVariant,
     ),
   );
 }

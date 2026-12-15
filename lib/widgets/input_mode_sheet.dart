@@ -41,7 +41,7 @@ Future<TxInputMode?> showInputModeSheet(BuildContext context) {
                 color: DribTokens.cardOf(ctx),
                 borderRadius:
                     BorderRadius.circular(DribTokens.cardRadius),
-                border: Border.all(color: DribTokens.border),
+                border: Border.all(color: DribTokens.borderOf(ctx)),
               ),
               padding:
                   const EdgeInsets.symmetric(horizontal: SsrSpace.md),
@@ -58,7 +58,7 @@ Future<TxInputMode?> showInputModeSheet(BuildContext context) {
                 color: DribTokens.cardOf(ctx),
                 borderRadius:
                     BorderRadius.circular(DribTokens.cardRadius),
-                border: Border.all(color: DribTokens.border),
+                border: Border.all(color: DribTokens.borderOf(ctx)),
               ),
               padding:
                   const EdgeInsets.symmetric(horizontal: SsrSpace.md),
@@ -75,7 +75,7 @@ Future<TxInputMode?> showInputModeSheet(BuildContext context) {
                 color: DribTokens.cardOf(ctx),
                 borderRadius:
                     BorderRadius.circular(DribTokens.cardRadius),
-                border: Border.all(color: DribTokens.border),
+                border: Border.all(color: DribTokens.borderOf(ctx)),
               ),
               padding:
                   const EdgeInsets.symmetric(horizontal: SsrSpace.md),
@@ -92,7 +92,7 @@ Future<TxInputMode?> showInputModeSheet(BuildContext context) {
                 color: DribTokens.cardOf(ctx),
                 borderRadius:
                     BorderRadius.circular(DribTokens.cardRadius),
-                border: Border.all(color: DribTokens.border),
+                border: Border.all(color: DribTokens.borderOf(ctx)),
               ),
               padding:
                   const EdgeInsets.symmetric(horizontal: SsrSpace.md),

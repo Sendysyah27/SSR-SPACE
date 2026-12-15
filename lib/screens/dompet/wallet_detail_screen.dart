@@ -453,7 +453,7 @@ class _SummaryCard extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: walletTypePastel(type).bg,
+                  color: walletTypePastel(type, context).bg,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Center(child: WalletArt(type, name: name)),
@@ -488,7 +488,7 @@ class _SummaryCard extends StatelessWidget {
                 child: _FlowChip(
                   label: '▲ ${tr('tx_in')} ${amt(totalIn)}',
                   bg: const Color(0xFFD9F5E9),
-                  fg: DribTokens.successText,
+                  fg: Ind.primaryL,
                 ),
               ),
               const SizedBox(width: 7),
@@ -496,7 +496,7 @@ class _SummaryCard extends StatelessWidget {
                 child: _FlowChip(
                   label: '▼ ${tr('tx_out')} ${amt(totalOut)}',
                   bg: const Color(0xFFFBDCDD),
-                  fg: DribTokens.errorText,
+                  fg: AppColors.destructiveTextL,
                 ),
               ),
             ],

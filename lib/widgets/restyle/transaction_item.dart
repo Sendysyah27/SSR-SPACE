@@ -49,16 +49,12 @@ class TransactionItem extends StatelessWidget {
     return Color.lerp(tint, Colors.white, 0.35) ?? tint;
   }
 
-  /// Warna nominal sadar-tema: shade700 di light, shade300 di dark.
+  /// Warna nominal sadar-tema: teks makna uang mengikuti primer /
+  /// destruktif per tema (fill success/error hanya untuk grafik).
   Color _amountColor(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    if (neutral) {
-      return isDark ? Theme.of(context).colorScheme.onSurface : DribTokens.navy;
-    }
-    if (isIncome) {
-      return isDark ? DribTokens.success : DribTokens.successText;
-    }
-    return isDark ? DribTokens.error : DribTokens.errorText;
+    final scheme = Theme.of(context).colorScheme;
+    if (neutral) return scheme.onSurface;
+    return isIncome ? scheme.primary : scheme.error;
   }
 
   @override

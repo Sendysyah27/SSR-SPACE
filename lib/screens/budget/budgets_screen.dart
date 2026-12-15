@@ -473,7 +473,7 @@ class BudgetsScreenState extends State<BudgetsScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) => _BudgetAddSheet(
         options: options,
@@ -875,7 +875,7 @@ class _BudgetCard extends StatelessWidget {
                 _StatusPill(
                   label: tr('b_over'),
                   bg: const Color(0xFFFBDCDD),
-                  fg: DribTokens.errorText,
+                  fg: AppColors.destructiveTextL,
                 )
               else if (pct >= b.warnPct)
                 _StatusPill(

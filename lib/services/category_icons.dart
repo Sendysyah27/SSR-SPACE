@@ -160,7 +160,9 @@ Color metaSlotColor(BuildContext context, int index) {
       c.contains('minum') ||
       c.contains('jajan') ||
       c.contains('kuliner')) {
-    return (bg: const Color(0xFFFFE3C2), fg: const Color(0xFFD97316));
+      // fg digelapkan dari #D97316 (2.65 di bg ini, gagal grafis 3.0)
+      // ke #A35610 (4.37 pastel / 5.39 putih / 3.16 permukaan gelap).
+      return (bg: const Color(0xFFFFE3C2), fg: const Color(0xFFA35610));
   }
   if (c.contains('transport') ||
       c.contains('bensin') ||

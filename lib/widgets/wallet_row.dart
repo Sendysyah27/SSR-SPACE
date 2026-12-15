@@ -10,18 +10,25 @@ import 'package:ssr_space/widgets/wallet_art.dart';
 /// 'Belum termuat') supaya privacy mode "Samarkan nominal" tetap bekerja.
 /// Pasangan pastel ikon per jenis dompet ala frame Dompet mockup:
 /// kotak pastel rounded + ikon/glyph brand di tengah.
-({Color bg, Color fg}) walletTypePastel(String type) {
+({Color bg, Color fg}) walletTypePastel(
+  String type, [
+  BuildContext? context,
+]) {
   switch (type) {
     case 'bank':
       return (bg: const Color(0xFFCFF5DA), fg: const Color(0xFF1F7A4D));
     case 'ewallet':
       return (bg: DribTokens.purpleBg, fg: DribTokens.purple);
     case 'savings':
-      return (bg: const Color(0xFFD9F5E9), fg: DribTokens.successText);
+      return (bg: const Color(0xFFD9F5E9), fg: Ind.primaryL);
     case 'investment':
-      return (bg: const Color(0xFFFFF0C2), fg: const Color(0xFFA87B0A));
+      // fg digelapkan dari #A87B0A (3.36) ke #866208 (4.91) di atas bg
+      // pastelnya agar tetap lolos AA bila kelak dipakai sebagai teks.
+      return (bg: const Color(0xFFFFF0C2), fg: const Color(0xFF866208));
     default:
-      return (bg: DribTokens.blueLight, fg: DribTokens.primaryStrong);
+      final dark = context != null &&
+          Theme.of(context).brightness == Brightness.dark;
+      return (bg: dark ? Ind.fillD : Ind.fillL, fg: DribTokens.primaryStrong);
   }
 }
 
@@ -43,7 +50,7 @@ class WalletRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pastel = walletTypePastel(type);
+    final pastel = walletTypePastel(type, context);
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: SsrSpace.sm),
       child: Row(

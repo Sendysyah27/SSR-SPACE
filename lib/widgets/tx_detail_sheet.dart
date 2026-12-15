@@ -254,9 +254,9 @@ class _OlloTxDetailSheetState extends State<_OlloTxDetailSheet> {
   bool get isTransfer => tx.type == 'transfer';
 
   Color _amountColor(ColorScheme scheme) {
-    if (isIncome) return Colors.green.shade600;
+    if (isIncome) return scheme.primary;
     if (isTransfer) return scheme.onSurface;
-    return Colors.red.shade600;
+    return scheme.error;
   }
 
   String _signedAmount() {
@@ -385,7 +385,8 @@ class _OlloTxDetailSheetState extends State<_OlloTxDetailSheet> {
             height: 4,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(2),
-              color: const Color(0xFFD5E0F2),
+              color: Theme.of(context).bottomSheetTheme.dragHandleColor ??
+                  scheme.outlineVariant,
             ),
           ),
           const SizedBox(height: 16),
@@ -427,7 +428,7 @@ class _OlloTxDetailSheetState extends State<_OlloTxDetailSheet> {
             style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 16),
-          const Divider(height: 1, color: DribTokens.border),
+          Divider(height: 1, color: DribTokens.borderOf(context)),
           const SizedBox(height: 8),
           Flexible(
             child: SingleChildScrollView(
@@ -462,15 +463,17 @@ class _OlloTxDetailSheetState extends State<_OlloTxDetailSheet> {
           const SizedBox(height: 16),
           Row(
             children: [
-              // Edit: biru soft ala mockup
               Expanded(
                 child: FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFE3EEFD),
-                    foregroundColor: DribTokens.primaryStrong,
+                    backgroundColor: Theme.of(context).brightness ==
+                            Brightness.dark
+                        ? Ind.fillD
+                        : Ind.fillL,
+                    foregroundColor: scheme.primary,
                     padding: const EdgeInsets.symmetric(vertical: 15),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(SsrRadius.button),
                     ),
                   ),
                   onPressed: _deleting
@@ -489,15 +492,17 @@ class _OlloTxDetailSheetState extends State<_OlloTxDetailSheet> {
                 ),
               ),
               const SizedBox(width: 12),
-              // Hapus: merah muda ala mockup
               Expanded(
                 child: FilledButton.tonal(
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFFBDCDD),
-                    foregroundColor: DribTokens.errorText,
+                    backgroundColor: Theme.of(context).brightness ==
+                            Brightness.dark
+                        ? AppColors.chipWarnBgDark
+                        : AppColors.chipWarnBg,
+                    foregroundColor: scheme.error,
                     padding: const EdgeInsets.symmetric(vertical: 15),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(SsrRadius.button),
                     ),
                   ),
                   onPressed: _deleting ? null : _delete,

@@ -1162,8 +1162,12 @@ class _FilterSheetState extends State<_FilterSheet> {
                         FilterChip(
                           label: Text(tr(def.$2)),
                           selected: _types.contains(def.$1),
-                          selectedColor: DribTokens.blueLight,
-                          checkmarkColor: DribTokens.primaryStrong,
+                          selectedColor:
+                              Theme.of(context).brightness == Brightness.dark
+                                  ? Ind.fillD
+                                  : Ind.fillL,
+                          checkmarkColor:
+                              Theme.of(context).colorScheme.primary,
                           side: const BorderSide(color: DribTokens.border),
                           onSelected: (_) => _toggle(_types, def.$1),
                         ),
@@ -1185,8 +1189,12 @@ class _FilterSheetState extends State<_FilterSheet> {
                               FilterChip(
                                 label: Text(c),
                                 selected: _cats.contains(c),
-                                selectedColor: DribTokens.blueLight,
-                                checkmarkColor: DribTokens.primaryStrong,
+                                selectedColor: Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Ind.fillD
+                                    : Ind.fillL,
+                                checkmarkColor:
+                                    Theme.of(context).colorScheme.primary,
                                 side: const BorderSide(
                                     color: DribTokens.border),
                                 onSelected: (_) => _toggle(_cats, c),

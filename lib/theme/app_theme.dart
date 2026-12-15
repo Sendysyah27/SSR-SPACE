@@ -17,11 +17,6 @@ class AppColors {
   static const inkDark = Color(0xFFF1EEE6);
   static const inkSoftDark = Color(0xFFA6A296);
   static const lineDark = Color(0xFF2C2823);
-  // Emerald terang khusus dark mode (carry LP-T6): emerald exact 0E4B44
-  // sebagai teks di bgDark hanya 1.91 (gagal AA), jadi peran teks/fill
-  // primer dark memakai ini (7.69 dua arah dengan teks bgDark). Adaptasi
-  // tercatat, bukan nilai prompt.
-  static const emeraldBright = Color(0xFF45B79B);
   // Chip ledger tetap (sama kedua mode): teks surplus, bg auto, bg warning.
   static const chipSurplusText = Color(0xFF7A5E14);
   static const chipAutoBg = Color(0xFFE4EFEA);

@@ -324,6 +324,32 @@ void main() {
     );
   });
 
+  // Sapuan palet Task 12: pasangan teks aktual chip/pill identitas
+  // harus lolos AA di bg aktualnya (kedua tema, bg chip tetap terang).
+  test('pasangan teks identitas Task 12 lolos AA (>= 4.5)', () {
+    // Pill waspada budget + banner tanpa-dompet: teks oranye gelap
+    // di atas bg pastel oranye.
+    expect(
+      _contrast(DribTokens.accentOrangeTextDark, DribTokens.accentOrangeBg),
+      greaterThanOrEqualTo(4.5),
+    );
+    // Chip masuk/peran owner: teks primer terang di atas mint terang.
+    expect(
+      _contrast(Ind.primaryL, const Color(0xFFD9F5E9)),
+      greaterThanOrEqualTo(4.5),
+    );
+    // Pill/chart keluar: destruktif terang di atas merah muda.
+    expect(
+      _contrast(AppColors.destructiveTextL, const Color(0xFFFBDCDD)),
+      greaterThanOrEqualTo(4.5),
+    );
+    // Chip danger tema terang (tombol hapus detail).
+    expect(
+      _contrast(AppColors.destructiveTextL, AppColors.chipWarnBg),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
   group('widget fondasi iOS (Task 3)', () {
     testWidgets('label LabeledSectionCard di atas kartu (tema terang)', (
       tester,

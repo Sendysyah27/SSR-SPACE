@@ -44,6 +44,7 @@ import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/category_chips.dart';
+import 'package:ssr_space/widgets/primary_button.dart';
 import 'package:ssr_space/widgets/premium/glass_sheet.dart';
 import 'package:ssr_space/widgets/premium/premium_button.dart';
 import 'package:ssr_space/widgets/receipt_result_sheet.dart';
@@ -1073,7 +1074,9 @@ class _TxInputSheetState extends State<TxInputSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
+    return Container(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: SafeArea(
       child: Stack(
         children: [
           SingleChildScrollView(
@@ -1165,6 +1168,7 @@ class _TxInputSheetState extends State<TxInputSheet> {
               onToggleTime: (v) => setState(() => useTime = v),
               onPickTime: _pickTime,
             ),
+            const SizedBox(height: SsrSpace.sm),
             _WalletSection(
               type: type,
               walletId: walletId,
@@ -1182,6 +1186,7 @@ class _TxInputSheetState extends State<TxInputSheet> {
                 toWalletErr = null;
               }),
             ),
+            const SizedBox(height: SsrSpace.sm),
             _MetaSection(
               catC: catC,
               subC: subC,
@@ -1205,14 +1210,10 @@ class _TxInputSheetState extends State<TxInputSheet> {
               ),
             ],
             const SizedBox(height: SsrSpace.md),
-            PremiumButton(
+            PrimaryButton(
               label: _isEdit ? tr('tx_save_edit') : tr('tx_save_add'),
               onPressed: _save,
               loading: saving,
-              gradient: const LinearGradient(
-                colors: [DribTokens.primary, DribTokens.primaryStrong],
-              ),
-              foreground: Colors.white,
             ),
             if (_isEdit) ...[
               const SizedBox(height: SsrSpace.sm),
@@ -1228,6 +1229,7 @@ class _TxInputSheetState extends State<TxInputSheet> {
         if (_scanning) const ScanOverlay(),
         ],
       ),
+      ),
     );
   }
 }
@@ -1238,14 +1240,16 @@ class _DragHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Center(
       child: Container(
-        width: 42,
-        height: 4.5,
+        width: 40,
+        height: 4,
         margin: const EdgeInsets.symmetric(vertical: SsrSpace.sm),
         decoration: BoxDecoration(
-          color: const Color(0xFFD5E0F2),
-          borderRadius: BorderRadius.circular(3),
+          color: theme.bottomSheetTheme.dragHandleColor ??
+              theme.colorScheme.outlineVariant,
+          borderRadius: BorderRadius.circular(2),
         ),
       ),
     );
@@ -1773,7 +1777,7 @@ class _DateTimeSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: DribTokens.cardOf(context),
         borderRadius: BorderRadius.circular(DribTokens.cardRadius),
-        border: Border.all(color: DribTokens.border),
+        border: Border.all(color: DribTokens.borderOf(context)),
       ),
       child: Column(
         children: [
@@ -1793,7 +1797,7 @@ class _DateTimeSection extends StatelessWidget {
             ),
           ],
         ),
-        const Divider(height: 1, color: DribTokens.border),
+        Divider(height: 1, color: DribTokens.borderOf(context)),
         Row(
           children: [
             Expanded(
@@ -1883,10 +1887,19 @@ class _WalletSection extends StatelessWidget {
         final ordered = [
           for (final id in sortIdsByUse(counts, names)) byId[id]!,
         ];
-        return Column(
+        return Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: SsrSpace.md,
+            vertical: SsrSpace.sm,
+          ),
+          decoration: BoxDecoration(
+            color: DribTokens.cardOf(context),
+            borderRadius: BorderRadius.circular(DribTokens.cardRadius),
+            border: Border.all(color: DribTokens.borderOf(context)),
+          ),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: SsrSpace.sm),
             DropdownButtonFormField<String>(
               initialValue: walletId,
               decoration: InputDecoration(
@@ -1910,6 +1923,7 @@ class _WalletSection extends StatelessWidget {
               ),
             ],
           ],
+          ),
         );
       },
     );
@@ -1938,10 +1952,19 @@ class _MetaSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: SsrSpace.md,
+        vertical: SsrSpace.md,
+      ),
+      decoration: BoxDecoration(
+        color: DribTokens.cardOf(context),
+        borderRadius: BorderRadius.circular(DribTokens.cardRadius),
+        border: Border.all(color: DribTokens.borderOf(context)),
+      ),
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: SsrSpace.md),
         TextField(
           controller: catC,
           decoration: InputDecoration(labelText: tr('tx_f_cat')),
@@ -1984,6 +2007,7 @@ class _MetaSection extends StatelessWidget {
           ),
         ),
       ],
+      ),
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 
 /// Badge peran kecil gaya chip frame mockup: pill penuh, teks 10.5 w800.
@@ -30,7 +31,9 @@ class RoleBadge extends StatelessWidget {
       fg = DribTokens.navy;
     } else if (key == 'owner') {
       bg = const Color(0xFFD9F5E9);
-      fg = DribTokens.successText;
+      // Teks sukses di atas chip terang tetap: primer terang kedua mode
+      // (pola StatusChip accent) — primaryD di atas bg terang ini gagal.
+      fg = Ind.primaryL;
     } else if (key == 'viewer' || key == 'penonton') {
       bg = const Color(0xFFEDF1F8);
       fg = DribTokens.textSecondary;

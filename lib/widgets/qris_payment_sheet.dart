@@ -23,9 +23,7 @@ Future<void> showQrisPaymentSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: DribTokens.cardOf(context),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
+    showDragHandle: true,
     builder: (_) => QrisPaymentSheet(orgId: orgId, plan: plan, onPaid: onPaid),
   );
 }
@@ -229,16 +227,6 @@ class _QrisPaymentSheetState extends State<QrisPaymentSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 42,
-                height: 4,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFD5E0F2),
-                  borderRadius: BorderRadius.all(Radius.circular(99)),
-                ),
-              ),
-            ),
             const SizedBox(height: SsrSpace.md),
             Row(
               children: [
@@ -300,10 +288,10 @@ class _QrisPaymentSheetState extends State<QrisPaymentSheet> {
           child: Text(
             tr('bl_qris_success'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15.5,
               fontWeight: FontWeight.w800,
-              color: DribTokens.navy,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),
@@ -327,11 +315,10 @@ class _QrisPaymentSheetState extends State<QrisPaymentSheet> {
         child: Text(
           tr('bl_qris_exact'),
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: DribTokens.textSecondary,
-          ),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
         ),
       ),
       const SizedBox(height: SsrSpace.lg),
@@ -376,11 +363,10 @@ class _QrisPaymentSheetState extends State<QrisPaymentSheet> {
       Center(
         child: Text(
           tr('bl_qris_scan_hint'),
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: DribTokens.textSecondary,
-          ),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
         ),
       ),
     ];
@@ -402,10 +388,10 @@ class _QrisPaymentSheetState extends State<QrisPaymentSheet> {
             child: Text(
               tr('bl_qris_expires_in')
                   .replaceFirst('{t}', _countdownLabel()),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: DribTokens.errorText,
+                color: Theme.of(context).colorScheme.error,
               ),
             ),
           ),

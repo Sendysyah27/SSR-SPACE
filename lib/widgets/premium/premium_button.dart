@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 
-/// Tombol premium: gradient + shadow + animasi scale saat ditekan.
+/// Tombol premium: animasi scale saat ditekan; tanpa gradient/shadow
+/// bawaan — warna mengikuti tombol tema (primer solid + onPrimary)
+/// kecuali pemanggil memberi [gradient]/[foreground] eksplisit.
 /// Gantikan PrimaryButton untuk CTA baru mulai 2.61.0+164.
 class PremiumButton extends StatefulWidget {
   const PremiumButton({
@@ -24,8 +27,9 @@ class PremiumButton extends StatefulWidget {
   final double height;
   final bool loading;
 
-  /// Warna teks/spinner. Default putih (kompatibel gradient gelap lama);
-  /// isi navy bila gradient biru muda Dribbble (kontras 5.05:1).
+  /// Warna teks/spinner. Default putih hanya dipakai bila [gradient]
+  /// eksplisit diberikan; tanpa gradient, foreground mengikuti
+  /// onPrimary tema (putih di atas primer gelap gagal AA).
   final Color foreground;
 
   @override
@@ -59,12 +63,11 @@ class _PremiumButtonState extends State<PremiumButton>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
-    final gradient = widget.gradient ??
-        LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [accent, accent.withValues(alpha: 0.82)],
-        );
+    final gradient =
+        widget.gradient ?? LinearGradient(colors: [accent, accent]);
+    final foreground = widget.gradient == null
+        ? theme.colorScheme.onPrimary
+        : widget.foreground;
     // NICE-TO-HAVE #N12: GestureDetector mentah tak terbaca sebagai tombol
     // oleh screen reader — bungkus Semantics (label + role button + status).
     final btn = Semantics(
@@ -90,12 +93,7 @@ class _PremiumButtonState extends State<PremiumButton>
             color: widget.onPressed == null
                 ? theme.disabledColor.withValues(alpha: 0.3)
                 : null,
-            borderRadius: BorderRadius.circular(GlassRadius.md),
-            boxShadow: widget.onPressed == null ? null : GlassElevation.button,
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.14),
-              width: 1,
-            ),
+            borderRadius: BorderRadius.circular(SsrRadius.button),
           ),
           alignment: Alignment.center,
           child: widget.loading
@@ -104,7 +102,7 @@ class _PremiumButtonState extends State<PremiumButton>
                   height: 22,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.4,
-                    color: widget.foreground,
+                    color: foreground,
                   ),
                 )
               : Row(
@@ -117,7 +115,7 @@ class _PremiumButtonState extends State<PremiumButton>
                     Text(
                       widget.label,
                       style: theme.textTheme.labelLarge?.copyWith(
-                        color: widget.foreground,
+                        color: foreground,
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                       ),
