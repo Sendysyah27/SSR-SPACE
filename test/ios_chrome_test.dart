@@ -555,10 +555,11 @@ void main() {
       String? selected = 'a',
       bool enabled = true,
       ValueChanged<String>? onChanged,
+      ThemeData? theme,
     }) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.light(),
+          theme: theme ?? AppTheme.light(),
           home: Scaffold(
             body: SsrSegmented<String>(
               segments: const [
@@ -626,15 +627,59 @@ void main() {
     });
 
     testWidgets(
-      '(d2) enabled false: label segmen terpilih memakai warna sekunder',
+      '(d2) enabled false: label segmen terpilih tetap labelL (terang)',
       (tester) async {
         await pumpSeg(tester, enabled: false);
         final selected = tester.widget<Text>(find.text('Satu'));
         expect(
           selected.style!.color,
-          Ind.secondaryL,
-          reason: 'disabled memakai warna sekunder (spec §7.2), bukan label',
+          Ind.labelL,
+          reason:
+              'segmen terpilih selalu selectedFg walau disabled '
+              '(ruling final review: AA menang atas redaksi spec §7.2; '
+              'affordance disabled = tap senyap via tappable)',
         );
+        final other = tester.widget<Text>(find.text('Dua'));
+        expect(other.style!.color, Ind.secondaryL);
+      },
+    );
+
+    testWidgets(
+      '(d3) enabled false gelap: label terpilih labelD, thumb/fill gelap',
+      (tester) async {
+        await pumpSeg(tester, enabled: false, theme: AppTheme.dark());
+        await tester.pumpAndSettle();
+        final selected = tester.widget<Text>(find.text('Satu'));
+        expect(
+          selected.style!.color,
+          Ind.labelD,
+          reason:
+              'labelD di thumbD = 8.18:1; secondaryD lama = 3.18:1 (gagal AA)',
+        );
+        final other = tester.widget<Text>(find.text('Dua'));
+        expect(other.style!.color, Ind.secondaryD);
+        final thumbs = tester
+            .widgetList<AnimatedContainer>(
+              find.descendant(
+                of: find.byType(SsrSegmented<String>),
+                matching: find.byType(AnimatedContainer),
+              ),
+            )
+            .map((w) => (w.decoration as BoxDecoration?)?.color)
+            .toList();
+        expect(thumbs, contains(Ind.segmentThumbDark));
+        expect(thumbs, isNot(contains(Ind.surfaceL)));
+        final decorated = tester.widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byType(SsrSegmented<String>),
+            matching: find.byType(DecoratedBox),
+          ),
+        );
+        final outerColors = decorated
+            .map((w) => (w.decoration as BoxDecoration).color)
+            .toList();
+        expect(outerColors, contains(Ind.fillD));
+        expect(outerColors, isNot(contains(Ind.fillL)));
       },
     );
 

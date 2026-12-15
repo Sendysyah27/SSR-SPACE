@@ -76,7 +76,7 @@ class SsrSegmented<T> extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: (!enabled || !isSelected) ? unselectedFg : selectedFg,
+              color: isSelected ? selectedFg : unselectedFg,
             ),
           ),
         ),
