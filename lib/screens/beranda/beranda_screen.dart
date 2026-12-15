@@ -1974,14 +1974,15 @@ class BerandaScreenState extends State<BerandaScreen> {
           )
         else
           for (final b in buckets.take(7)) ...[
+            DayHeader(dateKey: b.key, count: b.items.length),
             DribCard(
-              padding: const EdgeInsets.all(GlassSpace.md),
+              padding: EdgeInsets.zero,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  DayHeader(dateKey: b.key, count: b.items.length),
                   for (var i = 0; i < b.items.take(5).length; i++) ...[
-                    if (i > 0) const Divider(height: 1),
+                    if (i > 0)
+                      const Divider(height: 1, indent: 16, endIndent: 16),
                     TxRow(tx: b.items[i], onTap: () => _openTxDetail(b.items[i])),
                   ],
                 ],
@@ -2309,7 +2310,9 @@ class _TxListSheet extends StatelessWidget {
           top: Radius.circular(DribTokens.sheetRadius),
         ),
       ),
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+      // Padding horizontal sheet 0: judul tetap berpadding 20 sendiri,
+      // daftar memakai inset tunggal 16 dari padding internal TxRow.
+      padding: const EdgeInsets.fromLTRB(0, 10, 0, 28),
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.75,
       ),
@@ -2325,19 +2328,25 @@ class _TxListSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Text(
-            title,
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(
+              title,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
           ),
           if (subtitle != null) ...[
             const SizedBox(height: 2),
-            Text(
-              subtitle!,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text(
+                subtitle!,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
@@ -2345,7 +2354,10 @@ class _TxListSheet extends StatelessWidget {
           Flexible(
             child: items.isEmpty
                 ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 24,
+                    ),
                     child: Text(
                       tr('beranda_empty_day'),
                       style: TextStyle(color: scheme.onSurfaceVariant),
@@ -2354,7 +2366,11 @@ class _TxListSheet extends StatelessWidget {
                 : ListView.separated(
                     shrinkWrap: true,
                     itemCount: items.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    separatorBuilder: (_, __) => const Divider(
+                      height: 1,
+                      indent: 16,
+                      endIndent: 16,
+                    ),
                     itemBuilder: (_, i) => TxRow(
                       tx: items[i],
                       onTap: () => onTapItem(items[i]),

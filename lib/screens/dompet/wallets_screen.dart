@@ -18,6 +18,7 @@ import 'package:ssr_space/models/wallet_balance.dart';
 import 'package:ssr_space/screens/dompet/wallet_detail_screen.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/widgets/labeled_section_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/widgets/premium/premium_button.dart';
 import 'package:ssr_space/widgets/restyle/donut_chart.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
@@ -274,6 +275,7 @@ class _WalletsScaffold extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: const SsrBackButton(),
         title: Text(
           tr('nav_dompet'),
           style: Theme.of(context)
