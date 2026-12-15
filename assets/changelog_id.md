@@ -1,5 +1,23 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.87.0+318
+
+1. Ikon utama kini memakai set ikon baru yang lebih tegas dan konsisten di tema terang dan gelap, termasuk navigasi bawah, pencarian, mata, kunci, kamera, dan mikrofon.
+2. Field isian di form catat dan sheet Ollo kini melayang tanpa kotak — garis bawah halus yang menyala saat fokus, dengan label kecil di atas nilai.
+3. Pilihan font aplikasi baru di Pengaturan (Sistem perangkat, Plus Jakarta Sans, Fraunces, Anton), lengkap dengan pratinjau tiap pilihan dan berlaku langsung tanpa mulai ulang aplikasi.
+4. Asisten Suara kini menampilkan teks yang Anda ucapkan secara langsung selagi berbicara, lengkap dengan pratinjau nominal, kategori, dan dompet yang terdeteksi. Bila Anda menekan berhenti, hasil akhir kini ditunggu sesaat agar tidak hilang.
+5. Warna penanda uang tetap sama — hijau untuk masuk, merah untuk keluar, emas untuk tabungan. Data dan catatan Anda tidak berubah.
+
+## What's new in 2.87.0+318
+
+1. Main icons now use a bolder, more consistent new icon set in both light and dark themes, including the bottom navigation, search, eye, lock, camera, and microphone.
+2. Input fields in the entry form and the Ollo sheet now float without a box — a subtle underline that lights up on focus, with a small label above the value.
+3. A new app font choice in Settings (System default, Plus Jakarta Sans, Fraunces, Anton), complete with a preview of each option and applied instantly without restarting the app.
+4. Voice Assistant now shows what you say live as you speak, complete with a preview of the detected amount, category, and wallet. When you tap stop, the final result now briefly waits so it is not lost.
+5. Money color cues stay the same — green for income, red for expenses, gold for savings. Your data and records are unchanged.
+
+Versi terpasang: 2.87.0+318.
+
 ## Yang baru di 2.86.1+317
 
 1. Perbaikan tampilan Anggaran: layar Anggaran kini tampil benar saat dibuka dari luar tab, tidak lagi gelap sulit dibaca.

@@ -14,7 +14,8 @@ Satu arah aktif: chrome mengikuti pola iOS, identitas SSR tetap. Spec otoritatif
 - Warna hanya untuk arti dan identitas: primer SSR untuk aksi, rust untuk
   keluar/destruktif, gold untuk tabungan, warna brand dompet apa adanya.
 - Nominal adalah fokus: tabular, selalu lewat `rp()`/`amt()`.
-- Radius: kartu grup 16, hero 20, input 10, tile 10, tombol 14, chip 8,
+- Radius: kartu grup 16, hero 20, input 10 (field sheet input melayang
+  tanpa isian — lihat Kontrol), tile 10, tombol 14, chip 8,
   pill 999 hanya untuk status/tag. Bayangan hanya hero melayang, kartu
   saldo gradient, dialog/sheet beralasan, dan pill tab bar melayang.
 
@@ -38,6 +39,20 @@ translusensi warna setara visualnya; blur asli hanya follow-up terbatas
 tab bar bila bukti performa mendukung. Override dosis antislop R-10/R-13
 (kaca/glow) tercatat di spec bagian 3 dan hanya berlaku pada daftar
 tertutup ini.
+
+### Premium Input & Voice (2026-12-15, 2.87.0)
+
+Di atas fondasi itu (spec
+`docs/superpowers/specs/2026-12-15-premium-input-voice-design.md`, plan:
+`docs/superpowers/plans/2026-12-15-premium-input-voice.md`): set ikon SVG
+premium garapan mendahului Coolicons pada pemetaan ikon utama lewat
+dispatcher `SsrIcon`; field sheet input (catat + Ollo) melayang tanpa
+isian kotak dengan garis bawah hairline; font aplikasi dapat dipilih
+pengguna di Pengaturan (Sistem/Plus Jakarta Sans/Fraunces/Anton, default
+Plus Jakarta Sans) sebagai perilaku tema untuk semua slot teks; dan
+Asisten Suara menampilkan caption live interim/final tanpa gerbang
+offline pasif, dengan stop yang menunggu hasil final. Token palet dan
+radius lain tidak berubah; warna uang tidak berubah.
 
 ## Dials
 
@@ -78,9 +93,15 @@ Token di `Ind` (`lib/theme/app_theme.dart`), kedua tema simetris:
 
 ## Tipografi
 
-- **Plus Jakarta Sans** (`SsrFonts.body`): semua teks UI, bobot 400-700,
-  dibundel di `assets/fonts/` (jalan offline). Tidak ada font baru;
-  SF Pro tidak dibundel. Anton hanya wordmark brand existing.
+- **Font aplikasi dapat dipilih pengguna** (Pengaturan → Font aplikasi,
+  prefs `app_font_family`, default `pjs`): `system` = font platform,
+  `pjs` = Plus Jakarta Sans, `fraunces` = Fraunces, `anton` = Anton —
+  semuanya bundel di `assets/fonts/` (jalan offline), validasi fail-safe
+  ke `pjs` untuk nilai rusak. Pilihan berlaku untuk semua slot teks tema
+  (termasuk numerik/uang dan `displaySmall`); `SsrFonts.body` tetap
+  konstanta kompatibilitas `'PlusJakartaSans'` dan nilai efektifnya
+  resolusi notifier `appFontFamily`. `FontFeature.tabularFigures()` pada
+  gaya uang dipertahankan apa pun fontnya. SF Pro tidak dibundel.
 - Skala (Large Title sampai Caption):
 
 | Slot / peran | Ukuran/bobot | Pemakaian |
@@ -100,9 +121,24 @@ Token di `Ind` (`lib/theme/app_theme.dart`), kedua tema simetris:
 
 ## Ikon
 
-- **Coolicons**: ikon aplikasi (aset `assets/icons/coolicons/`, render
-  via `CoolSvg`/`DuoIcon`). Aset dan warna identitas tidak berubah;
-  radius wadah mengikuti token tile.
+- **Dispatcher `SsrIcon`** (`lib/theme/app_icons.dart`): ikon yang
+  dirender dari `IconData` generik lewat dispatcher ini — bila
+  `fontFamily` ikon adalah keluarga PhosphorDuotone ia mendelegasikan
+  ke `DuoIcon` (jalur SVG yang sama, jadi pemanggilan `DuoIcon` langsung
+  dengan `AppIcons` tetap sah), selain itu ia menggambar `Icon` Material
+  polos. Jangan render `Icon(AppIcons...)` langsung di call site
+  (glyph font mati di katalog SVG); satu-satunya `Icon(...)` internal
+  yang sah adalah fallback font di dalam `DuoIcon` sendiri.
+- **Precedence pemetaan**: aset SVG premium garapan
+  (`assets/icons/premium/`, grid 24, stroke 1.8, ujung membulat,
+  `currentColor` semantik) didahulukan untuk daftar ikon utama tertutup
+  (navigasi/aksi: home, transactions, budget, reports, add, scan, voice,
+  chat, settings, eye/eyeOff, search, close, check, trash, lock,
+  calendar, wallet, chevronLeft/Right terpisah, arrowDown/Up, docOcr,
+  backspace, camera — spec premium bagian 5); ikon lain tetap memakai
+  Coolicons (`assets/icons/coolicons/`) persis. Mikrofon memakai aset
+  `voice` yang sama di semua permukaan. Aset dan warna identitas tidak
+  berubah; radius wadah mengikuti token tile.
 
 ## Motif
 
@@ -130,6 +166,28 @@ grabber kustomnya sendiri di dalam wadah. Dialog radius 14.
   outline track transparan. Tanpa widget switch custom.
 - Tombol primer solid radius 14 tanpa gradient/glow; tombol ikon 44x44
   dengan tooltip/semantics existing.
+- Input melayang (hanya sheet input `TxInputSheet` + sheet Ollo): tanpa
+  isian kotak — teks langsung di atas permukaan sheet, garis bawah
+  hairline separator tak terlihat saat diam, primer 1.5 saat fokus,
+  destruktif saat error (teks error existing tetap di bawah field).
+  Label statis kecil 11–12 secondary di atas nilai hanya pada field
+  berlabel/hint pendek existing (memakai ulang kunci string hint itu);
+  field berhint kalimat panjang cukup bergaya garis bawah. Tinggi sentuh
+  minimum 44. Field Pengaturan/auth/form lain tidak berubah. Tile Aksi
+  Cepat pada sheet yang sama ikut tanpa latar kotak: ikon premium +
+  label langsung di permukaan sheet, warna aksi hanya pada glyph, tetap
+  dapat diketuk 48+ dengan ripple.
+- Suara live (Asisten Suara): caption interim tampil secondary miring,
+  kata final label w600 — area keterangan ber tinggi minimum cadangan
+  (anti layout jump) di bawah orb, plus satu baris pratinjau uraian
+  ketik-cepat (nominal/kategori/dompet terdeteksi, atau "terdengar:
+  <teks>"). Tidak ada gerbang offline pasif di kedua jalur suara
+  (recognizer yang memvonis kegagalan jaringan); stop menunggu hasil
+  final sesaat (grace 1200ms) sebelum parse, teks partial tetap dipakai
+  bila final tak datang. Jalur mikrofon sheet input: partial/final tetap
+  menimpa field ketik-cepat (tanpa gaya interim di dalam satu
+  controller — keterbatasan sadar), pesan error membedakan kemungkinan
+  jaringan lewat flag saat itu juga.
 
 ## Gerak
 
@@ -161,7 +219,9 @@ tanpa parallax.
 - Tanpa blur asli di rilis kaca v1: kaca disimulasi translusensi warna
   di atas mesh statis (performa HP kelas bawah); tidak ada
   `BackdropFilter`. Tidak ada `CupertinoApp`.
-- Tanpa SF Pro: tipografi tetap Plus Jakarta Sans.
+- Tanpa SF Pro: font bawaan tetap Plus Jakarta Sans; pilihan font
+  pengguna (Sistem/PJS/Fraunces/Anton) adalah perilaku tema yang dapat
+  dipilih, bukan font baru di luar bundel.
 - Ripple Material dipertahankan sebagai umpan balik tekan.
 - Large Title tidak sticky: ikut tergulung saat scroll; orientasi
   dijaga tab bar aktif plus AppBar kompak beraksi.
