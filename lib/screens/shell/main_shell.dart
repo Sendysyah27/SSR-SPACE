@@ -312,6 +312,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       context: context,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+      showDragHandle: false,
       builder: (ctx) => _QaSheet(
         items: [
           _QaItem(_QuickAction.addTx, tr('qa_add_tx'), AppIcons.add,

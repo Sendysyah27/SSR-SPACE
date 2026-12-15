@@ -105,11 +105,10 @@ Future<bool> openTxInputSheet(
     }
   }
   if (!context.mounted) return false;
-  final res = await showModalBottomSheet<String>(
+  final res = await showGlassSheet<String>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.transparent,
     builder: (_) => GlassSheetScaffold(
       // TxInputSheet sudah punya _DragHandle sendiri.
       showHandle: false,
@@ -637,10 +636,9 @@ class _TxInputSheetState extends State<TxInputSheet> {
       if (!mounted) return;
       _applyReceiptPrefill(data, scanNote: scanNote);
       if (mounted) {
-        await showModalBottomSheet<void>(
+        await showGlassSheet<void>(
           context: context,
           isScrollControlled: true,
-          backgroundColor: Colors.transparent,
           builder: (_) => GlassSheetScaffold(
             child: ReceiptResultSheet(
               data: data,

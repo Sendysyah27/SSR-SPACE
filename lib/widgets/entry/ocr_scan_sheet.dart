@@ -127,6 +127,7 @@ Future<_OcrPick?> _pickOcrSource(BuildContext context) {
     context: context,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    showDragHandle: false,
     builder: (ctx) => Container(
       decoration: BoxDecoration(
         color: DribTokens.cardOf(ctx),
@@ -177,6 +178,7 @@ Future<bool?> _showOcrSettingsSheet(BuildContext context, String imagePath) {
     useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    showDragHandle: false,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => Container(
         decoration: BoxDecoration(
@@ -278,6 +280,7 @@ Future<bool?> _showOcrErrorSheet(BuildContext context) {
     context: context,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    showDragHandle: false,
     builder: (ctx) {
       final scheme = Theme.of(ctx).colorScheme;
       return Container(

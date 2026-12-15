@@ -4,17 +4,34 @@ import 'package:ssr_space/theme/tokens.dart';
 
 /// Batch 6 (2.61.0+169) — wadah kaca untuk bottom sheet & dialog.
 ///
-/// Pola pakai:
+/// Pola pakai (satu pola grabber per route: route transparan ini
+/// mematikan handle tema, [GlassSheetScaffold] menggambar grabber
+/// sendiri di dalam wadah kaca):
 /// ```dart
-/// showModalBottomSheet(
+/// showGlassSheet(
 ///   context: context,
-///   backgroundColor: Colors.transparent, // WAJIB: biar kaca yang gambar bg
 ///   isScrollControlled: true,
 ///   useSafeArea: true,
 ///   builder: (_) => GlassSheetScaffold(child: MySheetContent()),
 /// );
 /// ```
-/// Jangan pasang `shape` di showModalBottomSheet — radius diatur di sini (20).
+/// Jangan pasang `shape` di route — radius diatur di sini (20).
+Future<T?> showGlassSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isScrollControlled = false,
+  bool useSafeArea = false,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: isScrollControlled,
+    useSafeArea: useSafeArea,
+    backgroundColor: Colors.transparent,
+    showDragHandle: false,
+    builder: builder,
+  );
+}
+
 class GlassSheetScaffold extends StatelessWidget {
   const GlassSheetScaffold({
     super.key,

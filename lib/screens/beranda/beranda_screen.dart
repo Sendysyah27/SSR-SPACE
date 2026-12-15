@@ -512,6 +512,7 @@ class BerandaScreenState extends State<BerandaScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      showDragHandle: false,
       builder: (ctx) => _TxListSheet(
         title: title,
         subtitle: subtitle,

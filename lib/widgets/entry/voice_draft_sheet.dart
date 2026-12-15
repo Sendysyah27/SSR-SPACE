@@ -54,6 +54,7 @@ Future<bool> showVoiceDraftSheet(BuildContext context, VoiceDraft draft) async {
     useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    showDragHandle: false,
     builder: (_) => _VoiceDraftSheet(
       draft: draft,
       onSaved: () => saved = true,

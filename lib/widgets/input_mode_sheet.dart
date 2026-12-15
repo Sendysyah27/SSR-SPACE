@@ -11,10 +11,9 @@ enum TxInputMode { live, scanManual, scanVision, voice }
 
 /// Bottom sheet pilih mode. Null = batal.
 Future<TxInputMode?> showInputModeSheet(BuildContext context) {
-  return showModalBottomSheet<TxInputMode>(
+  return showGlassSheet<TxInputMode>(
     context: context,
     useSafeArea: true,
-    backgroundColor: Colors.transparent,
     builder: (ctx) => GlassSheetScaffold(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(

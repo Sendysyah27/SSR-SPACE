@@ -22,6 +22,7 @@ Future<VoiceDraft?> showVoiceListeningSheet(BuildContext context) {
     useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    showDragHandle: false,
     builder: (_) => const _VoiceListeningSheet(),
   );
 }

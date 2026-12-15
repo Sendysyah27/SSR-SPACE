@@ -14,10 +14,9 @@ Future<ScanErrorAction?> showScanErrorSheet(
   BuildContext context, {
   required String message,
 }) {
-  return showModalBottomSheet<ScanErrorAction>(
+  return showGlassSheet<ScanErrorAction>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.transparent,
     builder: (ctx) => GlassSheetScaffold(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(

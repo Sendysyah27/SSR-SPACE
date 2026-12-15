@@ -237,11 +237,10 @@ Future<void> showOlloEntrySheet(BuildContext context,
     }
   }
   if (!context.mounted) return;
-  await showModalBottomSheet<String>(
+  await showGlassSheet<String>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.transparent,
     builder: (ctx) => GlassSheetScaffold(
       // Sudah ada drag handle sendiri di bawah.
       showHandle: false,

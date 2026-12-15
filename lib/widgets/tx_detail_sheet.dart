@@ -22,10 +22,9 @@ Future<bool?> showTxDetailSheet(
   SaasTransaction tx,
   String orgId,
 ) {
-  return showModalBottomSheet<bool>(
+  return showGlassSheet<bool>(
     context: context,
     useSafeArea: true,
-    backgroundColor: Colors.transparent,
     builder: (_) =>
         GlassSheetScaffold(child: _TxDetailSheet(tx: tx, orgId: orgId)),
   );
@@ -198,6 +197,7 @@ Future<bool> showOlloTxDetailSheet(
     useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    showDragHandle: false,
     builder: (_) => _OlloTxDetailSheet(
       tx: tx,
       onChanged: () => changed = true,
