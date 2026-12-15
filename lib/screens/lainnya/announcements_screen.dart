@@ -9,6 +9,7 @@ import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Pengumuman produk: server dulu (RPC), fallback aset bawaan. Ketuk kartu
 /// = tandai dibaca (ack server + prefs) lalu segarkan angka badge hub.
@@ -53,7 +54,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('an_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('an_title')),
+      ),
       body: _body(),
     );
   }

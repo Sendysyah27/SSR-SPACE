@@ -17,6 +17,7 @@ import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
 import 'package:ssr_space/widgets/tx_type_selector.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 String _ymd(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-'
@@ -135,7 +136,10 @@ class DebtsScreenState extends State<DebtsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('db_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('db_title')),
+      ),
       floatingActionButton: (loading || loadFailed)
           ? null
           : FloatingActionButton(
@@ -254,25 +258,26 @@ class _UpcomingCard extends StatelessWidget {
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: SsrSpace.sm),
-          for (final d in dues)
+          for (var i = 0; i < dues.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
             InkWell(
-              onTap: () => onTap(d),
+              onTap: () => onTap(dues[i]),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        d.record.name,
+                        dues[i].record.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     Text(
-                      '${DebtsScreenState.dueCountdown(d.daysLeft)} · '
-                      '${amt(d.record.remaining())}',
+                      '${DebtsScreenState.dueCountdown(dues[i].daysLeft)} · '
+                      '${amt(dues[i].record.remaining())}',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: d.daysLeft < 0
+                        color: dues[i].daysLeft < 0
                             ? Theme.of(context).colorScheme.error
                             : null,
                         fontFeatures: const [
@@ -284,6 +289,7 @@ class _UpcomingCard extends StatelessWidget {
                 ),
               ),
             ),
+          ],
         ],
       ),
     );
@@ -726,15 +732,18 @@ class _DebtEditorState extends State<_DebtEditor> {
   }
 
   Widget _kindSegment() {
-    return SegmentedButton<String>(
-      style: ssrSegmentedStyle(context),
-      segments: [
-        ButtonSegment(value: debtKindDebt, label: Text(tr('db_debt'))),
-        ButtonSegment(value: debtKindReceivable, label: Text(tr('db_receivable'))),
-      ],
-      selected: {kind},
-      showSelectedIcon: false,
-      onSelectionChanged: (s) => setState(() => kind = s.first),
+    return ssrSegmentedContainer(
+      context,
+      SegmentedButton<String>(
+        style: ssrSegmentedStyle(context),
+        segments: [
+          ButtonSegment(value: debtKindDebt, label: Text(tr('db_debt'))),
+          ButtonSegment(value: debtKindReceivable, label: Text(tr('db_receivable'))),
+        ],
+        selected: {kind},
+        showSelectedIcon: false,
+        onSelectionChanged: (s) => setState(() => kind = s.first),
+      ),
     );
   }
 

@@ -8,6 +8,7 @@ import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/primary_button.dart';
 import 'package:ssr_space/widgets/section_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Palet 12 warna kategori (dikurasi, bukan color wheel bebas).
 /// Slot 0..2 memakai varian ledger yang hidup di kedua mode
@@ -222,7 +223,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('o_cats'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('o_cats')),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(SsrSpace.lg),
         children: [
@@ -274,7 +278,7 @@ class _CatCard extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const Divider(height: 1),
+            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
             _CatRow(
               name: items[i],
               meta: meta[items[i]],

@@ -20,6 +20,7 @@ import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/section_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 String _last4(String n) {
   final t = n.trim();
@@ -312,7 +313,10 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('nfc_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('nfc_title')),
+      ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -469,20 +473,23 @@ class _CardsCard extends StatelessWidget {
           ? Text(tr('nfc_empty'))
           : Column(
               children: [
-                for (final card in cards)
+                for (var i = 0; i < cards.length; i++) ...[
+                  if (i > 0)
+                    const Divider(height: 1, indent: 16, endIndent: 16),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(card.label),
+                    title: Text(cards[i].label),
                     subtitle: Text(
-                      '•••• ${card.last4} · ${card.bank} · '
-                      '${walletName(card.walletId)}',
+                      '•••• ${cards[i].last4} · ${cards[i].bank} · '
+                      '${walletName(cards[i].walletId)}',
                     ),
                     trailing: IconButton(
                       icon: const DuoIcon(AppIcons.trash),
                       tooltip: tr('tx_delete'),
-                      onPressed: () => onRemove(card),
+                      onPressed: () => onRemove(cards[i]),
                     ),
                   ),
+                ],
               ],
             ),
     );

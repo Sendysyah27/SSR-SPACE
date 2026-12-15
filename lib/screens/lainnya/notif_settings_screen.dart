@@ -19,6 +19,7 @@ import 'package:ssr_space/theme/glass.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 class NotifSettingsScreen extends StatefulWidget {
   const NotifSettingsScreen({super.key});
@@ -212,7 +213,10 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
   Widget build(BuildContext context) {
     if (loading) return const _NotifLoading();
     return Scaffold(
-      appBar: AppBar(title: Text(tr('nt_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('nt_title')),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(SsrSpace.lg),
         children: [
@@ -340,7 +344,10 @@ class _NotifLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('nt_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('nt_title')),
+      ),
       body: const NotifSettingsSkeleton(),
     );
   }
@@ -408,7 +415,7 @@ class _StatusCard extends StatelessWidget {
             value: master,
             onChanged: onMasterChanged,
           ),
-          const Divider(height: 1),
+          const Divider(height: 1, indent: 16, endIndent: 16),
           _StatusLines(
             foregroundRunning: foregroundRunning,
             granted: granted,
@@ -459,7 +466,7 @@ class _StatusLines extends StatelessWidget {
             ),
           ),
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         _StatusLine(
           label: tr('nt_perm'),
           below: StatusChip(
@@ -471,7 +478,7 @@ class _StatusLines extends StatelessWidget {
             child: Text(granted ? tr('nt_recheck') : tr('nt_enable')),
           ),
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         _ServiceLine(
           granted: granted,
           serviceConnected: serviceConnected,
@@ -602,7 +609,7 @@ class _BankMappingCard extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           for (final app in watchedApps) ...[
-            const Divider(height: 1),
+            const Divider(height: 1, indent: 16, endIndent: 16),
             BankTrackRow(
               label: app.label,
               subtitle: [
@@ -705,7 +712,7 @@ class _RecentList extends StatelessWidget {
     return Column(
       children: [
         for (var i = 0; i < shown.length; i++) ...[
-          if (i > 0) const Divider(height: 1),
+          if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
           RecentNotifTile(n: shown[i], onSaved: onSaved),
         ],
       ],

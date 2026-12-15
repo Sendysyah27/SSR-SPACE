@@ -7,6 +7,7 @@ import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/labeled_section_card.dart';
 import 'package:ssr_space/widgets/primary_button.dart';
 import 'package:ssr_space/widgets/section_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 class _RowEdit {
   final TextEditingController name;
@@ -182,6 +183,7 @@ class AiDraftScreenState extends State<AiDraftScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: const SsrBackButton(),
         title: Text(
           tr('ai_review_t'),
           style: Theme.of(context)
@@ -238,7 +240,7 @@ class AiDraftScreenState extends State<AiDraftScreen> {
                 Navigator.of(context).pop();
               },
               style: TextButton.styleFrom(
-                foregroundColor: DribTokens.errorText,
+                foregroundColor: Theme.of(context).colorScheme.error,
               ),
               child: Text(tr('ai_discard')),
             ),
@@ -409,7 +411,8 @@ class _ItemsCard extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: () => onDel(i),
-                  icon: const Icon(Icons.delete_outline, color: DribTokens.errorText),
+                  icon: Icon(Icons.delete_outline,
+                      color: Theme.of(context).colorScheme.error),
                   tooltip: tr('tx_delete'),
                 ),
               ],

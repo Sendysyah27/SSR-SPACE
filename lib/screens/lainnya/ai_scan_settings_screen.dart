@@ -3,6 +3,7 @@ import 'package:ssr_space/services/ai_scan_note_builder.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/strings.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 // Pengaturan AI Scan (batch 284 tahap C): saklar catatan otomatis,
 // urutan potongan catatan, dan nama pemilik untuk struk transfer.
@@ -65,6 +66,7 @@ class _AiScanSettingsScreenState extends State<AiScanSettingsScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: const SsrBackButton(),
         title: Text(
           tr('ai_scan_settings_title'),
           style: TextStyle(
@@ -94,7 +96,6 @@ class _AiScanSettingsScreenState extends State<AiScanSettingsScreen> {
                     color: DribTokens.cardOf(context),
                     borderRadius:
                         const BorderRadius.all(Radius.circular(20)),
-                    boxShadow: DribTokens.cardShadow,
                   ),
                   child: SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -113,7 +114,6 @@ class _AiScanSettingsScreenState extends State<AiScanSettingsScreen> {
                         color: DribTokens.textSecondary,
                       ),
                     ),
-                    activeTrackColor: DribTokens.primaryStrong,
                     value: _settings.enabled,
                     onChanged: (v) =>
                         _save(_settings.copyWith(enabled: v)),
@@ -144,7 +144,6 @@ class _AiScanSettingsScreenState extends State<AiScanSettingsScreen> {
                       color: DribTokens.cardOf(context),
                       borderRadius:
                           const BorderRadius.all(Radius.circular(16)),
-                      boxShadow: DribTokens.cardShadow,
                     ),
                     child: ListTile(
                       dense: true,

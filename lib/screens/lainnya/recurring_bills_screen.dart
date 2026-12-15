@@ -18,6 +18,7 @@ import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/tx_type_selector.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Daftar tagihan rutin (P2): kos, langganan, cicilan sebagai saran
 /// sekali ketuk di Beranda. Tanpa migration, simpan di prefs.
@@ -147,7 +148,10 @@ class RecurringBillsScreenState extends State<RecurringBillsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('rb_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('rb_title')),
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openEditor(null),
         child: const DuoIcon(AppIcons.add),
@@ -218,23 +222,24 @@ class RecurringBillsScreenState extends State<RecurringBillsScreen> {
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: SsrSpace.sm),
-          for (final d in dues)
+          for (var i = 0; i < dues.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
-                      d.input.label,
+                      dues[i].input.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   Text(
-                    '${dueCountdown(d.daysLeft)} · '
-                    '${amt(d.input.amount)}',
+                    '${dueCountdown(dues[i].daysLeft)} · '
+                    '${amt(dues[i].input.amount)}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: d.daysLeft < 0
+                      color: dues[i].daysLeft < 0
                           ? Theme.of(context).colorScheme.error
                           : null,
                       fontFeatures: const [
@@ -245,6 +250,7 @@ class RecurringBillsScreenState extends State<RecurringBillsScreen> {
                 ],
               ),
             ),
+          ],
         ],
       ),
     );
@@ -538,15 +544,18 @@ class _BillMetaFields extends StatelessWidget {
       children: [
         CategoryChips(controller: catC),
         const SizedBox(height: SsrSpace.sm),
-        SegmentedButton<String>(
-          style: ssrSegmentedStyle(context),
-          segments: [
-            ButtonSegment(value: 'weekly', label: Text(tr('rb_weekly'))),
-            ButtonSegment(value: 'monthly', label: Text(tr('rb_monthly'))),
-          ],
-          selected: {period},
-          showSelectedIcon: false,
-          onSelectionChanged: (s) => onPeriodChanged(s.first),
+        ssrSegmentedContainer(
+          context,
+          SegmentedButton<String>(
+            style: ssrSegmentedStyle(context),
+            segments: [
+              ButtonSegment(value: 'weekly', label: Text(tr('rb_weekly'))),
+              ButtonSegment(value: 'monthly', label: Text(tr('rb_monthly'))),
+            ],
+            selected: {period},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => onPeriodChanged(s.first),
+          ),
         ),
         if (period == 'monthly') ...[
           const SizedBox(height: SsrSpace.sm),

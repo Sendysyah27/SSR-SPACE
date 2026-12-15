@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/labeled_section_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Bantuan: tutorial pemakaian per fitur + tanya jawab umum.
 /// Dibuka dari seksi Tentang di Profil dan hasil pencarian Bantuan.
@@ -29,18 +30,33 @@ class HelpScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('hp_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('hp_title')),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(SsrSpace.lg),
         children: [
           LabeledSectionCard(
             label: tr('hp_guide'),
-            children: [for (final g in _guides) _Tile(t: g.$1, b: g.$2)],
+            children: [
+              for (var i = 0; i < _guides.length; i++) ...[
+                if (i > 0)
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                _Tile(t: _guides[i].$1, b: _guides[i].$2),
+              ],
+            ],
           ),
           const SizedBox(height: SsrSpace.md),
           LabeledSectionCard(
             label: tr('hp_faq'),
-            children: [for (final f in _faqs) _Tile(t: f.$1, b: f.$2)],
+            children: [
+              for (var i = 0; i < _faqs.length; i++) ...[
+                if (i > 0)
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                _Tile(t: _faqs[i].$1, b: _faqs[i].$2),
+              ],
+            ],
           ),
         ],
       ),

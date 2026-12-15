@@ -8,6 +8,7 @@ import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Roadmap produk: server dulu (RPC), fallback aset bawaan. Urut `sortOrder`
 /// naik; status Direncanakan / Sedang dikerjakan / Selesai.
@@ -42,7 +43,10 @@ class _RoadmapScreenState extends State<RoadmapScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('rm_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('rm_title')),
+      ),
       body: _body(),
     );
   }

@@ -14,6 +14,7 @@ import 'package:ssr_space/widgets/primary_button.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Contoh header untuk kolom tempel (data format, bukan copy UI).
 const _kCsvHint = 'tanggal,nominal,jenis,dompet,kategori,catatan';
@@ -208,7 +209,10 @@ class _ImportPreviewState extends State<ImportPreviewScreen> {
   Widget build(BuildContext context) {
     final pv = _preview;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('imp_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('imp_title')),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(SsrSpace.lg),
         children: [
@@ -361,7 +365,10 @@ class _RowsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final r in shown) _rowTile(context, r),
+          for (var i = 0; i < shown.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+            _rowTile(context, shown[i]),
+          ],
           if (rest > 0) Text('+$rest'),
         ],
       ),

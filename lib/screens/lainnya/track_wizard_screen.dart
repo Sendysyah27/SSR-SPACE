@@ -12,6 +12,7 @@ import 'package:ssr_space/widgets/bank_track_row.dart';
 import 'package:ssr_space/widgets/primary_button.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Kunci prefs: wizard 3 langkah sudah selesai/dilewati (tak ditawar lagi).
 const trackWizardDoneKey = 'track_wizard_done';
@@ -175,6 +176,7 @@ class _TrackWizardScreenState extends State<TrackWizardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: SsrBackButton(onPressed: _close),
         title: Text(tr('wz_title')),
         actions: [
           TextButton(
@@ -420,7 +422,7 @@ class _StepMapping extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         for (final app in watchedApps) ...[
-          const Divider(height: 1),
+          const Divider(height: 1, indent: 16, endIndent: 16),
           BankTrackRow(
             label: app.label,
             subtitle: [

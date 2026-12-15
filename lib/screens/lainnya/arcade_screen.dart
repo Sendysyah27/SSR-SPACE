@@ -24,6 +24,7 @@ import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Layar Pencapaian: level + koleksi badge + tantangan mingguan.
 /// Semua angka dari data lokal, fail-open per sumber (kartu sembunyi
@@ -302,18 +303,27 @@ class ArcadeScreenState extends State<ArcadeScreen> {
   Widget build(BuildContext context) {
     if (loading) {
       return Scaffold(
-        appBar: AppBar(title: Text(tr('game_title'))),
+        appBar: AppBar(
+          leading: const SsrBackButton(),
+          title: Text(tr('game_title')),
+        ),
         body: const BudgetListSkeleton(),
       );
     }
     if (err != null) {
       return Scaffold(
-        appBar: AppBar(title: Text(tr('game_title'))),
+        appBar: AppBar(
+          leading: const SsrBackButton(),
+          title: Text(tr('game_title')),
+        ),
         body: ErrorView(message: err!, onRetry: _load),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(tr('game_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('game_title')),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(SsrSpace.lg),
         children: [
@@ -515,7 +525,7 @@ class _ChallengesCard extends StatelessWidget {
               onJoin: () => onJoin(t),
             ),
             if (t != challengeTemplates.last)
-              const Divider(height: SsrSpace.md),
+              const Divider(height: SsrSpace.md, indent: 16, endIndent: 16),
           ],
         ],
       ),

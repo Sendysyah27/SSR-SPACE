@@ -20,6 +20,7 @@ import 'package:ssr_space/widgets/primary_button.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/state_views.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Daftar target nabung: tambah + setor progres + hapus.
 /// Progres auto dihitung dari kategori sejak goal dibuat (jujur, bukan
@@ -328,18 +329,27 @@ class GoalsScreenState extends State<GoalsScreen> {
   Widget build(BuildContext context) {
     if (loading) {
       return Scaffold(
-        appBar: AppBar(title: Text(tr('goal_title'))),
+        appBar: AppBar(
+          leading: const SsrBackButton(),
+          title: Text(tr('goal_title')),
+        ),
         body: const BudgetListSkeleton(),
       );
     }
     if (err != null) {
       return Scaffold(
-        appBar: AppBar(title: Text(tr('goal_title'))),
+        appBar: AppBar(
+          leading: const SsrBackButton(),
+          title: Text(tr('goal_title')),
+        ),
         body: ErrorView(message: err!, onRetry: _load),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(tr('goal_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('goal_title')),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(SsrSpace.lg),
         children: [

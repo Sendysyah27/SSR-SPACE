@@ -15,6 +15,7 @@ import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/state_views.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Layar kekayaan bersih: total + breakdown + tren estimasi 6 bulan.
 /// Muat sendiri (kartu dashboard hanya ringkas). Fail-open per bulan.
@@ -109,7 +110,10 @@ class NetWorthScreenState extends State<NetWorthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('nw_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('nw_title')),
+      ),
       body: _body(),
     );
   }

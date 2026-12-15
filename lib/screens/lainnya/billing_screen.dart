@@ -12,6 +12,7 @@ import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/services/plan_limits.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -282,6 +283,7 @@ class _BillingScaffold extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: const SsrBackButton(),
         title: Text(
           tr('o_billing'),
           style: Theme.of(context)
@@ -434,7 +436,6 @@ class _PlanCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: DribTokens.cardOf(context),
         borderRadius: BorderRadius.circular(DribTokens.cardRadius),
-        boxShadow: DribTokens.cardShadow,
         border: highlight
             ? Border.all(color: DribTokens.primary, width: 2)
             : null,

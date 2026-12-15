@@ -49,9 +49,11 @@ import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
+import 'package:ssr_space/widgets/tx_type_selector.dart';
 import 'package:ssr_space/widgets/tx_input_sheet.dart';
 import 'package:ssr_space/widgets/typewriter_text.dart';
 import 'package:ssr_space/widgets/ai_viz_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Room chat AI: tanya apa saja (+ lampiran gambar), jawab via provider
 /// aktif. Riwayat chat tersimpan di HP sampai user menghapusnya via
@@ -964,27 +966,31 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     style: Theme.of(ctx).textTheme.titleMedium,
                   ),
                   const SizedBox(height: SsrSpace.sm),
-                  SegmentedButton<String>(
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment(
-                        value: 'nine',
-                        label: Text(tr('ai_prov_nine_short')),
-                      ),
-                      ButtonSegment(
-                        value: 'server',
-                        label: Text(tr('ai_prov_server_short')),
-                      ),
-                      ButtonSegment(
-                        value: 'zen',
-                        label: Text(tr('ai_prov_zen_short')),
-                      ),
-                    ],
-                    selected: {pick},
-                    onSelectionChanged: (s) => setSheet(() {
-                      pick = s.first;
-                      err = '';
-                    }),
+                  ssrSegmentedContainer(
+                    ctx,
+                    SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      style: ssrSegmentedStyle(ctx),
+                      segments: [
+                        ButtonSegment(
+                          value: 'nine',
+                          label: Text(tr('ai_prov_nine_short')),
+                        ),
+                        ButtonSegment(
+                          value: 'server',
+                          label: Text(tr('ai_prov_server_short')),
+                        ),
+                        ButtonSegment(
+                          value: 'zen',
+                          label: Text(tr('ai_prov_zen_short')),
+                        ),
+                      ],
+                      selected: {pick},
+                      onSelectionChanged: (s) => setSheet(() {
+                        pick = s.first;
+                        err = '';
+                      }),
+                    ),
                   ),
                   if (pick == 'nine') ...[
                     const SizedBox(height: SsrSpace.sm),
@@ -1893,6 +1899,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: const SsrBackButton(),
         title: Row(
           children: [
             Container(
@@ -1988,8 +1995,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   color: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFF1B2A4A)
-                      : const Color(0xFFE7E5DD),
+                      ? Ind.fillD
+                      : Ind.fillL,
                   borderRadius:
                       const BorderRadius.all(Radius.circular(14)),
                 ),
@@ -2009,15 +2016,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                   : Colors.transparent,
                               borderRadius: const BorderRadius.all(
                                   Radius.circular(11)),
-                              boxShadow: _mode == m
-                                  ? const [
-                                      BoxShadow(
-                                        color: Color(0x1F0B1B3F),
-                                        blurRadius: 8,
-                                        offset: Offset(0, 3),
-                                      ),
-                                    ]
-                                  : null,
                             ),
                             child: Text(
                               tr(m == 'catat'
@@ -2051,22 +2049,25 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 5),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFE3EEFD),
-                      borderRadius: BorderRadius.all(Radius.circular(99)),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Ind.fillD
+                          : Ind.fillL,
+                      borderRadius:
+                          const BorderRadius.all(Radius.circular(99)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.bolt,
-                            size: 11, color: DribTokens.primaryStrong),
+                        Icon(Icons.bolt,
+                            size: 11, color: DribTokens.primaryOf(context)),
                         const SizedBox(width: 5),
                         Text(
                           _quotaChip!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
-                            color: DribTokens.primaryStrong,
+                            color: DribTokens.primaryOf(context),
                           ),
                         ),
                       ],
@@ -2267,14 +2268,17 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 children: [
                   ActionChip(
                     label: Text(_providerLabel(_providerId)),
-                    avatar: const Icon(Icons.smart_toy_outlined,
-                        size: 16, color: DribTokens.primaryStrong),
-                    backgroundColor: const Color(0xFFE3EEFD),
+                    avatar: Icon(Icons.smart_toy_outlined,
+                        size: 16, color: DribTokens.primaryOf(context)),
+                    backgroundColor:
+                        Theme.of(context).brightness == Brightness.dark
+                            ? Ind.fillD
+                            : Ind.fillL,
                     side: BorderSide.none,
-                    labelStyle: const TextStyle(
+                    labelStyle: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: DribTokens.primaryStrong,
+                      color: DribTokens.primaryOf(context),
                     ),
                     onPressed: _sending ? null : _openProvider,
                   ),
@@ -2301,18 +2305,23 @@ class _AiChatScreenState extends State<AiChatScreen> {
                       decoration: InputDecoration(
                         hintText: tr('chat_hint'),
                         filled: true,
-                        fillColor: DribTokens.cardOf(context),
+                        fillColor:
+                            Theme.of(context).brightness == Brightness.dark
+                                ? Ind.fillD
+                                : Ind.fillL,
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: 15, vertical: 11),
-                        border: const OutlineInputBorder(
+                        border: OutlineInputBorder(
                           borderRadius:
-                              BorderRadius.all(Radius.circular(99)),
-                          borderSide: BorderSide(color: DribTokens.border),
+                              const BorderRadius.all(Radius.circular(99)),
+                          borderSide:
+                              BorderSide(color: DribTokens.borderOf(context)),
                         ),
-                        enabledBorder: const OutlineInputBorder(
+                        enabledBorder: OutlineInputBorder(
                           borderRadius:
-                              BorderRadius.all(Radius.circular(99)),
-                          borderSide: BorderSide(color: DribTokens.border),
+                              const BorderRadius.all(Radius.circular(99)),
+                          borderSide:
+                              BorderSide(color: DribTokens.borderOf(context)),
                         ),
                         focusedBorder: const OutlineInputBorder(
                           borderRadius:
@@ -2495,7 +2504,7 @@ class _AssistantStateCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: DribTokens.cardOf(context),
           borderRadius: const BorderRadius.all(Radius.circular(20)),
-          boxShadow: DribTokens.cardShadow,
+          border: Border.all(color: DribTokens.borderOf(context)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2558,8 +2567,8 @@ class _FeedbackRow extends StatelessWidget {
           constraints: const BoxConstraints(minWidth: 32, minHeight: 28),
           padding: EdgeInsets.zero,
           color: rating == v
-              ? DribTokens.primaryStrong
-              : const Color(0xFF8496B8),
+              ? DribTokens.primaryOf(context)
+              : DribTokens.secondaryOf(context),
           onPressed: () => onRate(v),
         );
     return Row(
@@ -2595,7 +2604,7 @@ class _TypingBubble extends StatelessWidget {
           bottomLeft: Radius.circular(5),
           bottomRight: Radius.circular(16),
         ),
-        boxShadow: DribTokens.cardShadow,
+        border: Border.all(color: DribTokens.borderOf(context)),
       ),
       child: const _TypingDots(),
     );
@@ -2618,18 +2627,15 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Bubble iOS: user biru-putih, Mang AI abu netral, error merah.
-    // Satu-satunya aksen biru di layar (R-01, R-29).
+    // Bubble iOS hibrida: pengguna primer solid, asisten permukaan
+    // grup berborder hairline, error container error.
     final bg = msg.mine
-        ? DribTokens.primaryStrong
+        ? scheme.primary
         : msg.isError
             ? scheme.errorContainer
             : DribTokens.cardOf(context);
-    // fg user = onNavy, BUKAN scheme.onPrimary: bg primaryStrong gelap
-    // tetap di kedua mode, sementara onPrimary dark = scaffoldD gelap
-    // (1,57:1, teks hitam di atas teal gelap). onNavy = 11,28:1.
     final fg = msg.mine
-        ? DribTokens.onNavy
+        ? scheme.onPrimary
         : msg.isError
             ? scheme.onErrorContainer
             : scheme.onSurface;
@@ -2649,7 +2655,9 @@ class _Bubble extends StatelessWidget {
             bottomLeft: Radius.circular(msg.mine ? 16 : 5),
             bottomRight: Radius.circular(msg.mine ? 5 : 16),
           ),
-          boxShadow: msg.isError ? null : DribTokens.cardShadow,
+          border: msg.mine || msg.isError
+              ? null
+              : Border.all(color: DribTokens.borderOf(context)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2741,8 +2749,7 @@ class _MemoryConfirmCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: DribTokens.cardOf(context),
           borderRadius: const BorderRadius.all(Radius.circular(20)),
-          boxShadow: DribTokens.cardShadow,
-          border: Border.all(color: DribTokens.border),
+          border: Border.all(color: DribTokens.borderOf(context)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2822,8 +2829,7 @@ class _ActionCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: DribTokens.cardOf(context),
           borderRadius: const BorderRadius.all(Radius.circular(20)),
-          boxShadow: DribTokens.cardShadow,
-          border: Border.all(color: DribTokens.border),
+          border: Border.all(color: DribTokens.borderOf(context)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2960,8 +2966,7 @@ class _PendingActionCardState extends State<_PendingActionCard> {
         decoration: BoxDecoration(
           color: DribTokens.cardOf(context),
           borderRadius: const BorderRadius.all(Radius.circular(20)),
-          boxShadow: DribTokens.cardShadow,
-          border: Border.all(color: DribTokens.border),
+          border: Border.all(color: DribTokens.borderOf(context)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

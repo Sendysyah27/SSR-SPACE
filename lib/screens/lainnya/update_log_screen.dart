@@ -6,6 +6,7 @@ import 'package:ssr_space/utils/app_info.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Catatan perubahan: baca aset teks statis, tanpa paket markdown.
 class UpdateLogScreen extends StatefulWidget {
@@ -33,7 +34,10 @@ class _UpdateLogScreenState extends State<UpdateLogScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('ab_changelog'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('ab_changelog')),
+      ),
       body: FutureBuilder<String>(
         future: _future,
         builder: (context, snap) {

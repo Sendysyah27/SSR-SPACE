@@ -16,6 +16,7 @@ import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 String _ymd(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-'
@@ -239,7 +240,10 @@ class Save30ScreenState extends State<Save30Screen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('sv30_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('sv30_title')),
+      ),
       body: _body(),
     );
   }

@@ -7,6 +7,7 @@ import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 // Layar Pengaturan Asisten khusus (batch 285 tahap D, pola route
 // /ai-assistant/settings Ollo): mengumpulkan personalisasi + izin
@@ -119,6 +120,7 @@ class _AiAssistantSettingsScreenState
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: const SsrBackButton(),
         title: Text(
           tr('ai_aset_title'),
           style: TextStyle(
@@ -141,15 +143,15 @@ class _AiAssistantSettingsScreenState
                   ChoiceChip(
                     label: Text(tr('ai_persona_${e.key}')),
                     selected: _persona.persona == e.key,
-                    selectedColor: const Color(0xFFE7E5DD),
-                    checkmarkColor: DribTokens.navy,
+                    selectedColor: Theme.of(context).colorScheme.primary,
+                    checkmarkColor: Theme.of(context).colorScheme.onPrimary,
                     side: const BorderSide(color: DribTokens.border),
                     labelStyle: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w800,
                       color: _persona.persona == e.key
-                          ? DribTokens.navy
-                          : DribTokens.textSecondary,
+                          ? Theme.of(context).colorScheme.onPrimary
+                          : DribTokens.secondaryOf(context),
                     ),
                     onSelected: (_) async {
                       await saveAiPersona(
@@ -242,7 +244,6 @@ class _AiAssistantSettingsScreenState
                   color: DribTokens.textSecondary,
                 ),
               ),
-              activeTrackColor: DribTokens.primaryStrong,
               value: _dataChoice,
               onChanged: (v) async {
                 try {
@@ -259,11 +260,13 @@ class _AiAssistantSettingsScreenState
                     fontSize: 12.5,
                     color: DribTokens.textSecondary,
                   )),
-            for (final f in _facts)
+            for (var i = 0; i < _facts.length; i++) ...[
+              if (i > 0)
+                const Divider(height: 1, indent: 16, endIndent: 16),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  f,
+                  _facts[i],
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -274,11 +277,12 @@ class _AiAssistantSettingsScreenState
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, size: 20),
                   onPressed: () async {
-                    await removeAiMemory(f);
+                    await removeAiMemory(_facts[i]);
                     await _reload();
                   },
                 ),
               ),
+            ],
           ]),
           _section(tr('chat_mem_sum_t'), [
             if (_summaries.isEmpty)
@@ -287,11 +291,13 @@ class _AiAssistantSettingsScreenState
                     fontSize: 12.5,
                     color: DribTokens.textSecondary,
                   )),
-            for (final s in _summaries)
+            for (var i = 0; i < _summaries.length; i++) ...[
+              if (i > 0)
+                const Divider(height: 1, indent: 16, endIndent: 16),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  s,
+                  _summaries[i],
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -302,15 +308,17 @@ class _AiAssistantSettingsScreenState
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, size: 20),
                   onPressed: () async {
-                    await removeAiSummary(s);
+                    await removeAiSummary(_summaries[i]);
                     await _reload();
                   },
                 ),
               ),
+            ],
             OutlinedButton(
               style: OutlinedButton.styleFrom(
-                foregroundColor: DribTokens.errorText,
-                side: const BorderSide(color: DribTokens.errorText),
+                foregroundColor: Theme.of(context).colorScheme.error,
+                side: BorderSide(
+                    color: Theme.of(context).colorScheme.error),
               ),
               onPressed: () async {
                 await clearAiMemory();

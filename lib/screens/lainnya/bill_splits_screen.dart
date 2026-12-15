@@ -17,6 +17,7 @@ import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
 import 'package:ssr_space/widgets/tx_type_selector.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Kunci prefs daftar patungan (maks [maxSplits]).
 const _kSplits = 'bill_splits';
@@ -156,7 +157,10 @@ class BillSplitsScreenState extends State<BillSplitsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('bs_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('bs_title')),
+      ),
       floatingActionButton: (loading || noOrg || loadFailed)
           ? null
           : FloatingActionButton(
@@ -780,18 +784,21 @@ class _SplitWizardState extends State<_SplitWizard> {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: SsrSpace.sm),
-        SegmentedButton<String>(
-          style: ssrSegmentedStyle(context),
-          segments: [
-            ButtonSegment(value: 'equal', label: Text(tr('bs_equal'))),
-            ButtonSegment(value: 'custom', label: Text(tr('bs_custom'))),
-          ],
-          selected: {mode},
-          showSelectedIcon: false,
-          onSelectionChanged: (s) => setState(() {
-            mode = s.first;
-            err = null;
-          }),
+        ssrSegmentedContainer(
+          context,
+          SegmentedButton<String>(
+            style: ssrSegmentedStyle(context),
+            segments: [
+              ButtonSegment(value: 'equal', label: Text(tr('bs_equal'))),
+              ButtonSegment(value: 'custom', label: Text(tr('bs_custom'))),
+            ],
+            selected: {mode},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => setState(() {
+              mode = s.first;
+              err = null;
+            }),
+          ),
         ),
         if (mode == 'equal') _equalPreview(tx.amount) else _customFields(),
       ],

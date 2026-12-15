@@ -15,6 +15,7 @@ import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/primary_button.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/state_views.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Cadangan JSON penuh + pulihkan (Batch 9 Sprint).
 /// CSV lama tetap; JSON satu file utuh yang bisa dipulihkan:
@@ -311,7 +312,10 @@ class _BackupScreenState extends State<BackupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('bx_title'))),
+      appBar: AppBar(
+        leading: const SsrBackButton(),
+        title: Text(tr('bx_title')),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(SsrSpace.lg),
         children: [

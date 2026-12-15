@@ -6,6 +6,7 @@ import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/entry/receipt_draft_review.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Daftar draft scan tersimpan (batch 286 tahap C).
 ///
@@ -69,6 +70,7 @@ class _ScanDraftListScreenState extends State<ScanDraftListScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: const SsrBackButton(),
         title: Text(
           tr('scan_drafts'),
           style: Theme.of(context)
@@ -136,9 +138,9 @@ class _ScanDraftListScreenState extends State<ScanDraftListScreen> {
                           ].join(' · '),
                         ),
                         trailing: IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.delete_outline,
-                            color: DribTokens.errorText,
+                            color: Theme.of(context).colorScheme.error,
                           ),
                           tooltip: tr('scan_draft_delete'),
                           onPressed: () => _delete(e),
