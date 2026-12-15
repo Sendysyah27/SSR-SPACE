@@ -1078,8 +1078,10 @@ void main() {
       );
 
       appFontFamily.value = 'system';
-      expect(AppTheme.light().textTheme.bodyMedium?.fontFamily, isNull);
-      expect(AppTheme.dark().textTheme.bodyMedium?.fontFamily, isNull);
+      // system = resolusi null di tema; slot textTheme terisi
+      // keluarga default tipografi Material ('Roboto').
+      expect(AppTheme.light().textTheme.bodyMedium?.fontFamily, 'Roboto');
+      expect(AppTheme.dark().textTheme.bodyMedium?.fontFamily, 'Roboto');
     });
   });
 
