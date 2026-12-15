@@ -732,18 +732,14 @@ class _DebtEditorState extends State<_DebtEditor> {
   }
 
   Widget _kindSegment() {
-    return ssrSegmentedContainer(
-      context,
-      SegmentedButton<String>(
-        style: ssrSegmentedStyle(context),
-        segments: [
-          ButtonSegment(value: debtKindDebt, label: Text(tr('db_debt'))),
-          ButtonSegment(value: debtKindReceivable, label: Text(tr('db_receivable'))),
-        ],
-        selected: {kind},
-        showSelectedIcon: false,
-        onSelectionChanged: (s) => setState(() => kind = s.first),
-      ),
+    return SsrSegmented<String>(
+      expand: true,
+      segments: [
+        (debtKindDebt, tr('db_debt')),
+        (debtKindReceivable, tr('db_receivable')),
+      ],
+      selected: kind,
+      onChanged: (s) => setState(() => kind = s),
     );
   }
 

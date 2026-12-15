@@ -947,18 +947,11 @@ class _FlowFilter extends StatelessWidget {
       ('out', tr('tx_out')),
       ('transfer', tr('tx_transfer')),
     ];
-    return ssrSegmentedContainer(
-      context,
-      SegmentedButton<String>(
-        segments: [
-          for (final o in options)
-            ButtonSegment(value: o.$1, label: Text(o.$2)),
-        ],
-        selected: {value},
-        onSelectionChanged: (s) => onChanged(s.first),
-        showSelectedIcon: false,
-        style: ssrSegmentedStyle(context),
-      ),
+    return SsrSegmented<String>(
+      expand: true,
+      segments: options,
+      selected: value,
+      onChanged: onChanged,
     );
   }
 }

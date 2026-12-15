@@ -2253,76 +2253,72 @@ class _PeriodPills extends StatelessWidget {
         valueListenable: homePeriodCustom,
         builder: (context, custom, _) {
           // Kalender dipisah jadi pil sendiri yang selalu bisa diketuk:
-          // SegmentedButton tak menembakkan onSelectionChanged untuk
-          // segmen yang sudah terpilih, jadi ketuk ulang kalender wajib
-          // lewat GestureDetector pil ini (aksi lama pill GestureDetector).
-          final segStyle = ssrSegmentedStyle(context);
-          final thumb =
-              segStyle.backgroundColor!.resolve({WidgetState.selected})!;
-          final selFg =
-              segStyle.foregroundColor!.resolve({WidgetState.selected})!;
-          final unselFg = segStyle.foregroundColor!.resolve({})!;
+          // SsrSegmented tak menembakkan onChanged untuk segmen yang
+          // sudah terpilih, jadi ketuk ulang kalender wajib lewat
+          // GestureDetector pil ini (aksi lama pill GestureDetector).
+          // Warna thumb/FG pil kalender dari token langsung.
+          final dark = Theme.of(context).brightness == Brightness.dark;
+          final thumb = dark ? Ind.segmentThumbDark : Ind.surfaceL;
+          final selFg = dark ? Ind.labelD : Ind.labelL;
+          final unselFg = dark ? Ind.secondaryD : Ind.secondaryL;
           final calSelected = value == 'calendar';
           final calLabel = _label('calendar', value, custom);
           return SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            // IntrinsicWidth: beri SegmentedButton lebar intrinsiknya
+            // IntrinsicWidth: beri baris periode lebar intrinsiknya
             // di dalam scroll horizontal (lebar tak terbatas).
             child: IntrinsicWidth(
-              child: ssrSegmentedContainer(
-                context,
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SegmentedButton<String>(
-                      segments: [
-                        for (final p in _periods)
-                          if (p != 'calendar')
-                            ButtonSegment(
-                              value: p,
-                              label: Text(_label(p, value, custom)),
-                            ),
-                      ],
-                      selected: calSelected ? const <String>{} : {value},
-                      emptySelectionAllowed: true,
-                      onSelectionChanged: (v) {
-                        if (v.isEmpty) return;
-                        setHomePeriod(v.first);
-                      },
-                      showSelectedIcon: false,
-                      style: segStyle,
-                    ),
-                    Semantics(
-                      button: true,
-                      label: calLabel,
-                      onTap: onCalendarTap,
-                      excludeSemantics: true,
-                      child: GestureDetector(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: dark ? Ind.fillD : Ind.fillL,
+                  borderRadius: BorderRadius.circular(SsrRadius.pill),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SsrSegmented<String>(
+                        embedded: true,
+                        segments: [
+                          for (final p in _periods)
+                            if (p != 'calendar') (p, _label(p, value, custom)),
+                        ],
+                        selected: calSelected ? null : value,
+                        onChanged: (v) => setHomePeriod(v),
+                      ),
+                      Semantics(
+                        button: true,
+                        label: calLabel,
                         onTap: onCalendarTap,
-                        child: Container(
-                          height: 40,
-                          padding:
-                              const EdgeInsets.symmetric(horizontal: 12),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: calSelected
-                                ? thumb
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(
-                                SsrRadius.pill),
-                          ),
-                          child: Text(
-                            calLabel,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: calSelected ? selFg : unselFg,
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          onTap: onCalendarTap,
+                          child: Container(
+                            height: 40,
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 12),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: calSelected
+                                  ? thumb
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(
+                                  SsrRadius.pill),
+                            ),
+                            child: Text(
+                              calLabel,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: calSelected ? selFg : unselFg,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                   ],
+                ),
                 ),
               ),
             ),

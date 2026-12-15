@@ -966,31 +966,18 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     style: Theme.of(ctx).textTheme.titleMedium,
                   ),
                   const SizedBox(height: SsrSpace.sm),
-                  ssrSegmentedContainer(
-                    ctx,
-                    SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      style: ssrSegmentedStyle(ctx),
-                      segments: [
-                        ButtonSegment(
-                          value: 'nine',
-                          label: Text(tr('ai_prov_nine_short')),
-                        ),
-                        ButtonSegment(
-                          value: 'server',
-                          label: Text(tr('ai_prov_server_short')),
-                        ),
-                        ButtonSegment(
-                          value: 'zen',
-                          label: Text(tr('ai_prov_zen_short')),
-                        ),
-                      ],
-                      selected: {pick},
-                      onSelectionChanged: (s) => setSheet(() {
-                        pick = s.first;
-                        err = '';
-                      }),
-                    ),
+                  SsrSegmented<String>(
+                    expand: true,
+                    segments: [
+                      ('nine', tr('ai_prov_nine_short')),
+                      ('server', tr('ai_prov_server_short')),
+                      ('zen', tr('ai_prov_zen_short')),
+                    ],
+                    selected: pick,
+                    onChanged: (s) => setSheet(() {
+                      pick = s;
+                      err = '';
+                    }),
                   ),
                   if (pick == 'nine') ...[
                     const SizedBox(height: SsrSpace.sm),

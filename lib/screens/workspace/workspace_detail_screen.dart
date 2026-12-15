@@ -393,20 +393,15 @@ class _ModeCard extends StatelessWidget {
           const SizedBox(height: 10),
           // Sakelar mode mengikuti tema switch/segmented global
           // (Task 4); gate PIN + RPC di state tidak berubah.
-          ssrSegmentedContainer(
-            context,
-            SegmentedButton<String>(
-              style: ssrSegmentedStyle(context),
-              segments: [
-                ButtonSegment(value: 'bebas', label: Text(tr('sp_bebas'))),
-                ButtonSegment(
-                    value: 'bendahara', label: Text(tr('sp_bendahara'))),
-              ],
-              selected: {mode},
-              showSelectedIcon: false,
-              onSelectionChanged:
-                  canManage && !switching ? (s) => onMode(s.first) : null,
-            ),
+          SsrSegmented<String>(
+            expand: true,
+            enabled: canManage && !switching,
+            segments: [
+              ('bebas', tr('sp_bebas')),
+              ('bendahara', tr('sp_bendahara')),
+            ],
+            selected: mode,
+            onChanged: (s) => onMode(s),
           ),
           const SizedBox(height: 8),
           Text(

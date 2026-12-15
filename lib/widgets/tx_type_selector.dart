@@ -2,63 +2,105 @@ import 'package:flutter/material.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/strings.dart';
 
-/// Thumb terpilih mode gelap (satu-satunya hex segmented gelap yang
-/// diizinkan spec iOS hibrida §8.3): abu terangkat di atas kontainer
-/// fill gelap, teks label gelap di atasnya lolos AA.
-const Color _segmentedThumbDark = Color(0xFF48484A);
+/// Segmented ala iOS dengan thumb melayang bersama: kontainer fill
+/// token radius pill padding 2 (dilewati bila [embedded]); segmen
+/// terpilih digambar `AnimatedContainer` 150ms berisi permukaan
+/// terangkat + border separator alpha 0.6 + satu bayangan lembut.
+/// Tap segmen yang sudah terpilih atau saat [enabled] false tidak
+/// menembakkan [onChanged]. [selected] boleh null (tanpa thumb —
+/// dipakai Beranda saat pil kalender terpisah yang aktif).
+/// [expand] membungkus tiap segmen dengan `Expanded`; default
+/// menyusut mengikuti label.
+class SsrSegmented<T> extends StatelessWidget {
+  final List<(T, String)> segments;
+  final T? selected;
+  final ValueChanged<T> onChanged;
+  final bool expand;
+  final bool enabled;
+  final bool embedded;
 
-/// Gaya segmented tunggal seluruh app ala iOS: kontainer fill per tema
-/// (lihat [ssrSegmentedContainer]), segmen terpilih
-/// permukaan terangkat (putih di terang, [_segmentedThumbDark] di
-/// gelap) dengan teks label w600, segmen tidak terpilih transparan
-/// dengan teks bodySmall, border antar segmen transparan di semua
-/// state. Tanda tangan tetap untuk call site existing.
-ButtonStyle ssrSegmentedStyle(BuildContext context) {
-  final theme = Theme.of(context);
-  final dark = theme.brightness == Brightness.dark;
-  final thumb = dark ? _segmentedThumbDark : Ind.surfaceL;
-  final selectedFg = dark ? Ind.labelD : Ind.labelL;
-  final unselectedFg =
-      theme.textTheme.bodySmall?.color ?? theme.colorScheme.onSurface;
-  return ButtonStyle(
-    backgroundColor: WidgetStateProperty.resolveWith((states) {
-      if (states.contains(WidgetState.selected)) {
-        return thumb;
-      }
-      return Colors.transparent;
-    }),
-    foregroundColor: WidgetStateProperty.resolveWith((states) {
-      if (states.contains(WidgetState.selected)) {
-        return selectedFg;
-      }
-      return unselectedFg;
-    }),
-    side: WidgetStateProperty.all(const BorderSide(color: Colors.transparent)),
-    textStyle: WidgetStateProperty.all(
-      const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-    ),
-  );
-}
+  const SsrSegmented({
+    super.key,
+    required this.segments,
+    required this.selected,
+    required this.onChanged,
+    this.expand = false,
+    this.enabled = true,
+    this.embedded = false,
+  });
 
-/// Kontainer segmented iOS bersama: fill token per brightness +
-/// radius pill + Padding(3) mengelilingi [child]. Dipakai
-/// TxTypeSelector; task-task pemakai `ssrSegmentedStyle` lain
-/// membungkus `SegmentedButton`-nya dengan helper ini (ruling
-/// pre-review Task 4) agar kontainer konsisten.
-Widget ssrSegmentedContainer(BuildContext context, Widget child) {
-  final dark = Theme.of(context).brightness == Brightness.dark;
-  return DecoratedBox(
-    decoration: BoxDecoration(
-      color: dark ? Ind.fillD : Ind.fillL,
-      borderRadius: BorderRadius.circular(SsrRadius.pill),
-    ),
-    child: Padding(padding: const EdgeInsets.all(3), child: child),
-  );
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fill = dark ? Ind.fillD : Ind.fillL;
+    final thumb = dark ? Ind.segmentThumbDark : Ind.surfaceL;
+    final separator = dark ? Ind.separatorD : Ind.separatorL;
+    final selectedFg = dark ? Ind.labelD : Ind.labelL;
+    final unselectedFg = dark ? Ind.secondaryD : Ind.secondaryL;
+    final pill = BorderRadius.circular(SsrRadius.pill);
+
+    Widget segment((T, String) seg) {
+      final (value, label) = seg;
+      final isSelected = selected != null && value == selected;
+      final tappable = enabled && !isSelected;
+      final child = InkWell(
+        onTap: tappable ? () => onChanged(value) : null,
+        borderRadius: pill,
+        child: AnimatedContainer(
+          duration: SsrMotion.fast,
+          curve: SsrMotion.curve,
+          constraints: const BoxConstraints(minHeight: 40),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: isSelected ? thumb : Colors.transparent,
+            borderRadius: pill,
+            border: Border.all(
+              color: isSelected
+                  ? separator.withValues(alpha: 0.6)
+                  : Colors.transparent,
+            ),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: dark ? 0.25 : 0.08),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: isSelected ? selectedFg : unselectedFg,
+            ),
+          ),
+        ),
+      );
+      return expand ? Expanded(child: child) : child;
+    }
+
+    final row = Material(
+      type: MaterialType.transparency,
+      child: Row(
+        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+        children: [for (final seg in segments) segment(seg)],
+      ),
+    );
+    if (embedded) return row;
+    return DecoratedBox(
+      decoration: BoxDecoration(color: fill, borderRadius: pill),
+      child: Padding(padding: const EdgeInsets.all(2), child: row),
+    );
+  }
 }
 
 /// Pilihan jenis transaksi Masuk / Keluar / Transfer (pill toggle).
-/// API dan nilai string tidak berubah; kontainer fill per tema
-/// menampung thumb terpilih ala segmented iOS.
+/// API dan nilai string tidak berubah; dibangun dari [SsrSegmented].
 class TxTypeSelector extends StatelessWidget {
   final String value;
   final ValueChanged<String> onChanged;
@@ -71,19 +113,15 @@ class TxTypeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ssrSegmentedContainer(
-      context,
-      SegmentedButton<String>(
-        segments: [
-          ButtonSegment(value: 'in', label: Text(tr('tx_in'))),
-          ButtonSegment(value: 'out', label: Text(tr('tx_out'))),
-          ButtonSegment(value: 'transfer', label: Text(tr('tx_transfer'))),
-        ],
-        selected: {value},
-        onSelectionChanged: (v) => onChanged(v.first),
-        showSelectedIcon: false,
-        style: ssrSegmentedStyle(context),
-      ),
+    return SsrSegmented<String>(
+      expand: true,
+      segments: [
+        ('in', tr('tx_in')),
+        ('out', tr('tx_out')),
+        ('transfer', tr('tx_transfer')),
+      ],
+      selected: value,
+      onChanged: onChanged,
     );
   }
 }

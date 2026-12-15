@@ -1205,19 +1205,11 @@ class _BudgetAddSheetState extends State<_BudgetAddSheet> {
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: SsrSpace.xs),
-            ssrSegmentedContainer(
-              context,
-              SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment(value: 70, label: Text('70%')),
-                  ButtonSegment(value: 80, label: Text('80%')),
-                  ButtonSegment(value: 90, label: Text('90%')),
-                ],
-                selected: {_warn},
-                onSelectionChanged: (s) => setState(() => _warn = s.first),
-                showSelectedIcon: false,
-                style: ssrSegmentedStyle(context),
-              ),
+            SsrSegmented<int>(
+              expand: true,
+              segments: const [(70, '70%'), (80, '80%'), (90, '90%')],
+              selected: _warn,
+              onChanged: (s) => setState(() => _warn = s),
             ),
             if (_err != null) ...[
               const SizedBox(height: SsrSpace.sm),

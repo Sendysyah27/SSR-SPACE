@@ -314,18 +314,11 @@ class _LangCard extends StatelessWidget {
       label: tr('st_lang'),
       icon: AppIcons.menu,
       children: [
-        ssrSegmentedContainer(
-          context,
-          SegmentedButton<String>(
-            style: ssrSegmentedStyle(context),
-            segments: const [
-              ButtonSegment(value: 'id', label: Text('Indonesia')),
-              ButtonSegment(value: 'en', label: Text('English')),
-            ],
-            selected: {value},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => onChanged(s.first),
-          ),
+        SsrSegmented<String>(
+          expand: true,
+          segments: const [('id', 'Indonesia'), ('en', 'English')],
+          selected: value,
+          onChanged: onChanged,
         ),
       ],
     );
@@ -458,18 +451,11 @@ class _NumberFormatCard extends StatelessWidget {
       children: [
         ValueListenableBuilder<String>(
           valueListenable: numberFormat,
-          builder: (context, value, _) => ssrSegmentedContainer(
-            context,
-            SegmentedButton<String>(
-              style: ssrSegmentedStyle(context),
-              segments: const [
-                ButtonSegment(value: 'id', label: Text('1.000.000')),
-                ButtonSegment(value: 'us', label: Text('1,000,000')),
-              ],
-              selected: {value == 'us' ? 'us' : 'id'},
-              showSelectedIcon: false,
-              onSelectionChanged: (s) => setNumberFormat(s.first),
-            ),
+          builder: (context, value, _) => SsrSegmented<String>(
+            expand: true,
+            segments: const [('id', '1.000.000'), ('us', '1,000,000')],
+            selected: value == 'us' ? 'us' : 'id',
+            onChanged: setNumberFormat,
           ),
         ),
       ],
@@ -557,18 +543,14 @@ class _WeekStartCard extends StatelessWidget {
           builder: (context, value, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ssrSegmentedContainer(
-                context,
-                SegmentedButton<int>(
-                  style: ssrSegmentedStyle(context),
-                  segments: [
-                    ButtonSegment(value: 1, label: Text(tr('wd_1'))),
-                    ButtonSegment(value: 7, label: Text(tr('wd_7'))),
-                  ],
-                  selected: {value == 7 ? 7 : 1},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (s) => setWeekStart(s.first),
-                ),
+              SsrSegmented<int>(
+                expand: true,
+                segments: [
+                  (1, tr('wd_1')),
+                  (7, tr('wd_7')),
+                ],
+                selected: value == 7 ? 7 : 1,
+                onChanged: setWeekStart,
               ),
               const SizedBox(height: 4),
               Text(
@@ -600,25 +582,14 @@ class _LockTimeoutCard extends StatelessWidget {
           builder: (context, value, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ssrSegmentedContainer(
-                context,
-                SegmentedButton<int>(
-                  style: ssrSegmentedStyle(context),
-                  segments: [
-                    for (final m in _options)
-                      ButtonSegment(
-                        value: m,
-                        label: Text(
-                          tr('st_lock_min').replaceFirst('{n}', '$m'),
-                        ),
-                      ),
-                  ],
-                  selected: {
-                    _options.contains(value) ? value : 5,
-                  },
-                  showSelectedIcon: false,
-                  onSelectionChanged: (s) => setLockTimeoutMinutes(s.first),
-                ),
+              SsrSegmented<int>(
+                expand: true,
+                segments: [
+                  for (final m in _options)
+                    (m, tr('st_lock_min').replaceFirst('{n}', '$m')),
+                ],
+                selected: _options.contains(value) ? value : 5,
+                onChanged: setLockTimeoutMinutes,
               ),
               const SizedBox(height: 4),
               Text(
@@ -670,28 +641,16 @@ class _ListStyleCard extends StatelessWidget {
       children: [
         ValueListenableBuilder<String>(
           valueListenable: uiListStyle,
-          builder: (context, value, _) => ssrSegmentedContainer(
-            context,
-            SegmentedButton<String>(
-              style: ssrSegmentedStyle(context),
-              segments: [
-                ButtonSegment(
-                  value: 'compact',
-                  label: Text(tr('st_list_compact')),
-                ),
-                ButtonSegment(
-                  value: 'comfortable',
-                  label: Text(tr('st_list_comfortable')),
-                ),
-              ],
-              selected: {
-                ['compact', 'comfortable'].contains(value)
-                    ? value
-                    : 'comfortable',
-              },
-              showSelectedIcon: false,
-              onSelectionChanged: (s) => setUiListStyle(s.first),
-            ),
+          builder: (context, value, _) => SsrSegmented<String>(
+            expand: true,
+            segments: [
+              ('compact', tr('st_list_compact')),
+              ('comfortable', tr('st_list_comfortable')),
+            ],
+            selected: ['compact', 'comfortable'].contains(value)
+                ? value
+                : 'comfortable',
+            onChanged: setUiListStyle,
           ),
         ),
       ],
@@ -826,19 +785,15 @@ class _ThemeCard extends StatelessWidget {
       label: tr('st_theme'),
       icon: AppIcons.eye,
       children: [
-        ssrSegmentedContainer(
-          context,
-          SegmentedButton<String>(
-            style: ssrSegmentedStyle(context),
-            segments: [
-              ButtonSegment(value: 'terang', label: Text(tr('th_terang'))),
-              ButtonSegment(value: 'gelap', label: Text(tr('th_gelap'))),
-              ButtonSegment(value: 'otomatis', label: Text(tr('th_auto'))),
-            ],
-            selected: {value},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => onChanged(s.first),
-          ),
+        SsrSegmented<String>(
+          expand: true,
+          segments: [
+            ('terang', tr('th_terang')),
+            ('gelap', tr('th_gelap')),
+            ('otomatis', tr('th_auto')),
+          ],
+          selected: value,
+          onChanged: onChanged,
         ),
         const SizedBox(height: SsrSpace.sm),
         Text(tr('th_theme_desc'), style: Theme.of(context).textTheme.bodySmall),

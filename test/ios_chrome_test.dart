@@ -11,6 +11,7 @@ import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/widgets/restyle/member_avatar_row.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
+import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/tx_type_selector.dart';
 
 // Fondasi token iOS hibrida (Task 1): nama + nilai persis spec §5.
@@ -548,109 +549,115 @@ void main() {
     });
   });
 
-  group('segmented iOS (Task 4)', () {
-    Future<ButtonStyle> pumpSelectorStyle(
-      WidgetTester tester,
-      ThemeData theme,
-    ) async {
+  group('SsrSegmented thumb melayang (glass premium Task 2)', () {
+    Future<void> pumpSeg(
+      WidgetTester tester, {
+      String? selected = 'a',
+      bool enabled = true,
+      ValueChanged<String>? onChanged,
+    }) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: theme,
+          theme: AppTheme.light(),
           home: Scaffold(
-            body: TxTypeSelector(value: 'out', onChanged: (_) {}),
+            body: SsrSegmented<String>(
+              segments: const [
+                ('a', 'Satu'),
+                ('b', 'Dua'),
+                ('c', 'Tiga'),
+              ],
+              selected: selected,
+              enabled: enabled,
+              onChanged: onChanged ?? (_) {},
+            ),
           ),
         ),
       );
-      final segmented = tester.widget<SegmentedButton<String>>(
-        find.byWidgetPredicate((w) => w is SegmentedButton<String>),
-      );
-      return segmented.style!;
+      await tester.pump();
     }
 
-    testWidgets(
-      'terang: thumb surfaceL, teks labelL, tak terpilih transparan',
-      (tester) async {
-        final style = await pumpSelectorStyle(tester, AppTheme.light());
-        const selected = {WidgetState.selected};
-        const unselected = <WidgetState>{};
-        expect(
-          style.backgroundColor!.resolve(selected),
-          Ind.surfaceL,
-          reason: 'thumb terang = permukaan, bukan primer',
-        );
-        expect(style.backgroundColor!.resolve(selected), isNot(Ind.primaryL));
-        expect(style.foregroundColor!.resolve(selected), Ind.labelL);
-        expect(style.backgroundColor!.resolve(unselected), Colors.transparent);
-        expect(
-          style.foregroundColor!.resolve(unselected),
-          Ind.secondaryL,
-          reason: 'tidak terpilih = warna bodySmall tema terang',
-        );
-        expect(
-          style.side!.resolve(selected)!.color,
-          Colors.transparent,
-          reason: 'border antar segmen transparan',
-        );
-        expect(style.side!.resolve(unselected)!.color, Colors.transparent);
-        final textStyle = style.textStyle!.resolve(selected)!;
-        expect(textStyle.fontSize, 13);
-        expect(textStyle.fontWeight, FontWeight.w600);
-      },
-    );
-
-    testWidgets('gelap: thumb 48484A, teks labelD kontras >= 4.5', (
+    testWidgets('(a) tap segmen kedua menembakkan nilai segmen itu satu kali', (
       tester,
     ) async {
-      final style = await pumpSelectorStyle(tester, AppTheme.dark());
-      const selected = {WidgetState.selected};
-      const unselected = <WidgetState>{};
-      const thumbDark = Color(0xFF48484A);
-      final bg = style.backgroundColor!.resolve(selected)!;
-      final fg = style.foregroundColor!.resolve(selected)!;
-      expect(bg, thumbDark);
-      expect(fg, Ind.labelD);
-      expect(
-        _contrast(fg, bg),
-        greaterThanOrEqualTo(4.5),
-        reason: 'teks terpilih gelap lolos AA di atas thumb gelap',
-      );
-      expect(style.backgroundColor!.resolve(unselected), Colors.transparent);
-      expect(style.foregroundColor!.resolve(unselected), Ind.secondaryD);
-      expect(style.side!.resolve(selected)!.color, Colors.transparent);
-      expect(style.side!.resolve(unselected)!.color, Colors.transparent);
+      final got = <String>[];
+      await pumpSeg(tester, onChanged: got.add);
+      await tester.tap(find.text('Dua'));
+      await tester.pump();
+      expect(got, ['b']);
     });
 
-    testWidgets('kontainer TxTypeSelector memakai fill per tema', (
+    testWidgets('(b) tap segmen yang sudah terpilih tidak menembakkan callback', (
       tester,
     ) async {
-      for (final entry in {
-        Brightness.light: Ind.fillL,
-        Brightness.dark: Ind.fillD,
-      }.entries) {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: entry.key == Brightness.dark
-                ? AppTheme.dark()
-                : AppTheme.light(),
-            home: Scaffold(
-              body: TxTypeSelector(value: 'in', onChanged: (_) {}),
+      final got = <String>[];
+      await pumpSeg(tester, onChanged: got.add);
+      await tester.tap(find.text('Satu'));
+      await tester.pump();
+      expect(got, isEmpty);
+    });
+
+    testWidgets('(c) selected null tidak menggambar thumb', (tester) async {
+      await pumpSeg(tester, selected: null);
+      final thumbs = tester
+          .widgetList<AnimatedContainer>(
+            find.descendant(
+              of: find.byType(SsrSegmented<String>),
+              matching: find.byType(AnimatedContainer),
+            ),
+          )
+          .map((w) => (w.decoration as BoxDecoration?)?.color)
+          .toList();
+      expect(thumbs, isNotEmpty);
+      expect(
+        thumbs.contains(Ind.surfaceL),
+        isFalse,
+        reason: 'tak ada AnimatedContainer berwarna thumb saat selected null',
+      );
+    });
+
+    testWidgets('(d) enabled false tap tidak menembakkan callback', (
+      tester,
+    ) async {
+      final got = <String>[];
+      await pumpSeg(tester, enabled: false, onChanged: got.add);
+      await tester.tap(find.text('Dua'));
+      await tester.pump();
+      expect(got, isEmpty);
+    });
+
+    testWidgets('(e) tinggi hasil pump TxTypeSelector >= 44', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: TxTypeSelector(value: 'in', onChanged: (_) {}),
+          ),
+        ),
+      );
+      await tester.pump();
+      final size = tester.getSize(find.byType(TxTypeSelector));
+      expect(size.height, greaterThanOrEqualTo(44));
+    });
+
+    testWidgets("(f) TxTypeSelector tap label Keluar menembakkan 'out'", (
+      tester,
+    ) async {
+      String? got;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: TxTypeSelector(
+              value: 'in',
+              onChanged: (v) => got = v,
             ),
           ),
-        );
-        // AnimatedTheme menganimasikan pergantian tema antar-pompa;
-        // tanpa settle, fase gelap masih membaca nilai tema terang.
-        await tester.pumpAndSettle();
-        final container = tester.widget<DecoratedBox>(
-          find
-              .ancestor(
-                of: find.byWidgetPredicate((w) => w is SegmentedButton<String>),
-                matching: find.byType(DecoratedBox),
-              )
-              .first,
-        );
-        final deco = container.decoration as BoxDecoration;
-        expect(deco.color, entry.value);
-      }
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text(tr('tx_out')));
+      await tester.pump();
+      expect(got, 'out');
     });
   });
 

@@ -345,18 +345,14 @@ class _RoleSeg extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ssrSegmentedContainer(
-      context,
-      SegmentedButton<String>(
-        style: ssrSegmentedStyle(context),
-        segments: [
-          ButtonSegment(value: 'member', label: Text(tr('iv_member'))),
-          ButtonSegment(value: 'admin', label: Text(tr('iv_admin'))),
-        ],
-        selected: {role == 'admin' ? 'admin' : 'member'},
-        showSelectedIcon: false,
-        onSelectionChanged: (s) => onRoleChanged(s.first),
-      ),
+    return SsrSegmented<String>(
+      expand: true,
+      segments: [
+        ('member', tr('iv_member')),
+        ('admin', tr('iv_admin')),
+      ],
+      selected: role == 'admin' ? 'admin' : 'member',
+      onChanged: (s) => onRoleChanged(s),
     );
   }
 }

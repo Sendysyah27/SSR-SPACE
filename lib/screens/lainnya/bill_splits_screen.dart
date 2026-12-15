@@ -784,21 +784,17 @@ class _SplitWizardState extends State<_SplitWizard> {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: SsrSpace.sm),
-        ssrSegmentedContainer(
-          context,
-          SegmentedButton<String>(
-            style: ssrSegmentedStyle(context),
-            segments: [
-              ButtonSegment(value: 'equal', label: Text(tr('bs_equal'))),
-              ButtonSegment(value: 'custom', label: Text(tr('bs_custom'))),
-            ],
-            selected: {mode},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => setState(() {
-              mode = s.first;
-              err = null;
-            }),
-          ),
+        SsrSegmented<String>(
+          expand: true,
+          segments: [
+            ('equal', tr('bs_equal')),
+            ('custom', tr('bs_custom')),
+          ],
+          selected: mode,
+          onChanged: (s) => setState(() {
+            mode = s;
+            err = null;
+          }),
         ),
         if (mode == 'equal') _equalPreview(tx.amount) else _customFields(),
       ],

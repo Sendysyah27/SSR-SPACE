@@ -544,18 +544,14 @@ class _BillMetaFields extends StatelessWidget {
       children: [
         CategoryChips(controller: catC),
         const SizedBox(height: SsrSpace.sm),
-        ssrSegmentedContainer(
-          context,
-          SegmentedButton<String>(
-            style: ssrSegmentedStyle(context),
-            segments: [
-              ButtonSegment(value: 'weekly', label: Text(tr('rb_weekly'))),
-              ButtonSegment(value: 'monthly', label: Text(tr('rb_monthly'))),
-            ],
-            selected: {period},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => onPeriodChanged(s.first),
-          ),
+        SsrSegmented<String>(
+          expand: true,
+          segments: [
+            ('weekly', tr('rb_weekly')),
+            ('monthly', tr('rb_monthly')),
+          ],
+          selected: period,
+          onChanged: onPeriodChanged,
         ),
         if (period == 'monthly') ...[
           const SizedBox(height: SsrSpace.sm),
