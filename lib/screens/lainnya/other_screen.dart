@@ -53,7 +53,7 @@ import 'package:ssr_space/screens/lainnya/roadmap_screen.dart';
 import 'package:ssr_space/screens/workspace/org_switcher_screen.dart';
 import 'package:ssr_space/screens/auth/splash_screen.dart';
 import 'package:ssr_space/screens/dompet/wallets_screen.dart';
-import 'package:ssr_space/widgets/drib_card.dart';
+import 'package:ssr_space/widgets/labeled_section_card.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
@@ -391,6 +391,7 @@ class _OtherScreenState extends State<OtherScreen> {
     return AppBar(
       backgroundColor: Colors.transparent,
       elevation: 0,
+      leading: const SsrBackButton(),
       title: Text(
         tr('nav_profil'),
         style: Theme.of(context)
@@ -674,32 +675,6 @@ class _HubList extends StatelessWidget {
   }
 }
 
-/// Kepala seksi hub: ikon kecil biru + label (pengganti header
-/// LabeledSectionCard agar wadah bisa DribCard putih).
-class _SectionLabel extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  const _SectionLabel({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        DuoIcon(icon, size: 14, color: DribTokens.primaryOf(context)),
-        const SizedBox(width: SsrSpace.xs),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            color: DribTokens.inkOf(context),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// HEADER: kartu identitas hero (avatar inisial + nama + chip).
 /// TAHAP 8: gradient navy Dribbble, teks putih.
 class _HeaderCard extends StatelessWidget {
@@ -872,26 +847,24 @@ class _DataSectionState extends State<_DataSection> {
 
   @override
   Widget build(BuildContext context) {
-    return DribCard(
+    return LabeledSectionCard(
+      label: tr('pf_data'),
+      icon: AppIcons.transactions,
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SectionLabel(icon: AppIcons.transactions, label: tr('pf_data')),
-          const SizedBox(height: SsrSpace.xs),
+      children: [
         NavTile(
           icon: AppIcons.wallet,
           title: tr('o_wallets'),
           onTap: widget.onWallets,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.categoryFallback,
           title: tr('o_cats'),
           subtitle: tr('o_cats_s'),
           onTap: widget.onCategories,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         FutureBuilder<int>(
           future: _budgetCount,
           builder: (context, snap) {
@@ -904,74 +877,74 @@ class _DataSectionState extends State<_DataSection> {
             );
           },
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.transactions,
           title: tr('nav_transaksi'),
           onTap: widget.onHistory,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.bills,
           title: tr('rb_title'),
           onTap: widget.onBills,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.billing,
           title: tr('db_title'),
           subtitle: tr('db_sub'),
           onTap: widget.onDebts,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.transfer,
           title: tr('bs_title'),
           subtitle: tr('bs_sub'),
           onTap: widget.onSplits,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.calendar,
           title: tr('sub_title'),
           subtitle: tr('sub_sub'),
           onTap: widget.onSubs,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.topup,
           title: tr('goal_title'),
           subtitle: tr('goal_sub'),
           onTap: widget.onGoals,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.success,
           title: tr('sv30_title'),
           subtitle: tr('sv30_sub'),
           onTap: widget.onSave30,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.health,
           title: tr('game_title'),
           subtitle: tr('game_sub'),
           onTap: widget.onArcade,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.autoBadge,
           title: tr('chat_title'),
           onTap: widget.onChat,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.scan,
           title: tr('ai_scan_settings_title'),
           subtitle: tr('ai_scan_settings_sub'),
           onTap: widget.onAiScanSettings,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.scan,
           title: tr('nfc_title'),
@@ -979,7 +952,6 @@ class _DataSectionState extends State<_DataSection> {
           onTap: widget.onNfc,
         ),
       ],
-      ),
     );
   }
 }
@@ -996,13 +968,11 @@ class _TrackingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DribCard(
+    return LabeledSectionCard(
+      label: tr('pf_tracking'),
+      icon: AppIcons.tracking,
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SectionLabel(icon: AppIcons.tracking, label: tr('pf_tracking')),
-          const SizedBox(height: SsrSpace.xs),
+      children: [
         NavTile(
           icon: AppIcons.tracking,
           title: tr('o_tracking'),
@@ -1014,7 +984,6 @@ class _TrackingSection extends StatelessWidget {
           onTap: onOpen,
         ),
       ],
-      ),
     );
   }
 }
@@ -1039,48 +1008,45 @@ class _BackupSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DribCard(
+    return LabeledSectionCard(
+      label: tr('pf_backup'),
+      icon: AppIcons.backup,
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SectionLabel(icon: AppIcons.backup, label: tr('pf_backup')),
-          const SizedBox(height: SsrSpace.xs),
+      children: [
         NavTile(
           icon: AppIcons.backup,
           title: tr('o_backup'),
           subtitle: tr('o_backup_s'),
           onTap: backupBusy ? null : onBackup,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.backup,
           title: tr('bx_title'),
           subtitle: tr('bx_sub'),
           onTap: onBackupJson,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.reports,
           title: tr('nav_laporan'),
           subtitle: tr('r_dl').replaceFirst('{l}', 'CSV / PDF'),
           onTap: onExport,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.arrowDown,
           title: tr('imp_title'),
           subtitle: tr('imp_title'),
           onTap: onImportP2,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.revoke,
           title: tr('o_clearcache_t'),
           onTap: onClearCache,
         ),
       ],
-      ),
     );
   }
 }
@@ -1123,40 +1089,38 @@ class _WorkspaceSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DribCard(
+    return LabeledSectionCard(
+      label: tr('pf_workspace'),
+      icon: AppIcons.workspace,
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SectionLabel(icon: AppIcons.workspace, label: tr('pf_workspace')),
-          const SizedBox(height: SsrSpace.xs),
+      children: [
         NavTile(
           icon: AppIcons.invite,
           title: tr('o_invite'),
           subtitle: tr('o_invite_s'),
           onTap: onInvite,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.members,
           title: tr('fam_title'),
           subtitle: tr('fam_sub'),
           onTap: onFamily,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.workspaceSwitch,
           title: tr('o_switch'),
           onTap: onSwitch,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.workspace,
           title: tr('wsm_detail'),
           subtitle: orgName,
           onTap: onDetail,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         FutureBuilder<int>(
           future: _newCount(),
           builder: (context, snap) {
@@ -1169,7 +1133,7 @@ class _WorkspaceSection extends StatelessWidget {
             );
           },
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.billing,
           title: tr('o_billing'),
@@ -1177,7 +1141,6 @@ class _WorkspaceSection extends StatelessWidget {
           onTap: onBilling,
         ),
       ],
-      ),
     );
   }
 }
@@ -1190,13 +1153,11 @@ class _AppearanceSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DribCard(
+    return LabeledSectionCard(
+      label: tr('pf_appearance'),
+      icon: AppIcons.eye,
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SectionLabel(icon: AppIcons.eye, label: tr('pf_appearance')),
-          const SizedBox(height: SsrSpace.xs),
+      children: [
         ValueListenableBuilder<bool>(
           valueListenable: maskAmounts,
           builder: (context, masked, _) => SwitchListTile(
@@ -1207,14 +1168,13 @@ class _AppearanceSection extends StatelessWidget {
             onChanged: setMaskAmounts,
           ),
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.menu,
           title: tr('st_font'),
           onTap: () => onSettings('font'),
         ),
       ],
-      ),
     );
   }
 }
@@ -1227,20 +1187,17 @@ class _LangMoneySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DribCard(
+    return LabeledSectionCard(
+      label: tr('pf_langmoney'),
+      icon: AppIcons.billing,
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SectionLabel(icon: AppIcons.billing, label: tr('pf_langmoney')),
-          const SizedBox(height: SsrSpace.xs),
+      children: [
         NavTile(
           icon: AppIcons.menu,
           title: tr('st_lang'),
           onTap: () => onSettings('lang'),
         ),
       ],
-      ),
     );
   }
 }
@@ -1253,20 +1210,17 @@ class _ReminderSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DribCard(
+    return LabeledSectionCard(
+      label: tr('pf_reminder'),
+      icon: AppIcons.clock,
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SectionLabel(icon: AppIcons.clock, label: tr('pf_reminder')),
-          const SizedBox(height: SsrSpace.xs),
+      children: [
         NavTile(
           icon: AppIcons.menu,
           title: tr('st_reminder_on'),
           onTap: () => onSettings('reminder'),
         ),
       ],
-      ),
     );
   }
 }
@@ -1280,22 +1234,19 @@ class _SecuritySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DribCard(
+    return LabeledSectionCard(
+      label: tr('pf_security'),
+      icon: AppIcons.lock,
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SectionLabel(icon: AppIcons.lock, label: tr('pf_security')),
-          const SizedBox(height: SsrSpace.xs),
+      children: [
         NavTile(
           icon: AppIcons.lock,
           title: tr('st_pin'),
           onTap: () => onSettings('pin'),
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(icon: AppIcons.logout, title: tr('o_logout'), onTap: onLogout),
       ],
-      ),
     );
   }
 }
@@ -1343,13 +1294,11 @@ class _AboutSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DribCard(
+    return LabeledSectionCard(
+      label: tr('pf_about'),
+      icon: AppIcons.menu,
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SectionLabel(icon: AppIcons.menu, label: tr('pf_about')),
-          const SizedBox(height: SsrSpace.xs),
+      children: [
         NavTile(
           icon: AppIcons.autoBadge,
           title: tr('an_title'),
@@ -1362,13 +1311,13 @@ class _AboutSection extends StatelessWidget {
               : null,
           onTap: onAnnouncements,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.history,
           title: tr('rm_title'),
           onTap: onRoadmap,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.menu,
           title: tr('ab_about'),
@@ -1379,38 +1328,37 @@ class _AboutSection extends StatelessWidget {
             '${tr('sp_tagline')}\n${AppInfo.version}\n${tr('ab_credits')}',
           ),
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.reports,
           title: tr('ab_changelog'),
           onTap: onChangelog,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.error,
           title: tr('ab_help'),
           onTap: onHelp,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.invite,
           title: tr('ab_feedback'),
           onTap: _feedback,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.addUser,
           title: tr('ab_share'),
           onTap: _shareApp,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.lock,
           title: tr('ab_privacy'),
           onTap: () => _info(context, 'ab_privacy', tr('ab_privacy_body')),
         ),
       ],
-      ),
     );
   }
 }

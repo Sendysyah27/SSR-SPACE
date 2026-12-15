@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:ssr_space/theme/app_icons.dart';
+import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/strings.dart';
+import 'package:ssr_space/widgets/drib_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 
 /// Satu baris hub atau pengaturan yang bisa dicari.
 /// titleKey dan sectionKey adalah kunci tr(), en kata kunci Inggris.
@@ -397,8 +400,7 @@ class SettingsSearchDelegate extends SearchDelegate<String?> {
 
   @override
   Widget? buildLeading(BuildContext context) {
-    return IconButton(
-      icon: const DuoIcon(AppIcons.back),
+    return SsrBackButton(
       tooltip: tr('back'),
       onPressed: () => close(context, null),
     );
@@ -440,16 +442,32 @@ class _ResultList extends StatelessWidget {
     if (entries.isEmpty) {
       return Center(child: Text(tr('search_no_result')));
     }
-    return ListView.builder(
-      itemCount: entries.length,
-      itemBuilder: (_, i) {
-        final e = entries[i];
-        return ListTile(
-          title: Text(tr(e.titleKey)),
-          subtitle: Text(tr(e.sectionKey)),
-          onTap: () => onTap(e),
-        );
-      },
+    // Hasil sebagai satu kartu grup gaya iOS (pola Task 9): baris
+    // daftar dengan separator inset antar baris, tanpa separator
+    // setelah baris terakhir. Aksi ketuk tetap onTap existing.
+    return ListView(
+      padding: const EdgeInsets.all(SsrSpace.lg),
+      children: [
+        DribCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Column(
+            children: [
+              for (var i = 0; i < entries.length; i++) ...[
+                if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+                _resultRow(entries[i]),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _resultRow(SettingsSearchEntry e) {
+    return ListTile(
+      title: Text(tr(e.titleKey)),
+      subtitle: Text(tr(e.sectionKey)),
+      onTap: () => onTap(e),
     );
   }
 }

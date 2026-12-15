@@ -25,6 +25,7 @@ import 'package:ssr_space/utils/app_info.dart';
 import 'package:ssr_space/utils/datetime.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/labeled_section_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/theme/tokens.dart';
 import 'package:ssr_space/widgets/premium/premium_section_header.dart';
 import 'package:ssr_space/widgets/pin_field.dart';
@@ -115,6 +116,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: const SsrBackButton(),
         title: Text(
           tr('st_title'),
           style: Theme.of(context)
@@ -312,15 +314,18 @@ class _LangCard extends StatelessWidget {
       label: tr('st_lang'),
       icon: AppIcons.menu,
       children: [
-        SegmentedButton<String>(
-          style: ssrSegmentedStyle(context),
-          segments: const [
-            ButtonSegment(value: 'id', label: Text('Indonesia')),
-            ButtonSegment(value: 'en', label: Text('English')),
-          ],
-          selected: {value},
-          showSelectedIcon: false,
-          onSelectionChanged: (s) => onChanged(s.first),
+        ssrSegmentedContainer(
+          context,
+          SegmentedButton<String>(
+            style: ssrSegmentedStyle(context),
+            segments: const [
+              ButtonSegment(value: 'id', label: Text('Indonesia')),
+              ButtonSegment(value: 'en', label: Text('English')),
+            ],
+            selected: {value},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => onChanged(s.first),
+          ),
         ),
       ],
     );
@@ -404,7 +409,6 @@ class _FontCard extends StatelessWidget {
           max: 1.3,
           divisions: 9,
           label: value.toStringAsFixed(2),
-          activeColor: DribTokens.primary,
           onChanged: onChanged,
         ),
       ],
@@ -454,15 +458,18 @@ class _NumberFormatCard extends StatelessWidget {
       children: [
         ValueListenableBuilder<String>(
           valueListenable: numberFormat,
-          builder: (context, value, _) => SegmentedButton<String>(
-            style: ssrSegmentedStyle(context),
-            segments: const [
-              ButtonSegment(value: 'id', label: Text('1.000.000')),
-              ButtonSegment(value: 'us', label: Text('1,000,000')),
-            ],
-            selected: {value == 'us' ? 'us' : 'id'},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => setNumberFormat(s.first),
+          builder: (context, value, _) => ssrSegmentedContainer(
+            context,
+            SegmentedButton<String>(
+              style: ssrSegmentedStyle(context),
+              segments: const [
+                ButtonSegment(value: 'id', label: Text('1.000.000')),
+                ButtonSegment(value: 'us', label: Text('1,000,000')),
+              ],
+              selected: {value == 'us' ? 'us' : 'id'},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) => setNumberFormat(s.first),
+            ),
           ),
         ),
       ],
@@ -550,15 +557,18 @@ class _WeekStartCard extends StatelessWidget {
           builder: (context, value, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SegmentedButton<int>(
-                style: ssrSegmentedStyle(context),
-                segments: [
-                  ButtonSegment(value: 1, label: Text(tr('wd_1'))),
-                  ButtonSegment(value: 7, label: Text(tr('wd_7'))),
-                ],
-                selected: {value == 7 ? 7 : 1},
-                showSelectedIcon: false,
-                onSelectionChanged: (s) => setWeekStart(s.first),
+              ssrSegmentedContainer(
+                context,
+                SegmentedButton<int>(
+                  style: ssrSegmentedStyle(context),
+                  segments: [
+                    ButtonSegment(value: 1, label: Text(tr('wd_1'))),
+                    ButtonSegment(value: 7, label: Text(tr('wd_7'))),
+                  ],
+                  selected: {value == 7 ? 7 : 1},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (s) => setWeekStart(s.first),
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -590,22 +600,25 @@ class _LockTimeoutCard extends StatelessWidget {
           builder: (context, value, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SegmentedButton<int>(
-                style: ssrSegmentedStyle(context),
-                segments: [
-                  for (final m in _options)
-                    ButtonSegment(
-                      value: m,
-                      label: Text(
-                        tr('st_lock_min').replaceFirst('{n}', '$m'),
+              ssrSegmentedContainer(
+                context,
+                SegmentedButton<int>(
+                  style: ssrSegmentedStyle(context),
+                  segments: [
+                    for (final m in _options)
+                      ButtonSegment(
+                        value: m,
+                        label: Text(
+                          tr('st_lock_min').replaceFirst('{n}', '$m'),
+                        ),
                       ),
-                    ),
-                ],
-                selected: {
-                  _options.contains(value) ? value : 5,
-                },
-                showSelectedIcon: false,
-                onSelectionChanged: (s) => setLockTimeoutMinutes(s.first),
+                  ],
+                  selected: {
+                    _options.contains(value) ? value : 5,
+                  },
+                  showSelectedIcon: false,
+                  onSelectionChanged: (s) => setLockTimeoutMinutes(s.first),
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -633,7 +646,6 @@ class _TopNCard extends StatelessWidget {
         ValueListenableBuilder<bool>(
           valueListenable: reportsTopN,
           builder: (context, value, _) => SwitchListTile(
-            activeThumbColor: DribTokens.primary,
             contentPadding: EdgeInsets.zero,
             title: Text(tr('st_topn')),
             subtitle: Text(tr('st_topn_sub')),
@@ -658,25 +670,28 @@ class _ListStyleCard extends StatelessWidget {
       children: [
         ValueListenableBuilder<String>(
           valueListenable: uiListStyle,
-          builder: (context, value, _) => SegmentedButton<String>(
-            style: ssrSegmentedStyle(context),
-            segments: [
-              ButtonSegment(
-                value: 'compact',
-                label: Text(tr('st_list_compact')),
-              ),
-              ButtonSegment(
-                value: 'comfortable',
-                label: Text(tr('st_list_comfortable')),
-              ),
-            ],
-            selected: {
-              ['compact', 'comfortable'].contains(value)
-                  ? value
-                  : 'comfortable',
-            },
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => setUiListStyle(s.first),
+          builder: (context, value, _) => ssrSegmentedContainer(
+            context,
+            SegmentedButton<String>(
+              style: ssrSegmentedStyle(context),
+              segments: [
+                ButtonSegment(
+                  value: 'compact',
+                  label: Text(tr('st_list_compact')),
+                ),
+                ButtonSegment(
+                  value: 'comfortable',
+                  label: Text(tr('st_list_comfortable')),
+                ),
+              ],
+              selected: {
+                ['compact', 'comfortable'].contains(value)
+                    ? value
+                    : 'comfortable',
+              },
+              showSelectedIcon: false,
+              onSelectionChanged: (s) => setUiListStyle(s.first),
+            ),
           ),
         ),
       ],
@@ -811,16 +826,19 @@ class _ThemeCard extends StatelessWidget {
       label: tr('st_theme'),
       icon: AppIcons.eye,
       children: [
-        SegmentedButton<String>(
-          style: ssrSegmentedStyle(context),
-          segments: [
-            ButtonSegment(value: 'terang', label: Text(tr('th_terang'))),
-            ButtonSegment(value: 'gelap', label: Text(tr('th_gelap'))),
-            ButtonSegment(value: 'otomatis', label: Text(tr('th_auto'))),
-          ],
-          selected: {value},
-          showSelectedIcon: false,
-          onSelectionChanged: (s) => onChanged(s.first),
+        ssrSegmentedContainer(
+          context,
+          SegmentedButton<String>(
+            style: ssrSegmentedStyle(context),
+            segments: [
+              ButtonSegment(value: 'terang', label: Text(tr('th_terang'))),
+              ButtonSegment(value: 'gelap', label: Text(tr('th_gelap'))),
+              ButtonSegment(value: 'otomatis', label: Text(tr('th_auto'))),
+            ],
+            selected: {value},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => onChanged(s.first),
+          ),
         ),
         const SizedBox(height: SsrSpace.sm),
         Text(tr('th_theme_desc'), style: Theme.of(context).textTheme.bodySmall),
@@ -911,7 +929,6 @@ class _ReminderCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SwitchListTile(
-                    activeThumbColor: DribTokens.primary,
                     contentPadding: EdgeInsets.zero,
                     title: Text(tr('st_reminder_on')),
                     value: enabled,
@@ -1028,7 +1045,6 @@ class _WeeklySection extends StatelessWidget {
               children: [
                 const Divider(height: 1),
                 SwitchListTile(
-                  activeThumbColor: DribTokens.primary,
                   contentPadding: EdgeInsets.zero,
                   title: Text(tr('st_weekly_on')),
                   value: enabled,
@@ -1096,7 +1112,6 @@ class _WidgetCard extends StatelessWidget {
         ValueListenableBuilder<bool>(
           valueListenable: widgetToday,
           builder: (context, value, _) => SwitchListTile(
-            activeThumbColor: DribTokens.primary,
             contentPadding: EdgeInsets.zero,
             title: Text(tr('st_widget_today')),
             subtitle: Text(tr('wg_open')),
@@ -1172,7 +1187,6 @@ class _BalanceFormatCard extends StatelessWidget {
         ValueListenableBuilder<bool>(
           valueListenable: balanceShowDecimal,
           builder: (context, value, _) => SwitchListTile(
-            activeThumbColor: DribTokens.primary,
             contentPadding: EdgeInsets.zero,
             title: Text(tr('st_balance_format')),
             subtitle: Text(tr('st_balance_format_sub')),
@@ -1351,7 +1365,6 @@ class _AiCardState extends State<_AiCard> {
       children: [
         Text(tr('ai_sub'), style: Theme.of(context).textTheme.bodySmall),
         SwitchListTile(
-          activeThumbColor: DribTokens.primary,
           contentPadding: EdgeInsets.zero,
           title: Text(tr('ai_enable')),
           subtitle: Text(
@@ -1468,7 +1481,6 @@ class _BiometricCardState extends State<_BiometricCard> {
         ValueListenableBuilder<bool>(
           valueListenable: biometricEnabled,
           builder: (context, enabled, _) => SwitchListTile(
-            activeThumbColor: DribTokens.primary,
             contentPadding: EdgeInsets.zero,
             title: Text(tr('bio_t')),
             subtitle: Text(
