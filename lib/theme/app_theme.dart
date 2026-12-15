@@ -48,6 +48,25 @@ class Ind {
   static const fillL = Color(0x1F767680);
   static const fillD = Color(0xFF2C2C2E);
   static const onPrimaryD = Color(0xFF000000);
+  // Mesh/glass premium (spec glass §5): blob latar statis + permukaan
+  // kaca simulasi. Nilai ARGB persis Interfaces Task 1; kontras teks di
+  // atas kompositnya dipin grup 'mesh dan kaca fondasi' di
+  // test/ios_chrome_test.dart.
+  static const meshMintL = Color(0x4D9FD8C0);
+  static const meshPeachL = Color(0x42F2C894);
+  static const meshSkyL = Color(0x38A8C8EC);
+  static const meshEmeraldD = Color(0x800E4B44);
+  static const meshTealD = Color(0x730A3B35);
+  static const meshGoldD = Color(0x1FC9A227);
+  static const glassFillL = Color(0x9EFFFFFF);
+  static const glassFillSoftL = Color(0x73FFFFFF);
+  static const glassFillD = Color(0x14FFFFFF);
+  static const glassFillSoftD = Color(0x0AFFFFFF);
+  static const glassBorderL = Color(0xA6FFFFFF);
+  static const glassBorderD = Color(0x29FFFFFF);
+  static const glassBarL = Color(0x8CFFFFFF);
+  static const glassBarD = Color(0x73000000);
+  static const segmentThumbDark = Color(0xFF48484A);
   // Semantik iOS (brief §1.1): KHUSUS grafik/fill besar, BUKAN teks
   // (di putih gagal AA: green ±2.2, orange ±2.1). Teks makna tetap
   // emerald/rust/gold-dark yang lolos AA. Deviasi tercatat (R-37).
@@ -117,7 +136,7 @@ class AppTheme {
       scaffoldBackgroundColor: Ind.groupedL,
       colorScheme: scheme,
       appBarTheme: const AppBarTheme(
-        backgroundColor: Ind.groupedL,
+        backgroundColor: Ind.glassBarL,
         foregroundColor: Ind.labelL,
         elevation: 0,
         centerTitle: false,
@@ -341,7 +360,7 @@ class AppTheme {
       scaffoldBackgroundColor: Ind.groupedD,
       colorScheme: scheme,
       appBarTheme: const AppBarTheme(
-        backgroundColor: Ind.groupedD,
+        backgroundColor: Ind.glassBarD,
         foregroundColor: Ind.labelD,
         elevation: 0,
         centerTitle: false,

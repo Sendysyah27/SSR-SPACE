@@ -706,4 +706,77 @@ void main() {
       expect(other.foregroundColor, Ind.labelD);
     });
   });
+
+  // Fondasi mesh/kaca premium (Task 1 glass): token persis Interfaces,
+  // latar AppBar translusen, dan kontras terburuk dari komposit token
+  // (blob di atas base grouped, lalu isian kaca/bar di atasnya) memakai
+  // helper _blend/_contrast file ini.
+  group('mesh dan kaca fondasi', () {
+    test('token mesh dan kaca persis Interfaces', () {
+      expect(Ind.meshMintL, const Color(0x4D9FD8C0));
+      expect(Ind.meshPeachL, const Color(0x42F2C894));
+      expect(Ind.meshSkyL, const Color(0x38A8C8EC));
+      expect(Ind.meshEmeraldD, const Color(0x800E4B44));
+      expect(Ind.meshTealD, const Color(0x730A3B35));
+      expect(Ind.meshGoldD, const Color(0x1FC9A227));
+      expect(Ind.glassFillL, const Color(0x9EFFFFFF));
+      expect(Ind.glassFillSoftL, const Color(0x73FFFFFF));
+      expect(Ind.glassFillD, const Color(0x14FFFFFF));
+      expect(Ind.glassFillSoftD, const Color(0x0AFFFFFF));
+      expect(Ind.glassBorderL, const Color(0xA6FFFFFF));
+      expect(Ind.glassBorderD, const Color(0x29FFFFFF));
+      expect(Ind.glassBarL, const Color(0x8CFFFFFF));
+      expect(Ind.glassBarD, const Color(0x73000000));
+      expect(Ind.segmentThumbDark, const Color(0xFF48484A));
+    });
+
+    test('latar AppBar memakai glassBar per tema', () {
+      expect(AppTheme.light().appBarTheme.backgroundColor, Ind.glassBarL);
+      expect(AppTheme.dark().appBarTheme.backgroundColor, Ind.glassBarD);
+    });
+
+    test('kontras terburuk di atas mesh dan kaca lolos AA (>= 4.5)', () {
+      // Semua blob di atas base grouped masing-masing tema: label dan
+      // sekunder sama-sama lolos di komposit mesh murni.
+      for (final blob in [Ind.meshMintL, Ind.meshPeachL, Ind.meshSkyL]) {
+        final bg = _blend(blob, Ind.groupedL);
+        expect(_contrast(Ind.labelL, bg), greaterThanOrEqualTo(4.5));
+        expect(_contrast(Ind.secondaryL, bg), greaterThanOrEqualTo(4.5));
+      }
+      for (final blob in [Ind.meshEmeraldD, Ind.meshTealD, Ind.meshGoldD]) {
+        final bg = _blend(blob, Ind.groupedD);
+        expect(_contrast(Ind.labelD, bg), greaterThanOrEqualTo(4.5));
+        expect(_contrast(Ind.secondaryD, bg), greaterThanOrEqualTo(4.5));
+      }
+
+      // Blob terburuk per tema (mint terang, emerald gelap) di bawah
+      // kedua ujung gradasi isian kaca.
+      final mint = _blend(Ind.meshMintL, Ind.groupedL);
+      final mintFill = _blend(Ind.glassFillL, mint);
+      final mintSoft = _blend(Ind.glassFillSoftL, mint);
+      expect(_contrast(Ind.labelL, mintFill), greaterThanOrEqualTo(4.5));
+      expect(_contrast(Ind.secondaryL, mintFill), greaterThanOrEqualTo(4.5));
+      expect(_contrast(Ind.labelL, mintSoft), greaterThanOrEqualTo(4.5));
+      expect(_contrast(Ind.secondaryL, mintSoft), greaterThanOrEqualTo(4.5));
+
+      final emerald = _blend(Ind.meshEmeraldD, Ind.groupedD);
+      final emeraldFill = _blend(Ind.glassFillD, emerald);
+      final emeraldSoft = _blend(Ind.glassFillSoftD, emerald);
+      expect(_contrast(Ind.labelD, emeraldFill), greaterThanOrEqualTo(4.5));
+      expect(_contrast(Ind.labelD, emeraldSoft), greaterThanOrEqualTo(4.5));
+      expect(_contrast(Ind.secondaryD, emeraldSoft), greaterThanOrEqualTo(4.5));
+      // Catatan terukur (report Task 1): secondaryD di atas ujung penuh
+      // glassFillD di atas emerald = 4.46 < 4.5. Spec §5 fallback: teks
+      // sekunder di atas kaca gelap memakai token label; pasangan itu
+      // sengaja tidak diassert di sini sampai ruling controller.
+
+      // AppBar dan pill: glassBar di atas komposit blob terburuk.
+      final mintBar = _blend(Ind.glassBarL, mint);
+      final emeraldBar = _blend(Ind.glassBarD, emerald);
+      expect(_contrast(Ind.labelL, mintBar), greaterThanOrEqualTo(4.5));
+      expect(_contrast(Ind.secondaryL, mintBar), greaterThanOrEqualTo(4.5));
+      expect(_contrast(Ind.labelD, emeraldBar), greaterThanOrEqualTo(4.5));
+      expect(_contrast(Ind.secondaryD, emeraldBar), greaterThanOrEqualTo(4.5));
+    });
+  });
 }

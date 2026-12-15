@@ -138,3 +138,86 @@ BoxDecoration glassSliverDecoration({
     border: Border.all(color: borderColor, width: 0.5),
   );
 }
+
+/// Latar mesh statis premium glass: base grouped per tema plus tiga
+/// blob radial di sudut-sudutnya (peran token spec §5). Tanpa animasi
+/// dan tanpa backdrop filter; pemakai menaruhnya sebagai lapisan
+/// belakang di dalam Stack. Blob terang: mint kanan-atas, peach
+/// kiri-atas, sky kanan-bawah. Blob gelap: emerald kiri-bawah, teal
+/// kanan-atas, gold kanan-bawah.
+class MeshBackground extends StatelessWidget {
+  const MeshBackground({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: dark ? Ind.groupedD : Ind.groupedL,
+            ),
+          ),
+          if (dark) ...[
+            _meshBlob(Ind.meshTealD, 380, top: -120, right: -140),
+            _meshBlob(Ind.meshEmeraldD, 420, bottom: -140, left: -120),
+            _meshBlob(Ind.meshGoldD, 320, bottom: -160, right: -140),
+          ] else ...[
+            _meshBlob(Ind.meshPeachL, 380, top: -120, left: -140),
+            _meshBlob(Ind.meshMintL, 420, top: -140, right: -120),
+            _meshBlob(Ind.meshSkyL, 360, bottom: -140, right: -120),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+Widget _meshBlob(
+  Color color,
+  double size, {
+  double? top,
+  double? left,
+  double? right,
+  double? bottom,
+}) {
+  return Positioned(
+    top: top,
+    left: left,
+    right: right,
+    bottom: bottom,
+    child: SizedBox(
+      width: size,
+      height: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [color, color.withAlpha(0)]),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Dekorasi permukaan kaca simulasi bersama: gradasi diagonal
+/// glassFill ke glassFillSoft plus border glassBorder per tema,
+/// tanpa bayangan.
+BoxDecoration glassDecoration(BuildContext context, {double radius = 16}) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: dark
+          ? const [Ind.glassFillD, Ind.glassFillSoftD]
+          : const [Ind.glassFillL, Ind.glassFillSoftL],
+    ),
+    border: Border.all(
+      color: dark ? Ind.glassBorderD : Ind.glassBorderL,
+      width: 0.5,
+    ),
+    borderRadius: BorderRadius.circular(radius),
+  );
+}
