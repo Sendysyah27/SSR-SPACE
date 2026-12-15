@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:ssr_space/models/wallet.dart';
+
 const walletUsageCap = 50;
 const _maxHit = 9999;
 
@@ -30,6 +32,19 @@ List<String> sortIdsByUse(Map<String, int> counts, Map<String, String> names) {
       return (names[a] ?? a).compareTo(names[b] ?? b);
     });
   return ids;
+}
+
+/// Id dompet default pengaturan bila masih ada di daftar; selain
+/// itu null (pemanggil menentukan fallback sendiri: sheet input
+/// membiarkan kosong untuk dipilih manual, sheet Ollo jatuh ke
+/// dompet pertama). Satu sumber untuk kedua pembaca agar setting
+/// yang sama tidak ditafsir berbeda antar jalur input.
+String? resolveDefaultWalletId(List<Wallet> wallets, String defaultId) {
+  if (defaultId.isEmpty) return null;
+  for (final w in wallets) {
+    if (w.id == defaultId) return w.id;
+  }
+  return null;
 }
 
 String encodeUsage(Map<String, int> counts) => jsonEncode(counts);

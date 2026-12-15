@@ -21,6 +21,7 @@ import 'package:ssr_space/services/ai_scan_note_builder.dart';
 import 'package:ssr_space/services/receipt_currency.dart';
 import 'package:ssr_space/services/receipt_scan_validate.dart';
 import 'package:ssr_space/services/vision_scan_service.dart';
+import 'package:ssr_space/services/wallet_usage.dart';
 import 'package:ssr_space/widgets/scan_error_sheet.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
@@ -331,8 +332,15 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
         ? 'Belanja'
         : (cats.isEmpty ? '' : cats.first);
     if (widget.wallets.isNotEmpty) {
-      _walletId = widget.wallets.first.id;
-      _currencyCode = widget.wallets.first.currency;
+      // Dompet default pengaturan menang bila ada di daftar; selain
+      // itu dompet pertama (perilaku lama). Mata uang mengikuti
+      // dompet terpilih, bukan selalu dompet pertama.
+      final chosenId =
+          resolveDefaultWalletId(widget.wallets, defaultWalletId.value) ??
+          widget.wallets.first.id;
+      _walletId = chosenId;
+      _currencyCode =
+          widget.wallets.firstWhere((w) => w.id == chosenId).currency;
     }
     _applyInitialDraft();
     if (widget.autoScan) {

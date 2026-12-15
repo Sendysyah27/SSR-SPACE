@@ -41,7 +41,17 @@ class TransactionsScreen extends StatefulWidget {
 
   /// Drill dari Laporan: filter kategori langsung aktif.
   final String? initialCategory;
-  const TransactionsScreen({super.key, this.initialMonth, this.initialCategory});
+
+  /// True hanya saat dipasang MainShell di atas mesh; push lain
+  /// memakai scaffold solid grouped.
+  final bool embeddedInShell;
+
+  const TransactionsScreen({
+    super.key,
+    this.initialMonth,
+    this.initialCategory,
+    this.embeddedInShell = false,
+  });
   @override
   State<TransactionsScreen> createState() => TransactionsScreenState();
 }
@@ -340,6 +350,7 @@ class TransactionsScreenState extends State<TransactionsScreen> {
     if (noOrg) {
       return _TxStateScaffold(
         onAdd: _openAdd,
+        embeddedInShell: widget.embeddedInShell,
         body: EmptyView(
           icon: AppIcons.workspace,
           illustration: 'assets/illustrations/empty_undangan.svg',
@@ -351,16 +362,22 @@ class TransactionsScreenState extends State<TransactionsScreen> {
       );
     }
     if (loading) {
-      return _TxStateScaffold(onAdd: _openAdd, body: const TxListSkeleton());
+      return _TxStateScaffold(
+        onAdd: _openAdd,
+        embeddedInShell: widget.embeddedInShell,
+        body: const TxListSkeleton(),
+      );
     }
     if (err != null) {
       return _TxStateScaffold(
         onAdd: _openAdd,
+        embeddedInShell: widget.embeddedInShell,
         body: ErrorView(message: err!, onRetry: _load),
       );
     }
     return _TxStateScaffold(
       onAdd: _openAdd,
+      embeddedInShell: widget.embeddedInShell,
       body: _TxListBody(
         month: month,
         onMonthChanged: _onMonthChanged,
@@ -588,13 +605,20 @@ class _NoWalletBanner extends StatelessWidget {
 class _TxStateScaffold extends StatelessWidget {
   final Widget body;
   final VoidCallback onAdd;
+  final bool embeddedInShell;
 
-  const _TxStateScaffold({required this.body, required this.onAdd});
+  const _TxStateScaffold({
+    required this.body,
+    required this.onAdd,
+    required this.embeddedInShell,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: embeddedInShell
+          ? Colors.transparent
+          : DribTokens.bgOf(context),
       appBar: AppBar(
         elevation: 0,
         actions: [

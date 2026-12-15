@@ -293,14 +293,8 @@ class _TxInputSheetState extends State<TxInputSheet> {
 
   /// Dompet default pengaturan (bila masih ada di daftar). Null = pilih
   /// manual / urutan Most-used seperti biasa.
-  String? _defaultWallet() {
-    final dw = defaultWalletId.value;
-    if (dw.isEmpty) return null;
-    for (final w in widget.wallets) {
-      if (w.id == dw) return dw;
-    }
-    return null;
-  }
+  String? _defaultWallet() =>
+      resolveDefaultWalletId(widget.wallets, defaultWalletId.value);
 
   @override
   void dispose() {

@@ -54,7 +54,11 @@ import 'package:ssr_space/widgets/tx_row.dart';
 import 'package:ssr_space/widgets/tx_detail_sheet.dart';
 
 class ReportsScreen extends StatefulWidget {
-  const ReportsScreen({super.key});
+  /// True hanya saat dipasang MainShell di atas mesh; push lain
+  /// memakai scaffold solid grouped.
+  final bool embeddedInShell;
+
+  const ReportsScreen({super.key, this.embeddedInShell = false});
   @override
   State<ReportsScreen> createState() => ReportsScreenState();
 }
@@ -535,10 +539,16 @@ class ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return const _ReportsScaffold(ReportSkeleton());
+      return _ReportsScaffold(
+        const ReportSkeleton(),
+        embeddedInShell: widget.embeddedInShell,
+      );
     }
     if (err != null) {
-      return _ReportsScaffold(ErrorView(message: err!, onRetry: _load));
+      return _ReportsScaffold(
+        ErrorView(message: err!, onRetry: _load),
+        embeddedInShell: widget.embeddedInShell,
+      );
     }
     final figs = _figuresFromFold(filterByWallet(items, filterWallet));
     return _ReportsScaffold(
@@ -565,6 +575,7 @@ class ReportsScreenState extends State<ReportsScreen> {
           ),
         ],
       ),
+      embeddedInShell: widget.embeddedInShell,
     );
   }
 
@@ -1238,12 +1249,16 @@ class _RecapRow extends StatelessWidget {
 
 class _ReportsScaffold extends StatelessWidget {
   final Widget body;
-  const _ReportsScaffold(this.body);
+  final bool embeddedInShell;
+
+  const _ReportsScaffold(this.body, {this.embeddedInShell = false});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: embeddedInShell
+          ? Colors.transparent
+          : DribTokens.bgOf(context),
       appBar: AppBar(
         elevation: 0,
       ),

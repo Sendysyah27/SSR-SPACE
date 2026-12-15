@@ -2,6 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ssr_space/models/wallet.dart';
+import 'package:ssr_space/screens/budget/budgets_screen.dart';
+import 'package:ssr_space/services/wallet_usage.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/theme/tokens.dart';
@@ -842,6 +846,49 @@ void main() {
       expect(_contrast(Ind.secondaryL, mintBar), greaterThanOrEqualTo(4.5));
       expect(_contrast(Ind.labelD, emeraldBar), greaterThanOrEqualTo(4.5));
       expect(_contrast(Ind.secondaryD, emeraldBar), greaterThanOrEqualTo(4.5));
+    });
+  });
+
+  // Regresi fix 2026-12-15: layar tab ganda (tab + push) tidak boleh
+  // transparan saat di luar shell, dan sheet Ollo membaca dompet
+  // default pengaturan lewat resolver bersama.
+  group('regresi scaffold layar ganda dan dompet default', () {
+    testWidgets('BudgetsScreen di luar shell memakai scaffold solid grouped', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        MaterialApp(theme: AppTheme.light(), home: const BudgetsScreen()),
+      );
+      await tester.pump();
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+      expect(scaffold.backgroundColor, Ind.groupedL);
+    });
+
+    testWidgets('BudgetsScreen embedded di shell tetap transparan', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: const BudgetsScreen(embeddedInShell: true),
+        ),
+      );
+      await tester.pump();
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+      expect(scaffold.backgroundColor, Colors.transparent);
+    });
+
+    test('resolveDefaultWalletId: default menang, selain itu null', () {
+      final wallets = [
+        Wallet(id: '1', orgId: 'o', name: 'Blue Bca', type: 'bank'),
+        Wallet(id: '2', orgId: 'o', name: 'DANA', type: 'ewallet'),
+      ];
+      expect(resolveDefaultWalletId(wallets, '2'), '2');
+      expect(resolveDefaultWalletId(wallets, ''), isNull);
+      expect(resolveDefaultWalletId(wallets, 'id-stale'), isNull);
+      expect(resolveDefaultWalletId(const [], '2'), isNull);
     });
   });
 }

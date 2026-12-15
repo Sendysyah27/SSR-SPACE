@@ -41,7 +41,12 @@ import 'package:ssr_space/widgets/tx_type_selector.dart';
 import 'package:ssr_space/widgets/success_lottie.dart';
 
 class BudgetsScreen extends StatefulWidget {
-  const BudgetsScreen({super.key});
+  /// True hanya saat dipasang MainShell di atas mesh (scaffold
+  /// transparan). Pemakaian push lain memakai scaffold solid grouped
+  /// agar latar tidak jatuh ke warna dasar jendela aplikasi.
+  final bool embeddedInShell;
+
+  const BudgetsScreen({super.key, this.embeddedInShell = false});
   @override
   State<BudgetsScreen> createState() => BudgetsScreenState();
 }
@@ -333,7 +338,9 @@ class BudgetsScreenState extends State<BudgetsScreen> {
   Widget build(BuildContext context) {
     if (loading) {
       return Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: widget.embeddedInShell
+            ? Colors.transparent
+            : DribTokens.bgOf(context),
         appBar: AppBar(
           elevation: 0,
         ),
@@ -342,7 +349,9 @@ class BudgetsScreenState extends State<BudgetsScreen> {
     }
     if (err != null) {
       return Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: widget.embeddedInShell
+            ? Colors.transparent
+            : DribTokens.bgOf(context),
         appBar: AppBar(
           elevation: 0,
         ),
@@ -351,7 +360,9 @@ class BudgetsScreenState extends State<BudgetsScreen> {
     }
     final items = data?.items ?? [];
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: widget.embeddedInShell
+          ? Colors.transparent
+          : DribTokens.bgOf(context),
       appBar: AppBar(
         elevation: 0,
         actions: [

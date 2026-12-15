@@ -1,5 +1,19 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.86.1+317
+
+1. Perbaikan tampilan Anggaran: layar Anggaran kini tampil benar saat dibuka dari luar tab, tidak lagi gelap sulit dibaca.
+2. Form catat kini memakai dompet default dari Pengaturan sebagai pilihan awal.
+3. Data dan catatan Anda tidak berubah.
+
+## What's new in 2.86.1+317
+
+1. Budget screen fix: the Budget screen now displays correctly when opened from outside the tab, no longer dark and hard to read.
+2. The entry form now starts from your default wallet in Settings.
+3. Your data and records are unchanged.
+
+Versi terpasang: 2.86.1+317.
+
 ## Yang baru di 2.86.0+316
 
 1. Tampilan kaca baru di tema terang dan gelap: latar gradasi halus di belakang layar dan permukaan kaca lembut pada kartu-kartu utama — angka tetap terbaca jelas.
