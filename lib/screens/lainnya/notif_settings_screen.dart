@@ -608,27 +608,27 @@ class _BankMappingCard extends StatelessWidget {
               tr('nt_nowallet'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
-          for (final app in watchedApps) ...[
-            const Divider(height: 1, indent: 16, endIndent: 16),
+          for (var i = 0; i < watchedApps.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
             BankTrackRow(
-              label: app.label,
+              label: watchedApps[i].label,
               subtitle: [
                 tr('nt_wallet').replaceFirst(
                   '{w}',
-                  resolveWalletName(app.label) ?? tr('nt_wallet_unset'),
+                  resolveWalletName(watchedApps[i].label) ?? tr('nt_wallet_unset'),
                 ),
-                if ((catFor[app.label] ?? '').isNotEmpty)
-                  tr('nt_cat').replaceFirst('{c}', catFor[app.label] ?? ''),
+                if ((catFor[watchedApps[i].label] ?? '').isNotEmpty)
+                  tr('nt_cat').replaceFirst('{c}', catFor[watchedApps[i].label] ?? ''),
               ].join(' | '),
-              value: perApp[app.label] ?? true,
-              onChanged: (v) => onToggle(app.label, v),
-              walletConflict: isWalletConflict(app.label),
+              value: perApp[watchedApps[i].label] ?? true,
+              onChanged: (v) => onToggle(watchedApps[i].label, v),
+              walletConflict: isWalletConflict(watchedApps[i].label),
               showMapping: wallets.isNotEmpty,
-              walletValue: walletFor[app.label],
+              walletValue: walletFor[watchedApps[i].label],
               wallets: wallets,
-              onWalletChanged: (v) => onWallet(app.label, v),
-              categoryValue: catFor[app.label] ?? '',
-              onCategoryChanged: (v) => onCategory(app.label, v),
+              onWalletChanged: (v) => onWallet(watchedApps[i].label, v),
+              categoryValue: catFor[watchedApps[i].label] ?? '',
+              onCategoryChanged: (v) => onCategory(watchedApps[i].label, v),
             ),
           ],
         ],

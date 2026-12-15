@@ -119,7 +119,7 @@ class _AiScanSettingsScreenState extends State<AiScanSettingsScreen> {
                         _save(_settings.copyWith(enabled: v)),
                   ),
                 ),
-                const Divider(height: 24, color: DribTokens.border),
+                const SizedBox(height: 24),
                 Text(
                   tr('ai_scan_note_order_title'),
                   style: TextStyle(
@@ -175,7 +175,7 @@ class _AiScanSettingsScreenState extends State<AiScanSettingsScreen> {
                       ),
                     ),
                   ),
-                const Divider(height: 24, color: DribTokens.border),
+                const SizedBox(height: 24),
                 TextField(
                   controller: _ownerC,
                   decoration: InputDecoration(
