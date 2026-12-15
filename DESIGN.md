@@ -16,7 +16,27 @@ Satu arah aktif: chrome mengikuti pola iOS, identitas SSR tetap. Spec otoritatif
 - Nominal adalah fokus: tabular, selalu lewat `rp()`/`amt()`.
 - Radius: kartu grup 16, hero 20, input 10, tile 10, tombol 14, chip 8,
   pill 999 hanya untuk status/tag. Bayangan hanya hero melayang, kartu
-  saldo gradient, dialog/sheet beralasan, dan tombol + shell.
+  saldo gradient, dialog/sheet beralasan, dan pill tab bar melayang.
+
+### Lapisan kaca terukur (2026-12-15)
+
+Di atas fondasi iOS hibrida ada lapisan glass terukur (spec
+`docs/superpowers/specs/2026-12-15-glass-premium-design.md`, plan:
+`docs/superpowers/plans/2026-12-15-glass-premium.md`): mesh aurora statis
+token bagian Palette di belakang shell, dan kaca simulasi translusen
+hanya pada daftar permukaan tertutup berikut — AppBar (`glassBar` tema),
+pill tab bar, hero saldo (border specular di atas gradient Tema Kartu
+existing, isi gradient tidak berubah), kartu ringkasan Beranda dari
+registry dashboard + 4 tile pintasan (kartu grafik periode tetap solid),
+kartu tabungan Budget, kartu ringkasan Laporan, kartu total Dompet, dan
+kontainer segmented bersama (token `fill`). Di luar daftar ini semua
+kartu, baris, form, sheet, PIN, dan bubble chat tetap solid. Rilis ini
+tanpa `BackdropFilter`: blur real-time diabaikan karena biaya GPU di HP
+kelas bawah, dan latar di belakang kaca memang mesh statis sehingga
+translusensi warna setara visualnya; blur asli hanya follow-up terbatas
+tab bar bila bukti performa mendukung. Override dosis antislop R-10/R-13
+(kaca/glow) tercatat di spec bagian 3 dan hanya berlaku pada daftar
+tertutup ini.
 
 ## Dials
 
@@ -45,6 +65,15 @@ Token di `Ind` (`lib/theme/app_theme.dart`), kedua tema simetris:
   slot kategori tidak berubah — itu identitas data, bukan chrome.
 - Semua pasangan teks baru minimal rasio 4.5 (normal) atau 3.0
   (besar/grafis). Angka terukur per pasangan di spec bagian 5.
+- Mesh statis (token `Ind`, spec glass bagian 5): terang di atas grouped —
+  `meshMintL #9FD8C0` alpha 0.30, `meshPeachL #F2C894` alpha 0.26,
+  `meshSkyL #A8C8EC` alpha 0.22. Gelap di atas hitam — `meshEmeraldD
+  #0E4B44` alpha 0.40, `meshTealD #0A3B35` alpha 0.45, `meshGoldD #C9A227`
+  alpha 0.12.
+- Permukaan kaca: isian gradasi `glassFill` (terang putih 0.62 → 0.45;
+  gelap putih 0.08 → 0.04), border specular `glassBorder` (terang putih
+  0.65; gelap putih 0.16), latar bar `glassBar` (terang putih 0.55; gelap
+  hitam 0.45). Nilai token lama tidak berubah.
 
 ## Tipografi
 
@@ -83,15 +112,19 @@ ada hairline setelah baris terakhir). Label seksi adalah header footnote
 berulang.
 
 Sheet mengikuti chrome yang sama: radius atas 20, isi dibungkus kartu
-grup bila cocok. Satu grabber per route: route opak memakai handle
-tema, route transparan dengan wadah kustom mematikan handle tema
-(`showDragHandle: false`) dan menggambar grabber kustomnya sendiri di
-dalam wadah. Dialog radius 14.
+grup bila cocok. Satu grabber per route: route opak memakai handle tema
+opak (`showDragHandle: true` dari tema), route transparan dengan wadah
+kustom mematikan handle tema (`showDragHandle: false`) dan menggambar
+grabber kustomnya sendiri di dalam wadah. Dialog radius 14.
 
 ## Kontrol
 
-- Segmented iOS: kontainer fill, segmen terpilih permukaan terangkat,
-  teks terpilih w600 label, tidak terpilih secondary.
+- Segmented iOS (`SsrSegmented` bersama): kontainer token `fill` radius
+  pill dengan padding dalam 2; segmen terpilih adalah thumb melayang
+  terangkat (border separator tipis + bayangan lembut satu level pada
+  thumb saja, warna beranimasi 150ms), teks terpilih w600 label, tidak
+  terpilih secondary; target sentuh minimum 44. `TxTypeSelector` tetap
+  API publik di atas widget ini.
 - Switch mengikuti tema: track terpilih primer, thumb terpilih putih,
   outline track transparan. Tanpa widget switch custom.
 - Tombol primer solid radius 14 tanpa gradient/glow; tombol ikon 44x44
@@ -106,13 +139,17 @@ tanpa parallax.
 
 ## Navigasi
 
-- Tab bar datar 4 tab (Beranda, Transaksi, Budget, Laporan): kontainer
-  permukaan alpha 0.94 di atas grup, hairline atas 0.5, ikon 24,
-  label 10 (w500 tidak terpilih, w600 terpilih), warna terpilih primer.
-  Tidak ada indikator pill di belakang tab terpilih.
+- Tab bar pill kaca melayang 4 tab (Beranda, Transaksi, Budget, Laporan):
+  margin horizontal 16, margin bawah 12 + safe area, tinggi isi 60,
+  radius pill penuh, latar `glassBar` + border `glassBorder`, satu
+  bayangan melayang shell; ikon 24, label 10 (w500 tidak terpilih, w600
+  terpilih), slot ketuk mengisi tinggi pill. Ia menempati slot
+  `bottomNavigationBar` sehingga tinggi pill mengurangi area body secara
+  struktural — konten terakhir tidak tertutup.
 - Profil adalah route (bukan tab), dibuka dari avatar Beranda.
-- Tombol + tengah flat diameter 48 (satu-satunya bayangan melayang di
-  shell) membuka sheet Aksi Cepat; bukan tab kelima.
+- Tombol + adalah lingkaran 48 primer solid di dalam pill (slot tengah
+  kelima, bukan tab) membuka sheet Aksi Cepat; karena di dalam bar, ia
+  tidak lagi melayang di atas konten yang di-scroll.
 - Large Title hanya di 4 tab akar sebagai item pertama scroll view —
   judul AppBar kompak keempat tab dikosongkan, semua aksi AppBar tetap
   muncul tepat satu kali. Halaman push mempertahankan judul AppBar
@@ -120,17 +157,20 @@ tanpa parallax.
 
 ## Batas sadar (pengecualian yang disetujui)
 
-- Tanpa blur asli: translusensi tab bar disimulasi alpha 0.94
-  (performa). Tidak ada `CupertinoApp`, tidak ada `BackdropFilter`.
+- Tanpa blur asli di rilis kaca v1: kaca disimulasi translusensi warna
+  di atas mesh statis (performa HP kelas bawah); tidak ada
+  `BackdropFilter`. Tidak ada `CupertinoApp`.
 - Tanpa SF Pro: tipografi tetap Plus Jakarta Sans.
 - Ripple Material dipertahankan sebagai umpan balik tekan.
 - Large Title tidak sticky: ikut tergulung saat scroll; orientasi
   dijaga tab bar aktif plus AppBar kompak beraksi.
 - Hero saldo gradient adalah pengecualian: pilihan Tema Kartu pengguna
-  (`cardTheme`) tetap berfungsi persis. Semua kartu grup lain datar;
-  tidak ada gradient chrome baru dari pengecualian ini.
+  (`cardTheme`) tetap berfungsi persis dengan border specular
+  `glassBorder` di atasnya (isi gradient tidak berubah). Di luar daftar
+  permukaan kaca tertutup, semua kartu grup lain datar; tidak ada
+  gradient chrome baru dari pengecualian ini.
 - PIN dots dipertahankan: titik `PinField` existing (terisi = titik
-  penuh warna label tema, kosong = transparan dengan cincin separator
+  penuh warna label tema penuh, kosong = transparan dengan cincin separator
   penuh, kolom aktif = primer penuh, error destruktif); logika
   `pinKeyInput`/auto-verify tidak berubah.
 

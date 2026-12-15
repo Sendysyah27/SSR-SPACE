@@ -1,5 +1,21 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.86.0+316
+
+1. Tampilan kaca baru di tema terang dan gelap: latar gradasi halus di belakang layar dan permukaan kaca lembut pada kartu-kartu utama — angka tetap terbaca jelas.
+2. Tab bar bawah kini pill kaca melayang, dengan tombol + di tengah di dalam bar untuk membuka aksi cepat.
+3. Kontrol segmented kini memiliki thumb melayang terpisah yang jelas menandai pilihan aktif.
+4. Warna penanda uang tetap sama — hijau untuk masuk, merah untuk keluar, emas untuk tabungan. Data dan catatan Anda tidak berubah.
+
+## What's new in 2.86.0+316
+
+1. New glass look in both light and dark themes: a soft gradient backdrop behind the screens and gentle glass surfaces on the main cards — numbers stay clearly readable.
+2. The bottom tab bar is now a floating glass pill, with the + button in the center inside the bar for quick actions.
+3. Segmented controls now have a separate floating thumb that clearly marks the active choice.
+4. Money color cues stay the same — green for income, red for expenses, gold for savings. Your data and records are unchanged.
+
+Versi terpasang: 2.86.0+316.
+
 ## Yang baru di 2.85.0+315
 
 1. Tampilan baru ala iOS di tema terang dan gelap: latar grup dengan kartu-kartu datar dan garis pemisah halus, judul besar di Beranda, Transaksi, Budget, dan Laporan.
