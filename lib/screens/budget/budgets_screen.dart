@@ -332,9 +332,8 @@ class BudgetsScreenState extends State<BudgetsScreen> {
   Widget build(BuildContext context) {
     if (loading) {
       return Scaffold(
-        backgroundColor: DribTokens.bgOf(context),
+        backgroundColor: Colors.transparent,
         appBar: AppBar(
-          backgroundColor: Colors.transparent,
           elevation: 0,
         ),
         body: const BudgetListSkeleton(),
@@ -342,9 +341,8 @@ class BudgetsScreenState extends State<BudgetsScreen> {
     }
     if (err != null) {
       return Scaffold(
-        backgroundColor: DribTokens.bgOf(context),
+        backgroundColor: Colors.transparent,
         appBar: AppBar(
-          backgroundColor: Colors.transparent,
           elevation: 0,
         ),
         body: ErrorView(message: err!, onRetry: _load),
@@ -352,9 +350,8 @@ class BudgetsScreenState extends State<BudgetsScreen> {
     }
     final items = data?.items ?? [];
     return Scaffold(
-      backgroundColor: DribTokens.bgOf(context),
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
           Padding(

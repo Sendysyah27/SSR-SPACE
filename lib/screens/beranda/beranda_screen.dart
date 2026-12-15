@@ -1510,11 +1510,9 @@ class BerandaScreenState extends State<BerandaScreen> {
         ? '?'
         : orgName.trim()[0].toUpperCase();
     return Scaffold(
-      backgroundColor: DribTokens.bgOf(context),
+      backgroundColor: Colors.transparent,
       extendBodyBehindAppBar: false,
       appBar: AppBar(
-        // Paper Ledger: AppBar menyatu dengan kertas, bukan permukaan putih.
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         leading: Padding(
           padding: const EdgeInsets.only(left: 12),
           child: InkWell(

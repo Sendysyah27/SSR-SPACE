@@ -19,6 +19,7 @@ import 'package:ssr_space/services/transaction_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
+import 'package:ssr_space/theme/glass.dart';
 import 'package:ssr_space/screens/lainnya/ai_chat_screen.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
@@ -385,86 +386,49 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final primary = dark ? Ind.primaryD : Ind.primaryL;
-    final glyph = dark ? Ind.onPrimaryD : Colors.white;
-    return Scaffold(
-      body: Stack(
-        children: [
-          Column(
+    return Stack(
+      children: [
+        const Positioned.fill(child: MeshBackground()),
+        Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Column(
             children: [
-          ValueListenableBuilder<bool>(
-            valueListenable: netOnline,
-            builder: (context, online, _) => online
-                ? const SizedBox.shrink()
-                : _OfflineBar(onRetry: () => _reloadAll()),
-          ),
-          Expanded(
-            child: ValueListenableBuilder<bool>(
-              valueListenable: maskAmounts,
-              builder: (context, masked, child) => IndexedStack(
-                index: index,
-                children: [
-                  BerandaScreen(
-                    key: berandaKey,
-                    onCatat: () => _select(1),
-                    onBudget: () => _select(2),
-                    onLaporan: () => _select(3),
-                    onProfil: _openProfil,
-                    onMangAi: _openMangAi,
-                  ),
-                  TransactionsScreen(key: txKey),
-                  BudgetsScreen(key: budgetKey),
-                  ReportsScreen(key: reportsKey),
-                ],
+              ValueListenableBuilder<bool>(
+                valueListenable: netOnline,
+                builder: (context, online, _) => online
+                    ? const SizedBox.shrink()
+                    : _OfflineBar(onRetry: () => _reloadAll()),
               ),
-            ),
-          ),
-            ],
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 12,
-            child: Center(
-              child: Tooltip(
-                message: tr('qa_sheet_title'),
-                // Lapisan: bayangan hero di Container transparan luar, lalu
-                // Material -> InkWell (ripple) -> Ink fill primer di bawah
-                // ripple -> glyph. Shadow di Ink ikut terpotong Material.
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: Ind.heroShadow(dark),
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: _openQuickActions,
-                      child: Ink(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          child: DuoIcon(AppIcons.add, color: glyph, size: 26),
-                        ),
+              Expanded(
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: maskAmounts,
+                  builder: (context, masked, child) => IndexedStack(
+                    index: index,
+                    children: [
+                      BerandaScreen(
+                        key: berandaKey,
+                        onCatat: () => _select(1),
+                        onBudget: () => _select(2),
+                        onLaporan: () => _select(3),
+                        onProfil: _openProfil,
+                        onMangAi: _openMangAi,
                       ),
-                    ),
+                      TransactionsScreen(key: txKey),
+                      BudgetsScreen(key: budgetKey),
+                      ReportsScreen(key: reportsKey),
+                    ],
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
-      bottomNavigationBar: _DockedNav(
-        index: index,
-        onSelect: _select,
-      ),
+          bottomNavigationBar: _GlassTabPill(
+            index: index,
+            onSelect: _select,
+            onAdd: _openQuickActions,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -670,67 +634,118 @@ class _OfflineBar extends StatelessWidget {
   }
 }
 
-/// Navigasi bawah datar iOS: permukaan 94% di atas scaffold grouped,
-/// border atas separator 0.5, isi 49 ditambah padding bawah safe area.
-/// Chat AI tidak lagi di navbar; dibuka dari sheet "Aksi Cepat" ('+').
-class _DockedNav extends StatelessWidget {
+/// Pill tab melayang kaca: permukaan gradasi glassBar ke glassFillSoft
+/// dengan border glassBorder dan satu bayangan hero, di atas mesh shell.
+/// Chat AI tidak lagi di navbar; dibuka dari sheet "Aksi Cepat" ('+')
+/// di slot tengah pill.
+class _GlassTabPill extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelect;
+  final VoidCallback onAdd;
 
-  const _DockedNav({
+  const _GlassTabPill({
     required this.index,
     required this.onSelect,
+    required this.onAdd,
   });
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    // Material jadi alas warna supaya ripple _NavBtn digambar di atasnya;
-    // border atas di Container transparan di atasnya (tanpa fill opak).
-    return Material(
-      color: (dark ? Ind.surfaceD : Ind.surfaceL).withValues(alpha: 0.94),
-      elevation: 0,
-      surfaceTintColor: Colors.transparent,
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: dark ? Ind.separatorD : Ind.separatorL,
-              width: 0.5,
-            ),
+    final primary = dark ? Ind.primaryD : Ind.primaryL;
+    final glyph = dark ? Ind.onPrimaryD : Colors.white;
+    final pillRadius = BorderRadius.circular(SsrRadius.pill);
+    // Lapisan ripple: bayangan hero di Container transparan luar supaya
+    // tidak terpotong Material, Material transparan jadi alas, Ink
+    // gradasi kaca di atasnya di bawah splash tab, dan lingkaran '+'
+    // lewat Ink di dalam InkWell-nya sendiri.
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: pillRadius,
+            boxShadow: Ind.heroShadow(dark),
           ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 49,
-            child: Row(
-              children: [
-                _NavBtn(
-                  icon: AppIcons.home,
-                  label: tr('nav_beranda'),
-                  selected: index == 0,
-                  onTap: () => onSelect(0),
+          child: Material(
+            color: Colors.transparent,
+            shape: RoundedRectangleBorder(borderRadius: pillRadius),
+            clipBehavior: Clip.antiAlias,
+            child: Ink(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: dark
+                      ? const [Ind.glassBarD, Ind.glassFillSoftD]
+                      : const [Ind.glassBarL, Ind.glassFillSoftL],
                 ),
-                _NavBtn(
-                  icon: AppIcons.transactions,
-                  label: tr('nav_transaksi'),
-                  selected: index == 1,
-                  onTap: () => onSelect(1),
+                border: Border.all(
+                  color: dark ? Ind.glassBorderD : Ind.glassBorderL,
+                  width: 0.5,
                 ),
-                _NavBtn(
-                  icon: AppIcons.budget,
-                  label: tr('nav_budget'),
-                  selected: index == 2,
-                  onTap: () => onSelect(2),
+                borderRadius: pillRadius,
+              ),
+              child: SizedBox(
+                height: 60,
+                child: Row(
+                  children: [
+                    _NavBtn(
+                      icon: AppIcons.home,
+                      label: tr('nav_beranda'),
+                      selected: index == 0,
+                      onTap: () => onSelect(0),
+                    ),
+                    _NavBtn(
+                      icon: AppIcons.transactions,
+                      label: tr('nav_transaksi'),
+                      selected: index == 1,
+                      onTap: () => onSelect(1),
+                    ),
+                    SizedBox(
+                      width: 56,
+                      height: 60,
+                      child: Center(
+                        child: Tooltip(
+                          message: tr('qa_sheet_title'),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: onAdd,
+                            child: Ink(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: primary,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Center(
+                                child: DuoIcon(
+                                  AppIcons.add,
+                                  color: glyph,
+                                  size: 24,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    _NavBtn(
+                      icon: AppIcons.budget,
+                      label: tr('nav_budget'),
+                      selected: index == 2,
+                      onTap: () => onSelect(2),
+                    ),
+                    _NavBtn(
+                      icon: AppIcons.reports,
+                      label: tr('nav_laporan'),
+                      selected: index == 3,
+                      onTap: () => onSelect(3),
+                    ),
+                  ],
                 ),
-                _NavBtn(
-                  icon: AppIcons.reports,
-                  label: tr('nav_laporan'),
-                  selected: index == 3,
-                  onTap: () => onSelect(3),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -738,6 +753,7 @@ class _DockedNav extends StatelessWidget {
     );
   }
 }
+
 
 /// Satu tombol tab: ikon 24 + label 10, terpilih w600 primer, lain w500 sekunder.
 class _NavBtn extends StatelessWidget {
@@ -764,7 +780,7 @@ class _NavBtn extends StatelessWidget {
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(
-          height: 49,
+          height: 60,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
