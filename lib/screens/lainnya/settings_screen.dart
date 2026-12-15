@@ -51,6 +51,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool fxBusy = false;
   final _langKey = GlobalKey();
   final _fontKey = GlobalKey();
+  final _fontFamilyKey = GlobalKey();
   final _reminderKey = GlobalKey();
   final _pinKey = GlobalKey();
   final _currencyKey = GlobalKey();
@@ -74,6 +75,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final key = switch (f) {
         'lang' => _langKey,
         'font' => _fontKey,
+        'fontfamily' => _fontFamilyKey,
         'reminder' => _reminderKey,
         'pin' => _pinKey,
         'currency' => _currencyKey,
@@ -189,6 +191,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _FontCard(value: fs, onChanged: (v) => setFontScale(v)),
             ),
           ),
+          const SizedBox(height: SsrSpace.md),
+          Container(key: _fontFamilyKey, child: const _FontFamilyCard()),
           const SizedBox(height: SsrSpace.md),
           Container(key: _listKey, child: const _ListStyleCard()),
           const SizedBox(height: SsrSpace.md),
@@ -405,6 +409,86 @@ class _FontCard extends StatelessWidget {
           onChanged: onChanged,
         ),
       ],
+    );
+  }
+}
+
+/// Font aplikasi: nama tiap opsi dirender dengan fontnya sendiri
+/// (opsi sistem memakai Roboto agar akurat di Android).
+class _FontFamilyCard extends StatelessWidget {
+  const _FontFamilyCard();
+
+  static const _options = [
+    ('system', 'Roboto'),
+    ('pjs', 'PlusJakartaSans'),
+    ('fraunces', 'Fraunces'),
+    ('anton', 'Anton'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassLabeledCard(
+      label: tr('st_font_family'),
+      icon: AppIcons.settings,
+      children: [
+        ValueListenableBuilder<String>(
+          valueListenable: appFontFamily,
+          builder: (context, value, _) => Column(
+            children: [
+              for (var k = 0; k < _options.length; k++) ...[
+                if (k > 0) const SizedBox(height: 8),
+                _row(
+                  context,
+                  _options[k].$1,
+                  _options[k].$2,
+                  value == _options[k].$1,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _name(String v) => switch (v) {
+    'system' => tr('st_font_system'),
+    'fraunces' => 'Fraunces',
+    'anton' => 'Anton',
+    _ => 'Plus Jakarta Sans',
+  };
+
+  Widget _row(BuildContext context, String v, String fam, bool selected) {
+    final scheme = Theme.of(context).colorScheme;
+    return GestureDetector(
+      onTap: () => setAppFontFamily(v),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? scheme.primary : Colors.transparent,
+            width: selected ? 2.5 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                _name(v),
+                style: TextStyle(
+                  fontFamily: fam,
+                  fontSize: 16,
+                  color: scheme.onSurface,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (selected) Icon(Icons.check, color: scheme.primary, size: 20),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -232,20 +232,23 @@ class SsrSpaceApp extends StatelessWidget {
             valueListenable: currencyCode,
             builder: (_, __, ___) => ValueListenableBuilder<double>(
               valueListenable: fontScale,
-              builder: (_, scale, ___) => MaterialApp(
-                title: 'SSR SPACE',
-                theme: AppTheme.light(),
-                darkTheme: AppTheme.dark(),
-                themeMode:
-                    eff == 'gelap' ? ThemeMode.dark : ThemeMode.light,
-                home: SplashScreen(session: session),
-                debugShowCheckedModeBanner: false,
-                builder: (ctx, child) => MediaQuery(
-                  data: MediaQuery.of(ctx)
-                      .copyWith(textScaler: TextScaler.linear(scale)),
-                  child: child ?? const SizedBox.shrink(),
+              builder: (_, scale, ___) => ValueListenableBuilder<String>(
+                valueListenable: appFontFamily,
+                builder: (_, __, ___) => MaterialApp(
+                  title: 'SSR SPACE',
+                  theme: AppTheme.light(),
+                  darkTheme: AppTheme.dark(),
+                  themeMode:
+                      eff == 'gelap' ? ThemeMode.dark : ThemeMode.light,
+                  home: SplashScreen(session: session),
+                  debugShowCheckedModeBanner: false,
+                  builder: (ctx, child) => MediaQuery(
+                    data: MediaQuery.of(ctx)
+                        .copyWith(textScaler: TextScaler.linear(scale)),
+                    child: child ?? const SizedBox.shrink(),
+                  ),
                 ),
-              ),
+            ),
             ),
           ),
         );

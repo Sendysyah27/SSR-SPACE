@@ -134,6 +134,13 @@ const kSettingsSearchEntries = <SettingsSearchEntry>[
     route: 'settings',
     focus: 'font',
   ),
+  SettingsSearchEntry(
+    titleKey: 'st_font_family',
+    en: 'font family typeface huruf jenis font',
+    sectionKey: 'pf_appearance',
+    route: 'settings',
+    focus: 'fontfamily',
+  ),
   // Bahasa dan mata uang.
   SettingsSearchEntry(
     titleKey: 'st_lang',

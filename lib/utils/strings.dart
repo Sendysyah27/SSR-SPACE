@@ -1933,6 +1933,8 @@ const _t = <String, Map<String, String>>{
   'st_card_ocean': {'id': 'Ocean', 'en': 'Ocean'},
   'st_card_midnight': {'id': 'Midnight', 'en': 'Midnight'},
   'st_card_steel': {'id': 'Steel', 'en': 'Steel'},
+  'st_font_family': {'id': 'Font aplikasi', 'en': 'App font'},
+  'st_font_system': {'id': 'Sistem perangkat', 'en': 'System default'},
   'st_home_view': {'id': 'Tampilan Beranda', 'en': 'Home view'},
   'st_balance_format': {'id': 'Format Saldo', 'en': 'Balance format'},
   'st_balance_format_sub': {'id': 'Tampilkan angka desimal',

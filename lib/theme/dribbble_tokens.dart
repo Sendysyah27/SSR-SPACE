@@ -164,7 +164,6 @@ abstract final class DribTokens {
     FontWeight weight = FontWeight.w800,
   }) =>
       TextStyle(
-        fontFamily: fontFamily,
         fontSize: size,
         fontWeight: weight,
         color: color,

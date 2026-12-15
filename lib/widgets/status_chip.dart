@@ -93,7 +93,6 @@ class StatusChip extends StatelessWidget {
           Text(
             text,
             style: TextStyle(
-              fontFamily: SsrFonts.body,
               fontSize: fontSize,
               fontWeight: FontWeight.w600,
               color: fg,

@@ -33,7 +33,6 @@ class PrimaryButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(SsrRadius.button),
           ),
           textStyle: const TextStyle(
-            fontFamily: SsrFonts.body,
             fontSize: 15,
             fontWeight: FontWeight.w600,
           ),

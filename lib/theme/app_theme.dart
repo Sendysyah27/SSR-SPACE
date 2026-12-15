@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ssr_space/services/app_settings.dart';
 
 /// Token warna Ledger Premium (exact dari prompt desain, 2026-09-27).
 /// Satu-satunya sumber hex untuk UI baru.
@@ -120,6 +121,16 @@ class SsrFonts {
   static const icon = 'PhosphorFill';
 }
 
+/// Resolusi keluarga font efektif dari pilihan Pengaturan:
+/// 'system' -> null (font platform); nilai tak dikenal -> PJS.
+String? _resolvedAppFontFamily() => switch (appFontFamily.value) {
+      'system' => null,
+      'fraunces' => 'Fraunces',
+      'anton' => 'Anton',
+      'pjs' => 'PlusJakartaSans',
+      _ => 'PlusJakartaSans',
+    };
+
 /// Theme Ledger Premium: light-first cream plus varian dark.
 /// Dipakai via MaterialApp theme/darkTheme/themeMode system di main.dart.
 class AppTheme {
@@ -133,9 +144,10 @@ class AppTheme {
       onError: Colors.white,
       outline: Ind.separatorL,
     );
+    final fam = _resolvedAppFontFamily();
     return ThemeData(
       useMaterial3: true,
-      fontFamily: SsrFonts.body,
+      fontFamily: fam,
       scaffoldBackgroundColor: Ind.groupedL,
       colorScheme: scheme,
       appBarTheme: const AppBarTheme(
@@ -145,7 +157,6 @@ class AppTheme {
         centerTitle: false,
         shape: Border(bottom: BorderSide(color: Ind.separatorL, width: 0.5)),
         titleTextStyle: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 22,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.3,
@@ -154,56 +165,48 @@ class AppTheme {
       ),
       textTheme: const TextTheme(
         displaySmall: TextStyle(
-          fontFamily: SsrFonts.display,
           fontSize: 32,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.5,
           color: Ind.labelL,
         ),
         titleLarge: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 22,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.3,
           color: Ind.labelL,
         ),
         titleMedium: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 17,
           fontWeight: FontWeight.w600,
           color: Ind.labelL,
         ),
         titleSmall: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 15,
           fontWeight: FontWeight.w600,
           color: Ind.labelL,
         ),
         bodyLarge: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 16,
           height: 1.45,
           color: Ind.labelL,
         ),
         bodyMedium: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 14,
           height: 1.4,
           color: Ind.labelL,
         ),
         bodySmall: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 13,
           height: 1.4,
           color: Ind.secondaryL,
         ),
         labelLarge: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 14,
           fontWeight: FontWeight.w600,
           color: Ind.labelL,
         ),
-      ),
+      ).apply(fontFamily: fam),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(48, 48),
@@ -214,7 +217,6 @@ class AppTheme {
             borderRadius: BorderRadius.circular(SsrRadius.button),
           ),
           textStyle: const TextStyle(
-            fontFamily: SsrFonts.body,
             fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
@@ -240,11 +242,9 @@ class AppTheme {
         filled: true,
         fillColor: Ind.fillL,
         hintStyle: const TextStyle(
-          fontFamily: SsrFonts.body,
           color: Ind.secondaryL,
         ),
         floatingLabelStyle: const TextStyle(
-          fontFamily: SsrFonts.body,
           color: Ind.secondaryL,
         ),
         border: OutlineInputBorder(
@@ -273,7 +273,6 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: Ind.labelL,
         contentTextStyle: const TextStyle(
-          fontFamily: SsrFonts.body,
           color: Colors.white,
           fontSize: 14,
         ),
@@ -357,9 +356,10 @@ class AppTheme {
       onError: Ind.labelD,
       outline: Ind.separatorD,
     );
+    final fam = _resolvedAppFontFamily();
     return ThemeData(
       useMaterial3: true,
-      fontFamily: SsrFonts.body,
+      fontFamily: fam,
       scaffoldBackgroundColor: Ind.groupedD,
       colorScheme: scheme,
       appBarTheme: const AppBarTheme(
@@ -369,7 +369,6 @@ class AppTheme {
         centerTitle: false,
         shape: Border(bottom: BorderSide(color: Ind.separatorD, width: 0.5)),
         titleTextStyle: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 22,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.3,
@@ -378,56 +377,48 @@ class AppTheme {
       ),
       textTheme: const TextTheme(
         displaySmall: TextStyle(
-          fontFamily: SsrFonts.display,
           fontSize: 32,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.5,
           color: Ind.labelD,
         ),
         titleLarge: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 22,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.3,
           color: Ind.labelD,
         ),
         titleMedium: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 17,
           fontWeight: FontWeight.w600,
           color: Ind.labelD,
         ),
         titleSmall: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 15,
           fontWeight: FontWeight.w600,
           color: Ind.labelD,
         ),
         bodyLarge: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 16,
           height: 1.45,
           color: Ind.labelD,
         ),
         bodyMedium: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 14,
           height: 1.4,
           color: Ind.labelD,
         ),
         bodySmall: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 13,
           height: 1.4,
           color: Ind.secondaryD,
         ),
         labelLarge: TextStyle(
-          fontFamily: SsrFonts.body,
           fontSize: 14,
           fontWeight: FontWeight.w600,
           color: Ind.labelD,
         ),
-      ),
+      ).apply(fontFamily: fam),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(48, 48),
@@ -438,7 +429,6 @@ class AppTheme {
             borderRadius: BorderRadius.circular(SsrRadius.button),
           ),
           textStyle: const TextStyle(
-            fontFamily: SsrFonts.body,
             fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
@@ -464,11 +454,9 @@ class AppTheme {
         filled: true,
         fillColor: Ind.fillD,
         hintStyle: const TextStyle(
-          fontFamily: SsrFonts.body,
           color: Ind.secondaryD,
         ),
         floatingLabelStyle: const TextStyle(
-          fontFamily: SsrFonts.body,
           color: Ind.secondaryD,
         ),
         border: OutlineInputBorder(
@@ -497,7 +485,6 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: Ind.labelD,
         contentTextStyle: const TextStyle(
-          fontFamily: SsrFonts.body,
           color: Ind.groupedD,
           fontSize: 14,
         ),
@@ -574,20 +561,17 @@ class AppTheme {
   /// Nominal tabular tanpa warna eksplisit (ruling LP-T8): mewarisi warna
   /// teks konteks (onSurface di kartu terang, inkDark di hero gelap).
   static const money = TextStyle(
-    fontFamily: SsrFonts.body,
     fontSize: 16,
     fontWeight: FontWeight.w600,
     fontFeatures: [FontFeature.tabularFigures()],
   );
   static const moneyLarge = TextStyle(
-    fontFamily: SsrFonts.body,
     fontSize: 26,
     fontWeight: FontWeight.w700,
     letterSpacing: -0.3,
     fontFeatures: [FontFeature.tabularFigures()],
   );
   static const moneyOnDark = TextStyle(
-    fontFamily: SsrFonts.body,
     fontSize: 32,
     fontWeight: FontWeight.w700,
     letterSpacing: -0.5,

@@ -2071,7 +2071,6 @@ class BerandaScreenState extends State<BerandaScreen> {
                 child: Text(
                   amt(surplus),
                   style: const TextStyle(
-                    fontFamily: SsrFonts.body,
                     fontSize: 34,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -1.2,
@@ -2195,7 +2194,6 @@ class BerandaScreenState extends State<BerandaScreen> {
           Text(
             value,
             style: TextStyle(
-              fontFamily: SsrFonts.body,
               fontSize: 15,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.4,

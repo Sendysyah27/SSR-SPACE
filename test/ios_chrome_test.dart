@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/screens/budget/budgets_screen.dart';
+import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/services/wallet_usage.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/cool_icons.dart';
@@ -1035,5 +1036,52 @@ void main() {
         );
       },
     );
+  });
+
+  group('pilihan font (Task 4 premium-input-voice)', () {
+    setUp(() {
+      addTearDown(() {
+        appFontFamily.value = 'pjs';
+      });
+    });
+
+    test(
+      'setter hanya menerima himpunan sah dan menyimpan ke prefs',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        await setAppFontFamily('fraunces');
+        expect(appFontFamily.value, 'fraunces');
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString('app_font_family'), 'fraunces');
+
+        await setAppFontFamily('bogus');
+        expect(appFontFamily.value, 'pjs');
+        expect(prefs.getString('app_font_family'), 'pjs');
+
+        await setAppFontFamily('system');
+        expect(appFontFamily.value, 'system');
+        expect(prefs.getString('app_font_family'), 'system');
+      },
+    );
+
+    test('AppTheme mengikuti notifier: fraunces/pjs/system-null', () {
+      appFontFamily.value = 'fraunces';
+      expect(AppTheme.light().fontFamily, 'Fraunces');
+      expect(AppTheme.light().textTheme.bodyMedium?.fontFamily, 'Fraunces');
+      expect(AppTheme.dark().fontFamily, 'Fraunces');
+      expect(AppTheme.dark().textTheme.bodyMedium?.fontFamily, 'Fraunces');
+
+      appFontFamily.value = 'pjs';
+      expect(AppTheme.light().fontFamily, 'PlusJakartaSans');
+      expect(
+        AppTheme.light().textTheme.bodyMedium?.fontFamily,
+        'PlusJakartaSans',
+      );
+
+      appFontFamily.value = 'system';
+      expect(AppTheme.light().fontFamily, isNull);
+      expect(AppTheme.light().textTheme.bodyMedium?.fontFamily, isNull);
+      expect(AppTheme.dark().fontFamily, isNull);
+    });
   });
 }

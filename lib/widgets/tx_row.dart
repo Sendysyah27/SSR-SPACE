@@ -6,7 +6,6 @@ import 'package:ssr_space/services/space_logic.dart';
 import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/theme/app_icons.dart';
-import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
@@ -102,7 +101,7 @@ class TxRow extends StatelessWidget {
             TextSpan(
               children: [
                 TextSpan(text: '$_kindLabel: ', style: theme.textTheme.titleSmall?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w600)),
-                TextSpan(text: _signedAmount, style: TextStyle(fontFamily: SsrFonts.numeric, fontSize: 15, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()], color: amountColor)),
+                TextSpan(text: _signedAmount, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()], color: amountColor)),
               ],
             ),
           ),

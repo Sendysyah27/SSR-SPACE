@@ -34,12 +34,17 @@ const _kHomeDefaultPeriod = 'home_default_period';
 const _kHomeCustomStart = 'home_period_custom_start';
 const _kHomeCustomEnd = 'home_period_custom_end';
 const _kBalanceShowDecimal = 'balance_show_decimal';
+const _kAppFontFamily = 'app_font_family';
 
 /// Pengaturan aplikasi: bahasa, mata uang tampilan, skala font.
 /// Diisi di main() sebelum runApp; layar settings mengubah + simpan.
 final localeCode = ValueNotifier<String>('id');
 final currencyCode = ValueNotifier<String>('IDR');
 final fontScale = ValueNotifier<double>(1.0);
+
+/// Keluarga font aplikasi: 'system' | 'pjs' | 'fraunces' | 'anton'.
+/// Default 'pjs' (Plus Jakarta Sans); nilai rusak jatuh ke 'pjs'.
+final appFontFamily = ValueNotifier<String>('pjs');
 final uiListStyle = ValueNotifier<String>('comfortable');
 final inputDefaultCurrency = ValueNotifier<String>('IDR');
 final reportsTopN = ValueNotifier<bool>(true);
@@ -116,6 +121,11 @@ Future<void> loadAppSettings(SharedPreferences prefs) async {
   currencyCode.value = kCurrencySymbols.containsKey(cur) ? cur : 'IDR';
   final fs = prefs.getDouble(_kFontScale) ?? 1.0;
   fontScale.value = fs.clamp(0.85, 1.3);
+  final af = prefs.getString(_kAppFontFamily);
+  appFontFamily.value =
+      (af == 'system' || af == 'pjs' || af == 'fraunces' || af == 'anton')
+          ? af!
+          : 'pjs';
   final ls = prefs.getString(_kUiListStyle);
   uiListStyle.value = (ls == 'compact' || ls == 'comfortable')
       ? ls!
@@ -210,6 +220,15 @@ Future<void> setFontScale(double v) async {
   fontScale.value = v.clamp(0.85, 1.3);
   final prefs = await SharedPreferences.getInstance();
   await prefs.setDouble(_kFontScale, fontScale.value);
+}
+
+Future<void> setAppFontFamily(String v) async {
+  final nv = (v == 'system' || v == 'pjs' || v == 'fraunces' || v == 'anton')
+      ? v
+      : 'pjs';
+  appFontFamily.value = nv;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString(_kAppFontFamily, nv);
 }
 
 Future<void> setUiListStyle(String v) async {
