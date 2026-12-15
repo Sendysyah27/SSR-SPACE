@@ -1536,7 +1536,7 @@ class BerandaScreenState extends State<BerandaScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.smart_toy_outlined),
+            icon: const SsrIcon(AppIcons.chat),
             tooltip: tr('chat_title'),
             onPressed: widget.onMangAi ??
                 () => Navigator.of(context).push(

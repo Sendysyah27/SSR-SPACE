@@ -8,6 +8,7 @@ import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/screens/budget/budgets_screen.dart';
 import 'package:ssr_space/services/wallet_usage.dart';
 import 'package:ssr_space/theme/app_icons.dart';
+import 'package:ssr_space/theme/cool_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/theme/tokens.dart';
@@ -961,5 +962,78 @@ void main() {
         Colors.red,
       );
     });
+  });
+
+  group('pemetaan ikon premium', () {
+    test('codepoint konstanta baru persis 0xe1f2/0xe1f3/0xe1f4', () {
+      expect(AppIcons.chat.codePoint, 0xe1f2);
+      expect(AppIcons.docOcr.codePoint, 0xe1f3);
+      expect(AppIcons.camera.codePoint, 0xe1f4);
+    });
+
+    test('premiumPathForCodePoint mengembalikan path premium persis', () {
+      const base = 'assets/icons/premium';
+      final expected = <int, String>{
+        AppIcons.home.codePoint: '$base/home.svg',
+        AppIcons.transactions.codePoint: '$base/transactions.svg',
+        AppIcons.budget.codePoint: '$base/budget.svg',
+        AppIcons.reports.codePoint: '$base/reports.svg',
+        AppIcons.add.codePoint: '$base/add.svg',
+        AppIcons.scan.codePoint: '$base/scan.svg',
+        AppIcons.voice.codePoint: '$base/voice.svg',
+        AppIcons.chat.codePoint: '$base/chat.svg',
+        AppIcons.settings.codePoint: '$base/settings.svg',
+        AppIcons.eye.codePoint: '$base/eye.svg',
+        AppIcons.eyeOff.codePoint: '$base/eye_off.svg',
+        AppIcons.search.codePoint: '$base/search.svg',
+        AppIcons.close.codePoint: '$base/close.svg',
+        AppIcons.check.codePoint: '$base/check.svg',
+        AppIcons.trash.codePoint: '$base/trash.svg',
+        AppIcons.lock.codePoint: '$base/lock.svg',
+        AppIcons.calendar.codePoint: '$base/calendar.svg',
+        AppIcons.wallet.codePoint: '$base/wallet.svg',
+        AppIcons.monthPrev.codePoint: '$base/chevron_left.svg',
+        AppIcons.chevron.codePoint: '$base/chevron_right.svg',
+        AppIcons.arrowDown.codePoint: '$base/arrow_down.svg',
+        AppIcons.arrowUp.codePoint: '$base/arrow_up.svg',
+        AppIcons.docOcr.codePoint: '$base/doc_ocr.svg',
+        AppIcons.backspace.codePoint: '$base/backspace.svg',
+        AppIcons.camera.codePoint: '$base/camera.svg',
+      };
+      expect(expected, hasLength(25));
+      expected.forEach((cp, path) {
+        expect(
+          premiumPathForCodePoint(cp),
+          path,
+          reason: 'codepoint 0x${cp.toRadixString(16)}',
+        );
+        expect(path, startsWith('assets/icons/premium/'));
+      });
+      // Codepoint tanpa garapan premium tetap null (jalur Coolicons lama).
+      expect(premiumPathForCodePoint(AppIcons.food.codePoint), isNull);
+      expect(premiumPathForCodePoint(0xe000), isNull);
+    });
+
+    testWidgets(
+      'SsrIcon(AppIcons.chat) menggambar SvgPicture aset premium',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Center(child: SsrIcon(AppIcons.chat, size: 24)),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(Icon), findsNothing);
+        final svg = tester.widget<SvgPicture>(find.byType(SvgPicture));
+        expect(svg.bytesLoader, isA<SvgAssetLoader>());
+        expect(
+          (svg.bytesLoader as SvgAssetLoader).assetName,
+          'assets/icons/premium/chat.svg',
+        );
+      },
+    );
   });
 }

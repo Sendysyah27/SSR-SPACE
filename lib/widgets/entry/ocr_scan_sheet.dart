@@ -5,6 +5,7 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:ssr_space/services/receipt_parse.dart';
+import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/entry/ocr_camera_screen.dart';
@@ -296,8 +297,8 @@ Future<bool?> _showOcrErrorSheet(BuildContext context) {
           children: [
             _dragHandle(ctx),
             const SizedBox(height: 12),
-            Icon(
-              Icons.text_snippet_outlined,
+            SsrIcon(
+              AppIcons.docOcr,
               size: 44,
               color: scheme.onSurfaceVariant,
             ),

@@ -103,6 +103,7 @@ flutter:
   assets:
     - assets/illustrations/
     - assets/icons/coolicons/
+    - assets/icons/premium/
     - assets/lottie/
     - assets/changelog_id.md
     - assets/announcements_id.json

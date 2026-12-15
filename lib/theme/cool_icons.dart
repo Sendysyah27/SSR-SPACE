@@ -205,7 +205,76 @@ class CoolSvg {
         return null;
     }
   }
+
+  /// Path SVG premium garapan untuk codepoint primer, null bila tak ada.
+  /// Konsultasikan sebelum [pathForCodePoint] (urutan: premium, Coolicons,
+  /// fallback font di `DuoIcon`).
+  static String? premiumPathForCodePoint(int cp) =>
+      _premiumPathForCodePoint(cp);
 }
+
+/// Path aset premium garapan per codepoint, null bila ikon itu tak digarap
+/// (pemanggil jatuh ke Coolicons lama).
+String? _premiumPathForCodePoint(int cp) {
+  const base = 'assets/icons/premium';
+  switch (cp) {
+    case 0xe2c3:
+      return '$base/home.svg';
+    case 0xe3f1:
+      return '$base/transactions.svg';
+    case 0xea05:
+      return '$base/budget.svg';
+    case 0xe151:
+      return '$base/reports.svg';
+    case 0xe3d5:
+      return '$base/add.svg';
+    case 0xe095:
+      return '$base/scan.svg';
+    case 0xe1f0:
+      return '$base/voice.svg';
+    case 0xe1f2:
+      return '$base/chat.svg';
+    case 0xe271:
+      return '$base/settings.svg';
+    case 0xe221:
+      return '$base/eye.svg';
+    case 0xe225:
+      return '$base/eye_off.svg';
+    case 0xe30d:
+      return '$base/search.svg';
+    case 0xe4f7:
+      return '$base/close.svg';
+    case 0xe183:
+      return '$base/check.svg';
+    case 0xe4a7:
+      return '$base/trash.svg';
+    case 0xe2fb:
+      return '$base/lock.svg';
+    case 0xe10b:
+      return '$base/calendar.svg';
+    case 0xe68b:
+      return '$base/wallet.svg';
+    case 0xe139:
+      return '$base/chevron_left.svg';
+    case 0xe13b:
+      return '$base/chevron_right.svg';
+    case 0xe03f:
+      return '$base/arrow_down.svg';
+    case 0xe08f:
+      return '$base/arrow_up.svg';
+    case 0xe1f3:
+      return '$base/doc_ocr.svg';
+    case 0xe0af:
+      return '$base/backspace.svg';
+    case 0xe1f4:
+      return '$base/camera.svg';
+    default:
+      return null;
+  }
+}
+
+/// Path premium untuk codepoint (lihat [_premiumPathForCodePoint]).
+String? premiumPathForCodePoint(int cp) => _premiumPathForCodePoint(cp);
 
 /// Tambahan kategori baru di atas cabang [svgForCategory] yang ada.
 /// Mengembalikan null bila tak cocok, agar cabang lama tak berubah perilaku.

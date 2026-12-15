@@ -108,6 +108,11 @@ class AppIcons {
   // Suara (voice input): codepoint bebas, render selalu via Coolicons
   // (font Phosphor sudah dilepas) — jangan pakai untuk glyph Phosphor.
   static const voice = IconData(0xe1f0, fontFamily: kPhosphorDuotoneFamily);
+  // Premium garapan (Task 2 input/voice): codepoint bebas setelah anggota
+  // (0xe1f1), render SELALU via SVG premium — jangan pakai glyph Phosphor.
+  static const chat = IconData(0xe1f2, fontFamily: kPhosphorDuotoneFamily);
+  static const docOcr = IconData(0xe1f3, fontFamily: kPhosphorDuotoneFamily);
+  static const camera = IconData(0xe1f4, fontFamily: kPhosphorDuotoneFamily);
   static const cloudOff = IconData(0xe1b7, fontFamily: kPhosphorDuotoneFamily);
 
   /// Lapisan sekunder untuk [icon] (diri sendiri bila tak dikenal).
@@ -225,9 +230,11 @@ class AppIcons {
   }
 }
 
-/// Ikon aplikasi: Coolicons (line, 24px) bila terpetakan, fallback duotone
-/// Phosphor bila belum. Peta di [CoolSvg.pathForCodePoint]; warna dan ukuran
-/// ikut [IconTheme] seperti [Icon] biasa sehingga semua call-site tak berubah.
+/// Ikon aplikasi: SVG premium garapan bila terpetakan, lalu Coolicons
+/// (line, 24px), fallback duotone Phosphor bila belum. Peta di
+/// [CoolSvg.premiumPathForCodePoint] dan [CoolSvg.pathForCodePoint]; warna
+/// dan ukuran ikut [IconTheme] seperti [Icon] biasa sehingga call-site tak
+/// berubah.
 class DuoIcon extends StatelessWidget {
   final IconData icon;
   final double? size;
@@ -244,7 +251,9 @@ class DuoIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final path = CoolSvg.pathForCodePoint(icon.codePoint);
+    // Urutan resolusi: premium garapan, lalu Coolicons, lalu font.
+    final path = CoolSvg.premiumPathForCodePoint(icon.codePoint) ??
+        CoolSvg.pathForCodePoint(icon.codePoint);
     if (path != null) {
       final theme = IconTheme.of(context);
       final c = color ?? theme.color;
@@ -273,8 +282,8 @@ class DuoIcon extends StatelessWidget {
 }
 
 /// Dispatcher ikon: [AppIcons] (keluarga [kPhosphorDuotoneFamily], font tak
-/// dibundel) selalu lewat [DuoIcon] agar jadi SVG Coolicons — jangan digambar
-/// `Icon` polos (tofu). Ikon lain diteruskan apa adanya ke `Icon`.
+/// dibundel) selalu lewat [DuoIcon] agar jadi SVG premium/Coolicons — jangan
+/// digambar `Icon` polos (tofu). Ikon lain diteruskan apa adanya ke `Icon`.
 class SsrIcon extends StatelessWidget {
   final IconData icon;
   final double? size;

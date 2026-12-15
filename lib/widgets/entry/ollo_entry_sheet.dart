@@ -1088,7 +1088,7 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
                       height: 22,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.camera_alt_outlined),
+                  : const SsrIcon(AppIcons.camera),
               color: scheme.onSurfaceVariant,
             ),
           ),
