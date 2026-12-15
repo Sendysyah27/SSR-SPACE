@@ -16,7 +16,7 @@ Satu arah aktif: chrome mengikuti pola iOS, identitas SSR tetap. Spec otoritatif
 - Nominal adalah fokus: tabular, selalu lewat `rp()`/`amt()`.
 - Radius: kartu grup 16, hero 20, input 10, tile 10, tombol 14, chip 8,
   pill 999 hanya untuk status/tag. Bayangan hanya hero melayang, kartu
-  saldo gradient, dan dialog/sheet beralasan.
+  saldo gradient, dialog/sheet beralasan, dan tombol + shell.
 
 ## Dials
 
@@ -82,8 +82,11 @@ ada hairline setelah baris terakhir). Label seksi adalah header footnote
 13 secondary di luar kartu, bukan isi kartu. Satu-satunya dekorasi yang
 berulang.
 
-Sheet mengikuti chrome yang sama: radius atas 20, grabber 36x5, isi
-dibungkus kartu grup bila cocok. Dialog radius 14.
+Sheet mengikuti chrome yang sama: radius atas 20, isi dibungkus kartu
+grup bila cocok. Satu grabber per route: route opak memakai handle
+tema, route transparan dengan wadah kustom mematikan handle tema
+(`showDragHandle: false`) dan menggambar grabber kustomnya sendiri di
+dalam wadah. Dialog radius 14.
 
 ## Kontrol
 
@@ -126,9 +129,10 @@ tanpa parallax.
 - Hero saldo gradient adalah pengecualian: pilihan Tema Kartu pengguna
   (`cardTheme`) tetap berfungsi persis. Semua kartu grup lain datar;
   tidak ada gradient chrome baru dari pengecualian ini.
-- PIN dots dipertahankan: kotak `PinField` existing (border empty =
-  separator penuh, terisi primer alpha rendah, aktif primer, error
-  destruktif); logika `pinKeyInput`/auto-verify tidak berubah.
+- PIN dots dipertahankan: titik `PinField` existing (terisi = titik
+  penuh warna label tema, kosong = transparan dengan cincin separator
+  penuh, kolom aktif = primer penuh, error destruktif); logika
+  `pinKeyInput`/auto-verify tidak berubah.
 
 ## Riwayat arah (non-aktif)
 

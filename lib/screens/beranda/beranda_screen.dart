@@ -2251,36 +2251,83 @@ class _PeriodPills extends StatelessWidget {
       builder: (context, value, _) =>
           ValueListenableBuilder<({DateTime start, DateTime end})?>(
         valueListenable: homePeriodCustom,
-        builder: (context, custom, _) => SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          // IntrinsicWidth: beri SegmentedButton lebar intrinsiknya
-          // di dalam scroll horizontal (lebar tak terbatas).
-          child: IntrinsicWidth(
-            child: ssrSegmentedContainer(
-              context,
-              SegmentedButton<String>(
-                segments: [
-                  for (final p in _periods)
-                    ButtonSegment(
-                      value: p,
-                      label: Text(_label(p, value, custom)),
+        builder: (context, custom, _) {
+          // Kalender dipisah jadi pil sendiri yang selalu bisa diketuk:
+          // SegmentedButton tak menembakkan onSelectionChanged untuk
+          // segmen yang sudah terpilih, jadi ketuk ulang kalender wajib
+          // lewat GestureDetector pil ini (aksi lama pill GestureDetector).
+          final segStyle = ssrSegmentedStyle(context);
+          final thumb =
+              segStyle.backgroundColor!.resolve({WidgetState.selected})!;
+          final selFg =
+              segStyle.foregroundColor!.resolve({WidgetState.selected})!;
+          final unselFg = segStyle.foregroundColor!.resolve({})!;
+          final calSelected = value == 'calendar';
+          final calLabel = _label('calendar', value, custom);
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            // IntrinsicWidth: beri SegmentedButton lebar intrinsiknya
+            // di dalam scroll horizontal (lebar tak terbatas).
+            child: IntrinsicWidth(
+              child: ssrSegmentedContainer(
+                context,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SegmentedButton<String>(
+                      segments: [
+                        for (final p in _periods)
+                          if (p != 'calendar')
+                            ButtonSegment(
+                              value: p,
+                              label: Text(_label(p, value, custom)),
+                            ),
+                      ],
+                      selected: calSelected ? const <String>{} : {value},
+                      emptySelectionAllowed: true,
+                      onSelectionChanged: (v) {
+                        if (v.isEmpty) return;
+                        setHomePeriod(v.first);
+                      },
+                      showSelectedIcon: false,
+                      style: segStyle,
                     ),
-                ],
-                selected: {value},
-                onSelectionChanged: (v) {
-                  final p = v.first;
-                  if (p == 'calendar') {
-                    onCalendarTap();
-                  } else {
-                    setHomePeriod(p);
-                  }
-                },
-                showSelectedIcon: false,
-                style: ssrSegmentedStyle(context),
+                    Semantics(
+                      button: true,
+                      label: calLabel,
+                      onTap: onCalendarTap,
+                      excludeSemantics: true,
+                      child: GestureDetector(
+                        onTap: onCalendarTap,
+                        child: Container(
+                          height: 40,
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 12),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: calSelected
+                                ? thumb
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(
+                                SsrRadius.pill),
+                          ),
+                          child: Text(
+                            calLabel,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: calSelected ? selFg : unselFg,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

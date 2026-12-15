@@ -9,8 +9,8 @@ import 'package:ssr_space/utils/datetime.dart';
 import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
-import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
+import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 
 /// Teks utama per event audit. Nominal via amt() (ikut privacy-mask),
@@ -124,20 +124,38 @@ class _SpaceActivityState extends State<SpaceActivityScreen> {
     }
     // Satu kartu grup berisi semua baris aktivitas, separator inset
     // antar baris (mekanisme Task 3), tanpa separator setelah baris
-    // terakhir.
-    return ListView(
-      padding: const EdgeInsets.all(SsrSpace.lg),
-      children: [
-        DribCard(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          child: Column(
-            children: [
-              for (var i = 0; i < _rows.length; i++) ...[
-                if (i > 0)
-                  const Divider(height: 1, indent: 16, endIndent: 16),
-                _ActivityTile(row: _rows[i], myId: myId),
-              ],
-            ],
+    // terakhir. Dibangun lazy (SliverList.builder di dalam DecoratedSliver
+    // kartu grup) agar baris di luar layar tak dibangun.
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.all(SsrSpace.lg),
+          sliver: DecoratedSliver(
+            decoration: sectionCardDecoration(
+              context,
+              color: DribTokens.cardOf(context),
+            ),
+            sliver: SliverList.builder(
+              itemCount: _rows.length,
+              itemBuilder: (context, i) {
+                return Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    14,
+                    i == 0 ? 6 : 0,
+                    14,
+                    i == _rows.length - 1 ? 6 : 0,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (i > 0)
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                      _ActivityTile(row: _rows[i], myId: myId),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ],

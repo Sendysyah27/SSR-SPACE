@@ -2563,8 +2563,7 @@ class _FeedbackRow extends StatelessWidget {
     Widget btn(IconData on, IconData off, int v, String tip) => IconButton(
           icon: Icon(rating == v ? on : off, size: 15),
           tooltip: tip,
-          visualDensity: VisualDensity.compact,
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 28),
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
           padding: EdgeInsets.zero,
           color: rating == v
               ? DribTokens.primaryOf(context)

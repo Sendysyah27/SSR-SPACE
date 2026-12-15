@@ -30,30 +30,12 @@ class GlassDuration {
 }
 
 class GlassElevation {
-  /// Kartu standar: bayangan sangat halus (samakan mockup batch 287).
-  static List<BoxShadow> get card => [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.07),
-          blurRadius: 20,
-          offset: const Offset(0, 6),
-        ),
-      ];
-
   /// Hero / panel terangkat: sedikit lebih dalam.
   static List<BoxShadow> get hero => [
         BoxShadow(
           color: Colors.black.withValues(alpha: 0.28),
           blurRadius: 32,
           offset: const Offset(0, 12),
-        ),
-      ];
-
-  /// Tombol: glow halus di bawah.
-  static List<BoxShadow> get button => [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.22),
-          blurRadius: 16,
-          offset: const Offset(0, 6),
         ),
       ];
 

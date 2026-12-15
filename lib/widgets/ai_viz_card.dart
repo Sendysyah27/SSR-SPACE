@@ -165,7 +165,6 @@ class AiVizCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: DribTokens.cardOf(context),
           borderRadius: const BorderRadius.all(Radius.circular(20)),
-          boxShadow: DribTokens.cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -121,7 +121,7 @@ class WalletRow extends StatelessWidget {
     if (tap == null) return row;
     return InkWell(
       onTap: tap,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(SsrRadius.card),
       child: row,
     );
   }

@@ -44,7 +44,6 @@ class WorkspaceSwitcher extends StatelessWidget {
         color: DribTokens.cardOf(context),
         borderRadius:
             BorderRadius.circular(DribTokens.cardRadius),
-        boxShadow: DribTokens.cardShadow,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
