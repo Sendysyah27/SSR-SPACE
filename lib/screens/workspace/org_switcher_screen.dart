@@ -13,6 +13,8 @@ import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/screens/shell/main_shell.dart';
 import 'package:ssr_space/screens/workspace/workspace_detail_screen.dart';
+import 'package:ssr_space/widgets/drib_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/widgets/primary_button.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/state_views.dart';
@@ -232,7 +234,22 @@ class _OrgSwitcherScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: DribTokens.bgOf(context),
-      appBar: AppBar(title: Text(tr('org_title'))),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        // Layar ini akar saat dari Splash (pushReplacement, tak bisa
+        // pop) dan halaman push saat dari hub — tombol back hanya
+        // bila memang bisa kembali.
+        leading:
+            Navigator.canPop(context) ? const SsrBackButton() : null,
+        title: Text(
+          tr('org_title'),
+          style: Theme.of(context)
+              .textTheme
+              .titleLarge
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
+      ),
       body: body,
     );
   }
@@ -282,10 +299,10 @@ class _OrgPickerBody extends StatelessWidget {
       children: [
         Text(
           tr('org_pick'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: DribTokens.textSecondary,
+            color: DribTokens.secondaryOf(context),
           ),
         ),
         const SizedBox(height: SsrSpace.lg),
@@ -329,9 +346,10 @@ class _OrgPickerBody extends StatelessWidget {
   }
 }
 
-/// Daftar workspace ala frame mockup grup 9: satu kartu putih per workspace,
-/// avatar inisial (aktif = gradient biru, lain = palet), chip "Aktif" untuk
-/// yang aktif, chevron untuk yang lain, gear untuk kelola (detail).
+/// Daftar workspace ala frame mockup grup 9: satu kartu grup berisi
+/// semua baris, avatar inisial (aktif = gradient, lain = palet), chip
+/// "Aktif" untuk yang aktif, chevron untuk yang lain, gear untuk
+/// kelola (detail).
 /// Data yang tampil hanya yang sudah ada (nama, role, plan); tanpa query baru.
 class _OrgListCard extends StatelessWidget {
   final List<Map<String, dynamic>> items;
@@ -357,11 +375,16 @@ class _OrgListCard extends StatelessWidget {
       DribTokens.accentOrangeText,
       DribTokens.purple,
     ];
-    return Column(
-      children: [
-        for (var i = 0; i < items.length; i++) ...[
-          if (i > 0) const SizedBox(height: SsrSpace.md),
-          _OrgRowCard(
+    // Satu kartu grup berisi semua baris workspace, separator inset
+    // antar baris (mekanisme Task 3), tanpa separator setelah baris
+    // terakhir.
+    return DribCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      child: Column(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+            _OrgRowCard(
             name: (items[i]['organizations']?['name'] ?? '-').toString(),
             role: items[i]['role'] == 'owner'
                 ? tr('org_owner')
@@ -372,9 +395,10 @@ class _OrgListCard extends StatelessWidget {
             avatarColor: palette[i % palette.length],
             onTap: () => onSelect(items[i]),
             onManage: () => onManage(items[i]),
-          ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -387,8 +411,9 @@ String _orgInitials(String name) {
   return (words[0][0] + words[1][0]).toUpperCase();
 }
 
-/// Satu kartu workspace frame: border 2px biru bila aktif, avatar lingkaran,
-/// nama w800 navy, subjudul role (+ Pro), chip Aktif / chevron, gear kelola.
+/// Satu baris workspace dalam kartu grup: avatar lingkaran (aktif =
+/// gradient + chip Aktif), nama w800, subjudul role (+ Pro), chevron /
+/// chip Aktif, gear kelola.
 class _OrgRowCard extends StatelessWidget {
   final String name;
   final String role;
@@ -411,22 +436,13 @@ class _OrgRowCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final subtitle = plan.toLowerCase() == 'pro' ? '$role · Pro' : role;
-    return Container(
-      decoration: BoxDecoration(
-        color: DribTokens.cardOf(context),
-        borderRadius: BorderRadius.circular(DribTokens.cardRadius),
-        border: selected
-            ? Border.all(color: DribTokens.primary, width: 2)
-            : null,
-        boxShadow: DribTokens.cardShadow,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(DribTokens.cardRadius),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(SsrRadius.card),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 13),
             child: Row(
               children: [
                 Container(
@@ -465,18 +481,18 @@ class _OrgRowCard extends StatelessWidget {
                         name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: DribTokens.navy,
+                          color: DribTokens.inkOf(context),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: DribTokens.textSecondary,
+                          color: DribTokens.secondaryOf(context),
                         ),
                       ),
                     ],
@@ -500,53 +516,51 @@ class _OrgRowCard extends StatelessWidget {
                     ),
                   )
                 else
-                  const Icon(
-                    Icons.chevron_right,
+                  DuoIcon(
+                    AppIcons.chevron,
                     size: 16,
-                    color: DribTokens.textSecondary,
+                    color: DribTokens.secondaryOf(context),
                   ),
                 IconButton(
                   tooltip: tr('wsm_detail'),
                   onPressed: onManage,
-                  icon: const Icon(Icons.settings_outlined, size: 20),
-                  color: DribTokens.navy.withValues(alpha: 0.6),
+                  icon: DuoIcon(
+                    AppIcons.settings,
+                    size: 20,
+                    color: DribTokens.secondaryOf(context),
+                  ),
                 ),
               ],
             ),
           ),
         ),
-      ),
     );
   }
 }
 
-/// Kartu info privasi frame: latar #EAF3FE tanpa bayangan, ikon shield.
+/// Kartu info privasi: kartu grup datar, ikon kunci primer tema.
 class _OrgPrivacyCard extends StatelessWidget {
   const _OrgPrivacyCard();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return DribCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEAF3FE),
-        borderRadius: BorderRadius.circular(DribTokens.cardRadius),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.shield_outlined,
+          DuoIcon(
+            AppIcons.lock,
             size: 17,
-            color: DribTokens.primaryStrong,
+            color: DribTokens.primaryOf(context),
           ),
           const SizedBox(width: SsrSpace.sm),
           Expanded(
             child: Text(
               tr('org_privacy'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
-                color: DribTokens.textSecondary,
+                color: DribTokens.secondaryOf(context),
               ),
             ),
           ),
@@ -584,7 +598,7 @@ class _CreateOrgForm extends StatelessWidget {
             tr('org_new'),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: DribTokens.navy,
+                  color: DribTokens.inkOf(context),
                 ),
           ),
           const SizedBox(height: SsrSpace.md),
@@ -595,18 +609,6 @@ class _CreateOrgForm extends StatelessWidget {
             decoration: InputDecoration(
               labelText: tr('org_f_name'),
               errorText: formErr,
-              border: const OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(14)),
-                borderSide: BorderSide(color: DribTokens.border),
-              ),
-              enabledBorder: const OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(14)),
-                borderSide: BorderSide(color: DribTokens.border),
-              ),
-              focusedBorder: const OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(14)),
-                borderSide: BorderSide(color: DribTokens.primaryStrong),
-              ),
             ),
           ),
           const SizedBox(height: SsrSpace.lg),
@@ -643,7 +645,7 @@ class _JoinOrgForm extends StatelessWidget {
             'Punya kode undangan?',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: DribTokens.navy,
+                  color: DribTokens.inkOf(context),
                 ),
           ),
           const SizedBox(height: SsrSpace.md),
@@ -653,18 +655,6 @@ class _JoinOrgForm extends StatelessWidget {
             decoration: InputDecoration(
               labelText: tr('org_f_code'),
               errorText: joinErr,
-              border: const OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(14)),
-                borderSide: BorderSide(color: DribTokens.border),
-              ),
-              enabledBorder: const OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(14)),
-                borderSide: BorderSide(color: DribTokens.border),
-              ),
-              focusedBorder: const OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(14)),
-                borderSide: BorderSide(color: DribTokens.primaryStrong),
-              ),
             ),
           ),
           const SizedBox(height: SsrSpace.lg),

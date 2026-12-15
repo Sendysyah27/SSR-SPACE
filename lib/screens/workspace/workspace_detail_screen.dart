@@ -14,6 +14,7 @@ import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/widgets/pin_dialog.dart';
 import 'package:ssr_space/widgets/restyle/role_badge.dart';
 import 'package:ssr_space/widgets/tx_type_selector.dart';
@@ -234,6 +235,7 @@ class _WorkspaceDetailState extends State<WorkspaceDetailScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: const SsrBackButton(),
         title: Text(
           _name,
           style: Theme.of(context)
@@ -382,42 +384,47 @@ class _ModeCard extends StatelessWidget {
         children: [
           Text(
             tr('sp_mode'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,
-              color: DribTokens.navy,
+              color: DribTokens.inkOf(context),
             ),
           ),
           const SizedBox(height: 10),
-          SegmentedButton<String>(
-            style: ssrSegmentedStyle(context),
-            segments: [
-              ButtonSegment(value: 'bebas', label: Text(tr('sp_bebas'))),
-              ButtonSegment(
-                  value: 'bendahara', label: Text(tr('sp_bendahara'))),
-            ],
-            selected: {mode},
-            showSelectedIcon: false,
-            onSelectionChanged:
-                canManage && !switching ? (s) => onMode(s.first) : null,
+          // Sakelar mode mengikuti tema switch/segmented global
+          // (Task 4); gate PIN + RPC di state tidak berubah.
+          ssrSegmentedContainer(
+            context,
+            SegmentedButton<String>(
+              style: ssrSegmentedStyle(context),
+              segments: [
+                ButtonSegment(value: 'bebas', label: Text(tr('sp_bebas'))),
+                ButtonSegment(
+                    value: 'bendahara', label: Text(tr('sp_bendahara'))),
+              ],
+              selected: {mode},
+              showSelectedIcon: false,
+              onSelectionChanged:
+                  canManage && !switching ? (s) => onMode(s.first) : null,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             tr('sp_mode_desc'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: DribTokens.textSecondary,
+              color: DribTokens.secondaryOf(context),
             ),
           ),
           if (mode == 'bendahara' && canManage) ...[
             const SizedBox(height: 4),
             Text(
               tr('sp_bendahara_hint'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: DribTokens.textSecondary,
+                color: DribTokens.secondaryOf(context),
               ),
             ),
           ],
@@ -450,10 +457,10 @@ class _DetailHero extends StatelessWidget {
           Text(
             name,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15.5,
               fontWeight: FontWeight.w800,
-              color: DribTokens.navy,
+              color: DribTokens.inkOf(context),
             ),
           ),
           const SizedBox(height: 8),
@@ -464,10 +471,10 @@ class _DetailHero extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 '$count ${tr('wsm_members')}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: DribTokens.textSecondary,
+                  color: DribTokens.secondaryOf(context),
                 ),
               ),
             ],
@@ -516,14 +523,16 @@ class _MembersCard extends StatelessWidget {
         children: [
           Text(
             tr('wsm_members'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,
-              color: DribTokens.navy,
+              color: DribTokens.inkOf(context),
             ),
           ),
           for (var i = 0; i < members.length; i++) ...[
-            const Divider(height: 1, color: DribTokens.border),
+            // Separator inset hanya antar baris anggota (Task 3),
+            // tanpa setelah baris terakhir.
+            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
             _MemberRow(
               m: members[i],
               isSelf: members[i].userId == myId,
@@ -567,10 +576,10 @@ class _MemberRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: DribTokens.navy,
+                color: DribTokens.inkOf(context),
               ),
             ),
           ),
@@ -662,32 +671,32 @@ class _DangerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ready = delC.text == name;
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: DribTokens.cardOf(context),
-        borderRadius: BorderRadius.circular(DribTokens.cardRadius),
-        boxShadow: DribTokens.cardShadow,
-        border: Border.all(color: DribTokens.error.withValues(alpha: 0.45)),
+        borderRadius: BorderRadius.circular(SsrRadius.card),
+        border: Border.all(color: scheme.error.withValues(alpha: 0.45)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             tr('wsm_danger'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,
-              color: DribTokens.errorText,
+              color: scheme.error,
             ),
           ),
           const SizedBox(height: SsrSpace.sm),
           Text(
             tr('wsm_delete_body'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: DribTokens.textSecondary,
+              color: DribTokens.secondaryOf(context),
             ),
           ),
           const SizedBox(height: SsrSpace.md),
@@ -705,7 +714,8 @@ class _DangerCard extends StatelessWidget {
   }
 }
 
-/// Tombol hapus workspace (bata, penuh, nonaktif hingga nama cocok).
+/// Tombol hapus workspace (tint destruktif tema + teks error tema,
+/// penuh, nonaktif hingga nama cocok).
 class _DeleteButton extends StatelessWidget {
   final bool ready;
   final bool deleting;
@@ -718,16 +728,20 @@ class _DeleteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
       width: double.infinity,
       height: 48,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFFBDCDD),
-          foregroundColor: DribTokens.errorText,
+          backgroundColor: dark
+              ? AppColors.chipWarnBgDark
+              : AppColors.chipWarnBg,
+          foregroundColor: scheme.error,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(SsrRadius.card),
           ),
           textStyle: const TextStyle(
             fontSize: 13,
@@ -736,12 +750,12 @@ class _DeleteButton extends StatelessWidget {
         ),
         onPressed: ready && !deleting ? onDelete : null,
         child: deleting
-            ? const SizedBox(
+            ? SizedBox(
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.4,
-                  color: DribTokens.errorText,
+                  color: scheme.error,
                 ),
               )
             : Text(tr('wsm_delete')),

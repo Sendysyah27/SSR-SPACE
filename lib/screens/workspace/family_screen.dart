@@ -15,6 +15,7 @@ import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/widgets/restyle/member_avatar_row.dart';
 import 'package:ssr_space/widgets/restyle/role_badge.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
@@ -173,6 +174,7 @@ class FamilyScreenState extends State<FamilyScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: const SsrBackButton(),
         title: Text(
           tr('fam_title'),
           style: Theme.of(context)
@@ -184,11 +186,11 @@ class FamilyScreenState extends State<FamilyScreen> {
       floatingActionButton: (loading || loadFailed || noOrg)
           ? null
           : FloatingActionButton.extended(
-              backgroundColor: const Color(0xFFE3EEFD),
-              foregroundColor: DribTokens.primaryStrong,
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
               elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(SsrRadius.card),
               ),
               onPressed: () => Navigator.push(
                 context,
@@ -244,7 +246,20 @@ class FamilyScreenState extends State<FamilyScreen> {
         const SizedBox(height: SsrSpace.md),
         _SummaryCard(monthIn: monthIn, monthOut: monthOut),
         const SizedBox(height: SsrSpace.md),
-        for (final m in members) _memberTile(m),
+        // Satu kartu grup berisi semua baris anggota, separator
+        // inset antar baris (mekanisme Task 3), tanpa separator
+        // setelah baris terakhir.
+        DribCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Column(
+            children: [
+              for (var i = 0; i < members.length; i++) ...[
+                if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+                _memberTile(members[i]),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -259,9 +274,8 @@ class FamilyScreenState extends State<FamilyScreen> {
     final name = _memberName(m);
     final t = totals[m.userId];
     final canKick = _canManage && !isMe && kicking == null;
-    return DribCard(
-      margin: const EdgeInsets.only(bottom: SsrSpace.md),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: SsrSpace.sm),
       child: Row(
         children: [
           _MemberAvatar(name: name, seed: m.userId),
@@ -277,10 +291,10 @@ class FamilyScreenState extends State<FamilyScreen> {
                         name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: DribTokens.navy,
+                          color: DribTokens.inkOf(context),
                         ),
                       ),
                     ),
@@ -294,11 +308,11 @@ class FamilyScreenState extends State<FamilyScreen> {
                       : '${tr('tx_out')} ${amt(t.outTotal)} · '
                           '${tr('tx_in')} ${amt(t.inTotal)} · '
                           '${t.count}x',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: DribTokens.textSecondary,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                    color: DribTokens.secondaryOf(context),
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
@@ -338,20 +352,20 @@ class _SummaryCard extends StatelessWidget {
         children: [
           Text(
             tr('fam_sub'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: DribTokens.textSecondary,
+              color: DribTokens.secondaryOf(context),
             ),
           ),
           const SizedBox(height: 4),
           Text(
             '${tr('tx_in')} ${amt(monthIn)} · ${tr('tx_out')} ${amt(monthOut)}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: DribTokens.navy,
-              fontFeatures: [FontFeature.tabularFigures()],
+              color: DribTokens.inkOf(context),
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],

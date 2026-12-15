@@ -9,6 +9,8 @@ import 'package:ssr_space/utils/datetime.dart';
 import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
+import 'package:ssr_space/widgets/drib_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 
 /// Teks utama per event audit. Nominal via amt() (ikut privacy-mask),
@@ -94,6 +96,7 @@ class _SpaceActivityState extends State<SpaceActivityScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: const SsrBackButton(),
         title: Text(
           tr('sp_activity'),
           style: Theme.of(context)
@@ -119,11 +122,25 @@ class _SpaceActivityState extends State<SpaceActivityScreen> {
         onAction: _load,
       );
     }
-    return ListView.separated(
+    // Satu kartu grup berisi semua baris aktivitas, separator inset
+    // antar baris (mekanisme Task 3), tanpa separator setelah baris
+    // terakhir.
+    return ListView(
       padding: const EdgeInsets.all(SsrSpace.lg),
-      itemCount: _rows.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 16),
-      itemBuilder: (_, i) => _ActivityTile(row: _rows[i], myId: myId),
+      children: [
+        DribCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Column(
+            children: [
+              for (var i = 0; i < _rows.length; i++) ...[
+                if (i > 0)
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                _ActivityTile(row: _rows[i], myId: myId),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -138,9 +155,11 @@ class _ActivityTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = actorLabel(row.actorId, myId);
     final actorName = r.$2 ? tr('sp_by_you') : r.$1;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: SsrSpace.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
         _ActorAvatar(name: actorName, seed: row.actorId ?? ''),
         const SizedBox(width: 11),
         Expanded(
@@ -149,25 +168,26 @@ class _ActivityTile extends StatelessWidget {
             children: [
               Text(
                 _titleOf(row),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: DribTokens.navy,
+                  color: DribTokens.inkOf(context),
                 ),
               ),
               const SizedBox(height: 1),
               Text(
                 '${_actorText(row.actorId, myId)} · ${_atLabel(row.at)}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: DribTokens.textSecondary,
+                  color: DribTokens.secondaryOf(context),
                 ),
               ),
             ],
           ),
         ),
-      ],
+        ],
+      ),
     );
   }
 }

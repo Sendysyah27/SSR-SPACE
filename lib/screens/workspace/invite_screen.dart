@@ -9,8 +9,10 @@ import 'package:ssr_space/services/plan_limits.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/widgets/primary_button.dart';
 import 'package:ssr_space/widgets/section_card.dart';
+import 'package:ssr_space/widgets/tx_type_selector.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
@@ -113,9 +115,6 @@ class _InviteScreenState extends State<InviteScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
         title: Text(
           tr('iv_code'),
           textAlign: TextAlign.center,
@@ -129,18 +128,18 @@ class _InviteScreenState extends State<InviteScreen> {
               tr('iv_share_once'),
               textAlign: TextAlign.center,
               style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                    color: DribTokens.textSecondary,
+                    color: DribTokens.secondaryOf(ctx),
                   ),
             ),
             const SizedBox(height: SsrSpace.md),
             SelectableText(
               token,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 2.0,
-                color: DribTokens.navy,
+                color: DribTokens.inkOf(ctx),
               ),
             ),
           ],
@@ -184,7 +183,10 @@ class _InviteScreenState extends State<InviteScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(tr('iv_revoke')),
+            child: Text(
+              tr('iv_revoke'),
+              style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+            ),
           ),
         ],
       ),
@@ -203,7 +205,19 @@ class _InviteScreenState extends State<InviteScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('o_invite'))),
+      backgroundColor: DribTokens.bgOf(context),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: const SsrBackButton(),
+        title: Text(
+          tr('o_invite'),
+          style: Theme.of(context)
+              .textTheme
+              .titleLarge
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
+      ),
       body: loading
           ? const InviteListSkeleton()
           : loadErr != null
@@ -232,10 +246,10 @@ class _InviteScreenState extends State<InviteScreen> {
                 if (orgName.isNotEmpty) ...[
                   Text(
                     tr('iv_to').replaceFirst('{n}', orgName),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: DribTokens.textSecondary,
+                      color: DribTokens.secondaryOf(context),
                     ),
                   ),
                   const SizedBox(height: SsrSpace.lg),
@@ -284,23 +298,23 @@ class _InviteCreateCard extends StatelessWidget {
             orgName.isEmpty ? tr('iv_noorg_t') : orgName,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: DribTokens.navy,
+                  color: DribTokens.inkOf(context),
                 ),
           ),
           const SizedBox(height: SsrSpace.sm),
           Text(
             tr('iv_share_hint'),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: DribTokens.textSecondary,
+              color: DribTokens.secondaryOf(context),
             ),
           ),
           const SizedBox(height: SsrSpace.md),
           Text(
             tr('iv_role'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,
-              color: DribTokens.navy,
+              color: DribTokens.inkOf(context),
             ),
           ),
           const SizedBox(height: SsrSpace.sm),
@@ -320,9 +334,9 @@ class _InviteCreateCard extends StatelessWidget {
   }
 }
 
-/// Saklar peran ala seg frame mockup (bg #D9E6FA, pill aktif putih).
-/// Opsi tetap member/admin sesuai alur app; Penonton frame tidak ditambah
-/// (alur buat undangan app hanya mengenal dua peran itu).
+/// Saklar peran segmented tema (Task 4): kontainer fill + thumb
+/// per tema. Opsi tetap member/admin sesuai alur app; Penonton frame
+/// tidak ditambah (alur buat undangan app hanya mengenal dua peran itu).
 class _RoleSeg extends StatelessWidget {
   final String? role;
   final ValueChanged<String?> onRoleChanged;
@@ -331,53 +345,17 @@ class _RoleSeg extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: dark ? const Color(0xFF24251F) : const Color(0xFFE7E5DD),
-        borderRadius: const BorderRadius.all(Radius.circular(14)),
-      ),
-      child: Row(
-        children: [
-          for (final opt in const ['member', 'admin'])
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onRoleChanged(opt),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 7),
-                  decoration: BoxDecoration(
-                    color: role == opt
-                        ? DribTokens.cardOf(context)
-                        : Colors.transparent,
-                    borderRadius:
-                        const BorderRadius.all(Radius.circular(11)),
-                    boxShadow: role == opt
-                        ? const [
-                            BoxShadow(
-                              color: Color(0x1F0B1B3F),
-                              blurRadius: 8,
-                              offset: Offset(0, 3),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Text(
-                    opt == 'member' ? tr('iv_member') : tr('iv_admin'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                      color: role == opt
-                          ? DribTokens.navy
-                          : DribTokens.textSecondary,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+    return ssrSegmentedContainer(
+      context,
+      SegmentedButton<String>(
+        style: ssrSegmentedStyle(context),
+        segments: [
+          ButtonSegment(value: 'member', label: Text(tr('iv_member'))),
+          ButtonSegment(value: 'admin', label: Text(tr('iv_admin'))),
         ],
+        selected: {role == 'admin' ? 'admin' : 'member'},
+        showSelectedIcon: false,
+        onSelectionChanged: (s) => onRoleChanged(s.first),
       ),
     );
   }
@@ -434,14 +412,14 @@ class _InviteListCard extends StatelessWidget {
                   'Undangan $createdLabel',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: DribTokens.navy,
+                        color: DribTokens.inkOf(context),
                       ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '$roleName · ${tr('iv_remaining').replaceFirst('{n}', '$remaining')}',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: DribTokens.textSecondary,
+                        color: DribTokens.secondaryOf(context),
                       ),
                 ),
               ],
@@ -490,7 +468,7 @@ class _InviteListCard extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < invites.length; i++) ...[
-            if (i > 0) const Divider(height: 1),
+            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
             _inviteRow(context, invites[i]),
           ],
         ],
