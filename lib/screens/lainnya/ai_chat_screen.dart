@@ -2325,7 +2325,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius:
-                              BorderRadius.all(Radius.circular(99)),
+                              const BorderRadius.all(Radius.circular(99)),
                           borderSide: BorderSide(
                               color: DribTokens.primaryOf(context), width: 1.5),
                         ),

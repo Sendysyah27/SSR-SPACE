@@ -389,7 +389,7 @@ void main() {
           home: Builder(
             builder: (ctx) => MediaQuery(
               data: MediaQuery.of(ctx)
-                  .copyWith(textScaler: TextScaler.linear(1.3)),
+                  .copyWith(textScaler: const TextScaler.linear(1.3)),
               child: Scaffold(
                 body: NavTile(
                   icon: Icons.settings,

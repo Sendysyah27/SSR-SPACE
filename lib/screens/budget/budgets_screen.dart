@@ -755,7 +755,6 @@ class _SavingChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -764,7 +763,7 @@ class _SavingChip extends StatelessWidget {
       ),
       child: Text(
         done ? tr('sv_done') : '$pct%',
-        style: TextStyle(
+        style: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
           color: Ind.labelL,

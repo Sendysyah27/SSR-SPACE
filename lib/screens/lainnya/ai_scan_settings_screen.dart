@@ -192,7 +192,7 @@ class _AiScanSettingsScreenState extends State<AiScanSettingsScreen> {
                       borderSide: BorderSide(color: DribTokens.border),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(14)),
+                      borderRadius: const BorderRadius.all(Radius.circular(14)),
                       borderSide: BorderSide(
                           color: DribTokens.primaryOf(context), width: 1.5),
                     ),
