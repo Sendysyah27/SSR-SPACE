@@ -21,6 +21,7 @@ class LabeledSectionCard extends StatelessWidget {
   final EdgeInsetsGeometry margin;
   final Color? color;
   final Color? borderColor;
+  final BoxDecoration? decoration;
 
   const LabeledSectionCard({
     super.key,
@@ -30,6 +31,7 @@ class LabeledSectionCard extends StatelessWidget {
     this.margin = EdgeInsets.zero,
     this.color,
     this.borderColor,
+    this.decoration,
   });
 
   @override
@@ -67,6 +69,7 @@ class LabeledSectionCard extends StatelessWidget {
           SectionCard(
             color: color,
             borderColor: borderColor,
+            decoration: decoration,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: children,
@@ -90,6 +93,7 @@ class GlassLabeledCard extends StatelessWidget {
   final IconData? icon;
   final List<Widget> children;
   final EdgeInsetsGeometry margin;
+  final BoxDecoration? decoration;
 
   const GlassLabeledCard({
     super.key,
@@ -97,6 +101,7 @@ class GlassLabeledCard extends StatelessWidget {
     this.icon,
     required this.children,
     this.margin = EdgeInsets.zero,
+    this.decoration,
   });
 
   @override
@@ -135,14 +140,16 @@ class GlassLabeledCard extends StatelessWidget {
           const SizedBox(height: SsrSpace.sm),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: DribTokens.cardOf(context),
-              borderRadius: BorderRadius.circular(SsrRadius.card),
-              border: Border.all(
-                color: DribTokens.borderOf(context),
-                width: 0.5,
-              ),
-            ),
+            decoration:
+                decoration ??
+                BoxDecoration(
+                  color: DribTokens.cardOf(context),
+                  borderRadius: BorderRadius.circular(SsrRadius.card),
+                  border: Border.all(
+                    color: DribTokens.borderOf(context),
+                    width: 0.5,
+                  ),
+                ),
             child: Theme(
               data: base.copyWith(
                 textTheme: base.textTheme.apply(

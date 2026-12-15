@@ -7,6 +7,7 @@ class SectionCard extends StatelessWidget {
   final EdgeInsetsGeometry margin;
   final Color? color;
   final Color? borderColor;
+  final BoxDecoration? decoration;
 
   const SectionCard({
     super.key,
@@ -15,6 +16,7 @@ class SectionCard extends StatelessWidget {
     this.margin = EdgeInsets.zero,
     this.color,
     this.borderColor,
+    this.decoration,
   });
 
   @override
@@ -22,11 +24,13 @@ class SectionCard extends StatelessWidget {
     return Container(
       margin: margin,
       padding: padding,
-      decoration: sectionCardDecoration(
-        context,
-        color: color,
-        borderColor: borderColor,
-      ),
+      decoration:
+          decoration ??
+          sectionCardDecoration(
+            context,
+            color: color,
+            borderColor: borderColor,
+          ),
       child: child,
     );
   }

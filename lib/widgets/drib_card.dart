@@ -10,6 +10,7 @@ class DribCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry margin;
   final VoidCallback? onTap;
+  final BoxDecoration? decoration;
 
   const DribCard({
     super.key,
@@ -17,6 +18,7 @@ class DribCard extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
     this.margin = EdgeInsets.zero,
     this.onTap,
+    this.decoration,
   });
 
   @override
@@ -24,10 +26,9 @@ class DribCard extends StatelessWidget {
     final card = Container(
       margin: margin,
       padding: padding,
-      decoration: sectionCardDecoration(
-        context,
-        color: DribTokens.cardOf(context),
-      ),
+      decoration:
+          decoration ??
+          sectionCardDecoration(context, color: DribTokens.cardOf(context)),
       child: child,
     );
     final tap = onTap;

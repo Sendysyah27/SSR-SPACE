@@ -58,6 +58,7 @@ import 'package:ssr_space/screens/transaksi/transactions_screen.dart';
 import 'package:ssr_space/widgets/day_header.dart';
 import 'package:ssr_space/widgets/mask_toggle.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
+import 'package:ssr_space/theme/glass.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/state_views.dart';
@@ -2026,7 +2027,11 @@ class BerandaScreenState extends State<BerandaScreen> {
           decoration: BoxDecoration(
             gradient: _heroGradient(themeId),
             borderRadius: BorderRadius.circular(SsrRadius.hero),
-            border: Border.all(color: onGrad.withValues(alpha: 0.15)),
+            border: Border.all(
+              color: theme.brightness == Brightness.dark
+                  ? Ind.glassBorderD
+                  : Ind.glassBorderL,
+            ),
             boxShadow: DribTokens.cardShadow,
           ),
           child: Column(
@@ -2501,7 +2506,7 @@ class _HomeMenuRow extends StatelessWidget {
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-                decoration: sectionCardDecoration(context),
+                decoration: glassDecoration(context),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -2540,6 +2545,7 @@ class _CalmWeeks extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return DribCard(
+      decoration: glassDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2630,6 +2636,7 @@ class _DashFeatureGrid extends StatelessWidget {
       ),
     ];
     return DribCard(
+      decoration: glassDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2680,6 +2687,7 @@ class _DashDebtCard extends StatelessWidget {
     final theme = Theme.of(context);
     final t = debtTotals(debts);
     return DribCard(
+      decoration: glassDecoration(context),
       child: InkWell(
         onTap: onOpen,
         child: Column(
@@ -2776,6 +2784,7 @@ class _DashAllowanceCard extends StatelessWidget {
       daysLeft: days,
     );
     return DribCard(
+      decoration: glassDecoration(context),
       child: InkWell(
         onTap: onOpen,
         child: Row(
@@ -2830,6 +2839,7 @@ class _DashNetWorthCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return DribCard(
+      decoration: glassDecoration(context),
       child: InkWell(
         onTap: onOpen,
         child: Row(
@@ -2887,6 +2897,7 @@ class _DashBudgetCard extends StatelessWidget {
       ..sort((a, b) => b.spent.compareTo(a.spent));
     final top = rows.take(3).toList();
     return DribCard(
+      decoration: glassDecoration(context),
       child: InkWell(
         onTap: onOpen,
         child: Column(
@@ -3001,6 +3012,7 @@ class _StreakCard extends StatelessWidget {
     }
     final next = nextMilestone(s.days);
     return DribCard(
+      decoration: glassDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -3066,6 +3078,7 @@ class _HealthCard extends StatelessWidget {
     final h = health;
     final d = delta;
     return DribCard(
+      decoration: glassDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -3189,7 +3202,8 @@ class _PaceBanner extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(SsrSpace.md),
         decoration: BoxDecoration(
-          color: tint.withValues(alpha: 0.12),
+          gradient:
+              glassDecoration(context, radius: SsrRadius.tile).gradient,
           borderRadius: BorderRadius.circular(SsrRadius.tile),
           border: Border.all(color: tint.withValues(alpha: 0.45)),
         ),
@@ -3222,6 +3236,7 @@ class _NudgeCard extends StatelessWidget {
         '${dd.month.toString().padLeft(2, '0')}-'
         '${dd.day.toString().padLeft(2, '0')}';
     return DribCard(
+      decoration: glassDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -3277,6 +3292,7 @@ class _InsightCard extends StatelessWidget {
           .replaceFirst('{m}', amt(ins.topTotal));
     }
     return DribCard(
+      decoration: glassDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -3397,6 +3413,7 @@ class _DreamCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: DribCard(
+        decoration: glassDecoration(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -3464,6 +3481,7 @@ class _LevelRow extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: DribCard(
+        decoration: glassDecoration(context),
         child: Row(
           children: [
             Expanded(
@@ -3604,6 +3622,7 @@ class _ReminderCard extends StatelessWidget {
     final theme = Theme.of(context);
     final now = DateTime.now();
     return DribCard(
+      decoration: glassDecoration(context),
       child: bills.isEmpty
           ? _emptyBody(theme)
           : Column(
@@ -3708,6 +3727,7 @@ class _LoadFailedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return DribCard(
+      decoration: glassDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
