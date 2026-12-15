@@ -472,16 +472,21 @@ void main() {
     ) async {
       Color fgOf(String text) =>
           tester.widget<Text>(find.text(text)).style!.color!;
-      Future<void> pump(ThemeData theme) => tester.pumpWidget(
-            MaterialApp(
-              theme: theme,
-              home: const Scaffold(
-                body: MemberAvatarRow(
-                  names: ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta'],
-                ),
+      Future<void> pump(ThemeData theme) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: const Scaffold(
+              body: MemberAvatarRow(
+                names: ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta'],
               ),
             ),
-          );
+          ),
+        );
+        // AnimatedTheme menganimasikan pergantian tema antar-pompa;
+        // tanpa settle, fase gelap masih membaca nilai tema terang.
+        await tester.pumpAndSettle();
+      }
       await pump(AppTheme.light());
       expect(fgOf('AL'), Colors.white);
       expect(fgOf('GA'), DribTokens.navy);
@@ -632,6 +637,9 @@ void main() {
             ),
           ),
         );
+        // AnimatedTheme menganimasikan pergantian tema antar-pompa;
+        // tanpa settle, fase gelap masih membaca nilai tema terang.
+        await tester.pumpAndSettle();
         final container = tester.widget<DecoratedBox>(
           find
               .ancestor(
