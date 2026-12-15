@@ -28,7 +28,8 @@ hanya pada daftar permukaan tertutup berikut — AppBar (`glassBar` tema),
 pill tab bar, hero saldo (border specular di atas gradient Tema Kartu
 existing, isi gradient tidak berubah), kartu ringkasan Beranda dari
 registry dashboard + 4 tile pintasan (kartu grafik periode tetap solid),
-kartu tabungan Budget, kartu ringkasan Laporan, kartu total Dompet, dan
+kartu tabungan Budget, kartu ringkasan Laporan, kartu total Dompet,
+kartu ringkasan detail dompet, dan
 kontainer segmented bersama (token `fill`). Di luar daftar ini semua
 kartu, baris, form, sheet, PIN, dan bubble chat tetap solid. Rilis ini
 tanpa `BackdropFilter`: blur real-time diabaikan karena biaya GPU di HP
