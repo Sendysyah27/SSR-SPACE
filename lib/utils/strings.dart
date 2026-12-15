@@ -1935,6 +1935,10 @@ const _t = <String, Map<String, String>>{
   'st_card_steel': {'id': 'Steel', 'en': 'Steel'},
   'st_font_family': {'id': 'Font aplikasi', 'en': 'App font'},
   'st_font_system': {'id': 'Sistem perangkat', 'en': 'System default'},
+  'st_font_anton_warn': {
+    'id': 'Anton padat — teks kecil bisa kurang terbaca',
+    'en': 'Anton is condensed — small text may be hard to read',
+  },
   'st_home_view': {'id': 'Tampilan Beranda', 'en': 'Home view'},
   'st_balance_format': {'id': 'Format Saldo', 'en': 'Balance format'},
   'st_balance_format_sub': {'id': 'Tampilkan angka desimal',

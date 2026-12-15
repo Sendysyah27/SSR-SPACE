@@ -460,33 +460,59 @@ class _FontFamilyCard extends StatelessWidget {
 
   Widget _row(BuildContext context, String v, String fam, bool selected) {
     final scheme = Theme.of(context).colorScheme;
-    return GestureDetector(
-      onTap: () => setAppFontFamily(v),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? scheme.primary : Colors.transparent,
-            width: selected ? 2.5 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                _name(v),
-                style: TextStyle(
-                  fontFamily: fam,
-                  fontSize: 16,
-                  color: scheme.onSurface,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setAppFontFamily(v),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected ? scheme.primary : Colors.transparent,
+                // Lebar konstan: pilihan tak menggeser layout baris.
+                width: 2.5,
               ),
             ),
-            if (selected) Icon(Icons.check, color: scheme.primary, size: 20),
-          ],
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _name(v),
+                        style: TextStyle(
+                          fontFamily: fam,
+                          fontSize: 16,
+                          color: scheme.onSurface,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (v == 'anton') ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          tr('st_font_anton_warn'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (selected)
+                  Icon(Icons.check, color: scheme.primary, size: 20),
+              ],
+            ),
+          ),
         ),
       ),
     );
