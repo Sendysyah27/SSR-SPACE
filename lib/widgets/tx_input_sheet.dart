@@ -59,8 +59,8 @@ import 'package:ssr_space/widgets/tx_type_selector.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Dekorasi input melayang bersama kedua sheet input (TxInputSheet +
-/// sheet Ollo): tanpa isian kotak, garis bawah hairline separator saat
-/// diam, primer 1.5 saat fokus, destruktif saat error. Label hanya
+/// sheet Ollo): tanpa isian kotak, garis bawah transparan tak terlihat
+/// saat diam, primer 1.5 saat fokus, destruktif saat error. Label hanya
 /// diisi field berlabel pendek existing; field berhint kalimat panjang
 /// cukup hint di dalam field.
 InputDecoration floatingInputDecoration(
@@ -74,8 +74,8 @@ InputDecoration floatingInputDecoration(
   TextStyle? hintStyle,
 }) {
   final scheme = Theme.of(context).colorScheme;
-  final enabled = UnderlineInputBorder(
-    borderSide: BorderSide(color: scheme.outline, width: 0.5),
+  const enabled = UnderlineInputBorder(
+    borderSide: BorderSide(color: Colors.transparent, width: 0.5),
   );
   final focused = UnderlineInputBorder(
     borderSide: BorderSide(color: scheme.primary, width: 1.5),

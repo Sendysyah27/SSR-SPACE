@@ -548,10 +548,14 @@ class _QaSheetState extends State<_QaSheet>
           opacity: t,
           child: Transform.scale(
             scale: 0.5 + 0.5 * t,
-            child: InkWell(
-              onTap: () => widget.onSelect(it.action),
+            child: Material(
+              type: MaterialType.transparency,
               borderRadius: BorderRadius.circular(20),
-              child: SizedBox(
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => widget.onSelect(it.action),
+                borderRadius: BorderRadius.circular(20),
+                child: SizedBox(
                 width: 64,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -577,6 +581,7 @@ class _QaSheetState extends State<_QaSheet>
                   ],
                 ),
               ),
+            ),
             ),
           ),
         );
