@@ -3201,10 +3201,7 @@ class _PaceBanner extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(SsrSpace.md),
-        decoration: BoxDecoration(
-          gradient:
-              glassDecoration(context, radius: SsrRadius.tile).gradient,
-          borderRadius: BorderRadius.circular(SsrRadius.tile),
+        decoration: glassDecoration(context, radius: SsrRadius.tile).copyWith(
           border: Border.all(color: tint.withValues(alpha: 0.45)),
         ),
         child: Text(
