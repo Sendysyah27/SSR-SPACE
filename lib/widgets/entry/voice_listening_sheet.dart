@@ -8,6 +8,7 @@ import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
+import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/entry/voice_draft_sheet.dart';
@@ -41,7 +42,13 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
   final _voice = VoiceNative();
   _Phase _phase = _Phase.init;
   String _errKey = '';
-  String _words = '';
+  final _caption = VoiceCaptionState();
+  // Diagnostik error terakhir (kode recognizer + fase + locale coba);
+  // _errOffline hanya petunjuk tampilan, BUKAN gerbang mulai.
+  String _errCode = '';
+  String _errPhase = '';
+  String _lastLocale = 'default';
+  bool _errOffline = false;
   List<String> _walletNames = const [];
   bool _busy = false;
   late final AnimationController _pulse;
@@ -72,10 +79,6 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
       }
     } catch (_) {}
     if (!mounted) return;
-    if (!netOnline.value) {
-      _fail('vc_offline');
-      return;
-    }
     PermissionStatus st;
     try {
       st = await Permission.microphone.request();
@@ -102,21 +105,22 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
     setState(() {
       _phase = _Phase.listening;
       _errKey = '';
-      _words = '';
+      _caption.reset();
     });
     var started = false;
     for (final attempt in voiceLocaleAttempts('id-ID')) {
       if (!mounted) break;
+      _lastLocale = attempt ?? 'default';
       started = await _voice.start(
         localeId: attempt,
-        onResult: (words, _) {
-          if (mounted) setState(() => _words = words);
+        onResult: (words, isFinal) {
+          if (mounted) setState(() => _caption.apply(words, isFinal));
         },
         onError: (code) {
-          if (mounted) _fail(voiceErrorKey(code));
+          if (mounted) _fail(voiceErrorKey(code), code: code);
         },
         onStatus: (s) {
-          if (mounted && s == 'done' && _words.trim().isEmpty) {
+          if (mounted && s == 'done' && _caption.displayText.trim().isEmpty) {
             _fail('vc_hear');
           }
         },
@@ -128,24 +132,37 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
     }
   }
 
-  void _fail(String key) {
+  void _fail(String key, {String? code}) {
     if (!mounted) return;
     _voice.stop();
     setState(() {
+      _errCode = code ?? key;
+      _errPhase = _phase.name;
       _phase = _Phase.error;
       _errKey = key;
+      // best-effort: petunjuk diagnostik saja (koneksi kemungkinan
+      // penyebab bila start gagal saat flag pasif offline), bukan gate.
+      _errOffline = !netOnline.value;
     });
   }
 
   Future<void> _onStop() async {
     if (_busy) return;
     _busy = true;
-    await _voice.stop();
+    final heard = await waitForVoiceFinal(
+      stop: () => _voice.stop(),
+      caption: _caption,
+    );
     if (!mounted) {
       _busy = false;
       return;
     }
-    final text = normalizeSpoken(_words);
+    if (_phase == _Phase.error) {
+      // Error recognizer tiba selama grace: jangan tetap pop draft.
+      _busy = false;
+      return;
+    }
+    final text = normalizeSpoken(heard);
     final q = text.isEmpty
         ? null
         : parseQuickInput(
@@ -237,6 +254,30 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
           ),
+          const SizedBox(height: 12),
+          // Caption live: tinggi minimum dicadangkan agar sheet tak
+          // melompat. Interim miring sekunder; final label w600.
+          Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            alignment: Alignment.center,
+            child: _caption.displayText.isEmpty
+                ? const SizedBox.shrink()
+                : Text(
+                    _caption.displayText,
+                    textAlign: TextAlign.center,
+                    style: _caption.hasFinal
+                        ? Theme.of(context).textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurface,
+                          )
+                        : TextStyle(
+                            fontSize: 15,
+                            fontStyle: FontStyle.italic,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                  ),
+          ),
+          _VoicePreview(caption: _caption, wallets: _walletNames),
           const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -256,6 +297,26 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13, color: scheme.error),
             ),
+            const SizedBox(height: 4),
+            Text(
+              formatMicDiagnostic(
+                _errCode.isEmpty ? null : _errCode,
+                '$_errPhase/$_lastLocale',
+              ),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
+            if (_errOffline && _errKey != 'vc_offline') ...[
+              const SizedBox(height: 4),
+              Text(
+                tr('vc_offline'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ],
           const SizedBox(height: 20),
           SizedBox(
@@ -279,6 +340,64 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Uraian berjalan dari teks caption: nominal/kategori/dompet bila
+/// terurai parser; selain itu teks terdengar apa adanya (sekunder
+/// miring). Pratinjau saja — draft final tetap lewat Stop & Proses.
+class _VoicePreview extends StatelessWidget {
+  const _VoicePreview({required this.caption, required this.wallets});
+
+  final VoiceCaptionState caption;
+  final List<String> wallets;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final running = normalizeSpoken(caption.displayText);
+    if (running.isEmpty) return const SizedBox.shrink();
+    final q = parseQuickInput(
+      running,
+      categories: appCategories.value,
+      wallets: wallets,
+    );
+    if (q == null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+          caption.displayText,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13,
+            fontStyle: FontStyle.italic,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+    final chips = <String>[
+      amt(q.amount),
+      if (q.category != null && q.category!.isNotEmpty) q.category!,
+      if (q.walletName != null && q.walletName!.isNotEmpty) q.walletName!,
+      if (q.note.isNotEmpty) q.note,
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final label in chips)
+            Chip(
+              label: Text(label),
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
         ],
       ),
     );

@@ -1622,9 +1622,10 @@ jobs:
                           }
                           "stop" -> {
                               try {
+                                  // Tanpa destroy: hasil final bisa
+                                  // balapan sesudah stopListening.
+                                  // Destroy di handler start berikutnya.
                                   voiceRecognizer?.stopListening()
-                                  voiceRecognizer?.destroy()
-                                  voiceRecognizer = null
                               } catch (e: Exception) {
                               }
                               result.success(true)
@@ -1827,9 +1828,10 @@ jobs:
                           }
                       } else if (call.method.equals("stop")) {
                           try {
+                              // Tanpa destroy: hasil final bisa
+                              // balapan sesudah stopListening.
+                              // Destroy di handler start berikutnya.
                               if (voiceRecognizer != null) voiceRecognizer.stopListening();
-                              if (voiceRecognizer != null) voiceRecognizer.destroy();
-                              voiceRecognizer = null;
                           } catch (Exception e) {
                           }
                           result.success(true);

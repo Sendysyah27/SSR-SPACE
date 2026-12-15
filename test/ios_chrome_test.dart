@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/screens/budget/budgets_screen.dart';
 import 'package:ssr_space/services/app_settings.dart';
+import 'package:ssr_space/services/quick_input_parse.dart';
 import 'package:ssr_space/services/wallet_usage.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/cool_icons.dart';
@@ -1082,6 +1084,85 @@ void main() {
       expect(AppTheme.light().fontFamily, isNull);
       expect(AppTheme.light().textTheme.bodyMedium?.fontFamily, isNull);
       expect(AppTheme.dark().fontFamily, isNull);
+    });
+  });
+
+  // Task 5 premium-input-voice: caption live sheet suara. Pompa sheet
+  // penuh tidak realistis (widget privat, VoiceNative + izin platform
+  // hardcoded tanpa seam, pulsasi tak berhenti) -> logika pemisah
+  // interim/final + grace stop diuji sebagai fungsi murni yang sama
+  // yang dipakai sheet dan jalur mic TxInputSheet.
+  group('suara: caption interim/final dan grace stop', () {
+    test('partial menahan interim, final menimpa jadi teks final', () {
+      final c = VoiceCaptionState();
+      c.apply('makan siang', false);
+      expect(c.interim, 'makan siang');
+      expect(c.finalText, isEmpty);
+      expect(c.hasFinal, isFalse);
+      expect(c.displayText, 'makan siang');
+      c.apply('makan siang 25 ribu', false);
+      expect(c.displayText, 'makan siang 25 ribu');
+      c.apply('Makan siang 25 ribu pakai GoPay', true);
+      expect(c.finalText, 'Makan siang 25 ribu pakai GoPay');
+      expect(c.hasFinal, isTrue);
+      expect(c.displayText, 'Makan siang 25 ribu pakai GoPay');
+      expect(c.latestText, 'Makan siang 25 ribu pakai GoPay');
+    });
+
+    test('partial baru sesudah final memulai interim baru', () {
+      final c = VoiceCaptionState();
+      c.apply('gaji 5 juta', true);
+      c.apply('bonus', false);
+      expect(c.finalText, isEmpty);
+      expect(c.hasFinal, isFalse);
+      expect(c.displayText, 'bonus');
+    });
+
+    test('grace: final yang tiba saat menunggu dipakai', () async {
+      final c = VoiceCaptionState();
+      c.apply('makan 25', false);
+      final text = await waitForVoiceFinal(
+        stop: () async {
+          unawaited(
+            Future.delayed(const Duration(milliseconds: 5), () {
+              c.apply('makan 25 ribu', true);
+            }),
+          );
+        },
+        caption: c,
+        grace: const Duration(milliseconds: 120),
+      );
+      expect(text, 'makan 25 ribu');
+      expect(c.hasFinal, isTrue);
+    });
+
+    test('grace: tanpa final, teks interim terakhir dipakai', () async {
+      final c = VoiceCaptionState();
+      c.apply('makan 25', false);
+      final text = await waitForVoiceFinal(
+        stop: () async {},
+        caption: c,
+        grace: const Duration(milliseconds: 30),
+      );
+      expect(text, 'makan 25');
+    });
+
+    test('grace: final sudah ada -> tanpa tunggu penuh', () async {
+      final c = VoiceCaptionState();
+      c.apply('gaji 5 juta', true);
+      final sw = Stopwatch()..start();
+      final text = await waitForVoiceFinal(
+        stop: () async {},
+        caption: c,
+        grace: const Duration(milliseconds: 400),
+      );
+      sw.stop();
+      expect(text, 'gaji 5 juta');
+      expect(sw.elapsedMilliseconds, lessThan(400));
+    });
+
+    test('grace window di rentang brief 800-1500ms', () {
+      expect(voiceStopGrace.inMilliseconds, inInclusiveRange(800, 1500));
     });
   });
 }

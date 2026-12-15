@@ -1,6 +1,8 @@
+import 'dart:async';
+
 // Ketik cepat: "makan siang 35rb" -> transaksi terstruktur.
 //
-// File SENGAJA tanpa import apa pun supaya bisa diverifikasi via `dart`
+// File SENGAJA tanpa import flutter supaya bisa diverifikasi via `dart`
 // murni di Termux. UI (TxInputSheet) hanya memanggil parseQuickInput;
 // validasi akhir tetap di TransactionService saat simpan.
 
@@ -256,4 +258,49 @@ List<String?> voiceLocaleAttempts(String? indonesianLocale) =>
 /// Rincian diagnostik mic untuk pesan gagal (bukti, bukan untuk gaya).
 String formatMicDiagnostic(String? errorMsg, String? status) =>
     'err:${errorMsg ?? '-'}/st:${status ?? '-'}';
+
+/// Jeda maksimum menunggu hasil final recognizer sesudah stop()
+/// (Task 5): 1200 ms di rentang brief 800-1500 — cukup untuk final
+/// yang balapan dengan stopListening, tak terasa menggantung sheet.
+const voiceStopGrace = Duration(milliseconds: 1200);
+
+/// Keadaan caption suara live: partial (interim) terpisah dari final.
+/// Final menimpa interim; partial baru sesudah final = interim baru.
+class VoiceCaptionState {
+  String interim = '';
+  String finalText = '';
+
+  bool get hasFinal => finalText.isNotEmpty;
+  String get displayText => hasFinal ? finalText : interim;
+  String get latestText => displayText;
+
+  void apply(String words, bool isFinal) {
+    if (isFinal) {
+      finalText = words;
+      interim = words;
+    } else {
+      interim = words;
+      finalText = '';
+    }
+  }
+
+  void reset() {
+    interim = '';
+    finalText = '';
+  }
+}
+
+/// Stop recognizer lalu tunggu final paling lama [grace] sebelum
+/// memakai teks terakhir yang diketahui. Callback final yang tiba
+/// selama menunggu tetap masuk lewat [caption] (event loop Dart).
+Future<String> waitForVoiceFinal({
+  required Future<void> Function() stop,
+  required VoiceCaptionState caption,
+  Duration grace = voiceStopGrace,
+}) async {
+  await stop();
+  if (caption.hasFinal) return caption.latestText;
+  if (grace > Duration.zero) await Future.delayed(grace);
+  return caption.latestText;
+}
 

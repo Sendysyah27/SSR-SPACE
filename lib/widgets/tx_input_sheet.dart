@@ -263,6 +263,7 @@ class _TxInputSheetState extends State<TxInputSheet> {
   bool _voiceReady = false;
   Future<void>? _voiceInitFuture;
   String? _voiceErr;
+  bool _gotFinal = false;
   // Wizard: 0 = jenis+kategori, 1 = form. Mode edit langsung ke form.
   int _step = 0;
   String? _selCat;
@@ -430,6 +431,9 @@ class _TxInputSheetState extends State<TxInputSheet> {
   Future<void> _toggleMic() async {
     if (_listening) {
       await _voice.stop();
+      // Tunggu final sesaat (balapan dengan stop): callback final
+      // yang tiba di jeda ini tetap menulis ke quickC di bawah.
+      if (!_gotFinal) await Future.delayed(voiceStopGrace);
       if (mounted) setState(() => _listening = false);
       return;
     }
@@ -437,11 +441,6 @@ class _TxInputSheetState extends State<TxInputSheet> {
     if (!mounted) return;
     if (!_voiceReady) {
       setState(() => _quickStatus = tr('vc_error'));
-      return;
-    }
-    // Recognizer sistem butuh internet (kecuali paket on-device).
-    if (!netOnline.value) {
-      if (mounted) setState(() => _quickStatus = tr('vc_offline'));
       return;
     }
     PermissionStatus st;
@@ -459,13 +458,17 @@ class _TxInputSheetState extends State<TxInputSheet> {
     if (!mounted) return;
     setState(() {
       _listening = true;
+      _gotFinal = false;
       _quickStatus = tr('vc_listening');
     });
     void onVoiceResult(String words, bool finalResult) {
       if (!mounted) return;
       quickC.text = normalizeSpoken(words);
       _onQuickChanged(quickC.text);
-      if (finalResult) setState(() => _listening = false);
+      if (finalResult) {
+        _gotFinal = true;
+        setState(() => _listening = false);
+      }
     }
 
     // Default sistem dulu; id-ID sebagai retry (locale eksplisit
@@ -500,9 +503,13 @@ class _TxInputSheetState extends State<TxInputSheet> {
     }
     if (!started && mounted) {
       final diag = formatMicDiagnostic(_voiceErr, null);
+      // Petunjuk diagnostik saja (bukan gerbang): flag pasif offline
+      // sebagai kemungkinan penyebab di samping kode recognizer.
+      final offlineHint = netOnline.value ? '' : ' · ${tr('vc_offline')}';
       setState(() {
         _listening = false;
-        _quickStatus = tr('vc_error_detail').replaceFirst('{d}', diag);
+        _quickStatus =
+            '${tr('vc_error_detail').replaceFirst('{d}', diag)}$offlineHint';
       });
     }
   }
