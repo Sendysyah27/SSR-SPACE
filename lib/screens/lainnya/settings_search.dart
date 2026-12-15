@@ -374,6 +374,41 @@ class SettingsSearchDelegate extends SearchDelegate<String?> {
   @override
   String? get searchFieldLabel => tr('search_settings_hint');
 
+  // Tema field pencarian Task 2: appBarTheme default SearchDelegate
+  // mengganti inputDecorationTheme dengan tema baru berisi hintStyle +
+  // border none saja, sehingga fill/radius Task 2 tak sampai ke field.
+  // Ambil tema super lalu timpa dekorasinya dengan token Task 2 (fill
+  // per brightness, radius SsrRadius.input, border fokus primer 1.6);
+  // hintStyle dipertahankan dari tema super (ambient).
+  @override
+  ThemeData appBarTheme(BuildContext context) {
+    final base = super.appBarTheme(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final radius = BorderRadius.circular(SsrRadius.input);
+    return base.copyWith(
+      inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(
+        filled: true,
+        fillColor: dark ? Ind.fillD : Ind.fillL,
+        hintStyle: base.inputDecorationTheme.hintStyle,
+        border: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(
+            color: dark ? Ind.primaryD : Ind.primaryL,
+            width: 1.6,
+          ),
+        ),
+      ),
+    );
+  }
+
   List<SettingsSearchEntry> _match(String q) {
     final needle = q.trim().toLowerCase();
     if (needle.isEmpty) return kSettingsSearchEntries;
