@@ -920,7 +920,7 @@ void main() {
       // Tidak ada Icon font PhosphorDuotone yang digambar langsung.
       final fontIcons = tester
           .widgetList<Icon>(find.byType(Icon))
-          .where((w) => w.icon.fontFamily == kPhosphorDuotoneFamily);
+          .where((w) => (w.icon?.fontFamily ?? '') == kPhosphorDuotoneFamily);
       expect(fontIcons, isEmpty);
     });
 
@@ -1068,22 +1068,18 @@ void main() {
 
     test('AppTheme mengikuti notifier: fraunces/pjs/system-null', () {
       appFontFamily.value = 'fraunces';
-      expect(AppTheme.light().fontFamily, 'Fraunces');
       expect(AppTheme.light().textTheme.bodyMedium?.fontFamily, 'Fraunces');
-      expect(AppTheme.dark().fontFamily, 'Fraunces');
       expect(AppTheme.dark().textTheme.bodyMedium?.fontFamily, 'Fraunces');
 
       appFontFamily.value = 'pjs';
-      expect(AppTheme.light().fontFamily, 'PlusJakartaSans');
       expect(
         AppTheme.light().textTheme.bodyMedium?.fontFamily,
         'PlusJakartaSans',
       );
 
       appFontFamily.value = 'system';
-      expect(AppTheme.light().fontFamily, isNull);
       expect(AppTheme.light().textTheme.bodyMedium?.fontFamily, isNull);
-      expect(AppTheme.dark().fontFamily, isNull);
+      expect(AppTheme.dark().textTheme.bodyMedium?.fontFamily, isNull);
     });
   });
 
