@@ -260,6 +260,10 @@ class _TxInputSheetState extends State<TxInputSheet> {
   // dengar/berhenti. Tanpa plugin (channel ssr_space/voice).
   final _voice = VoiceNative();
   bool _listening = false;
+  // Generasi sesi suara: naik tiap start dan tiap stop selesai (sesudah
+  // grace). Callback sesi lama diabaikan supaya final telat tak menimpa
+  // ketikan manual sesudah user berhenti.
+  int _voiceSession = 0;
   bool _voiceReady = false;
   Future<void>? _voiceInitFuture;
   String? _voiceErr;
@@ -434,6 +438,9 @@ class _TxInputSheetState extends State<TxInputSheet> {
       // Tunggu final sesaat (balapan dengan stop): callback final
       // yang tiba di jeda ini tetap menulis ke quickC di bawah.
       if (!_gotFinal) await Future.delayed(voiceStopGrace);
+      // Grace lewat: sesi ini ditutup. Callback telat dari sesi lama
+      // (final yang tiba sesudah ini) tak lagi boleh menimpa quickC.
+      _voiceSession++;
       if (mounted) setState(() => _listening = false);
       return;
     }
@@ -456,13 +463,14 @@ class _TxInputSheetState extends State<TxInputSheet> {
     }
     // Init sudah sekali saat sheet dibuka; tinggal dengar (tanpa race).
     if (!mounted) return;
+    final session = ++_voiceSession;
     setState(() {
       _listening = true;
       _gotFinal = false;
       _quickStatus = tr('vc_listening');
     });
     void onVoiceResult(String words, bool finalResult) {
-      if (!mounted) return;
+      if (!mounted || session != _voiceSession) return;
       quickC.text = normalizeSpoken(words);
       _onQuickChanged(quickC.text);
       if (finalResult) {
@@ -480,15 +488,15 @@ class _TxInputSheetState extends State<TxInputSheet> {
         localeId: attempt,
         onResult: onVoiceResult,
         onError: (code) {
+          if (!mounted || session != _voiceSession) return;
           _voiceErr = code;
-          if (!mounted) return;
           setState(() {
             _listening = false;
             _quickStatus = tr(voiceErrorKey(code));
           });
         },
         onStatus: (s) {
-          if (!mounted) return;
+          if (!mounted || session != _voiceSession) return;
           if (s == 'done') {
             setState(() {
               _listening = false;

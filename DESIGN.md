@@ -200,9 +200,10 @@ grabber kustomnya sendiri di dalam wadah. Dialog radius 14.
   jaringan lewat flag saat itu juga. Layar error menampilkan satu baris
   diagnostik kecil: kode error recognizer asli, fase gagal
   (init/izin/start/dengar/stop), dan percobaan locale yang dipakai.
-  Native: `stop` hanya memanggil `stopListening()`; `destroy()` ditunda
-  ke akhir sesi (hasil final/error diterima, atau `start` baru
-  menggantikan recognizer lama).
+  Native: `stop` hanya memanggil `stopListening()`; `destroy()` hanya
+  terjadi saat `start` berikutnya menggantikan recognizer lama (bukan
+  saat hasil final/error diterima) — sama dengan komentar kode pada
+  blok injeksi suara di `.github/workflows/apk.yml`.
 
 ## Gerak
 

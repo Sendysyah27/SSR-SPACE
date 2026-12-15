@@ -83,18 +83,18 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
     try {
       st = await Permission.microphone.request();
     } catch (_) {
-      if (mounted) _fail('vc_error');
+      if (mounted) _fail('vc_error', phase: 'izin');
       return;
     }
     if (!mounted) return;
     if (!st.isGranted) {
-      _fail('vc_denied');
+      _fail('vc_denied', phase: 'izin');
       return;
     }
     final ok = await _voice.isAvailable();
     if (!mounted) return;
     if (!ok) {
-      _fail('vc_error');
+      _fail('vc_error', phase: 'init');
       return;
     }
     _startListening();
@@ -117,27 +117,29 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
           if (mounted) setState(() => _caption.apply(words, isFinal));
         },
         onError: (code) {
-          if (mounted) _fail(voiceErrorKey(code), code: code);
+          if (mounted) _fail(voiceErrorKey(code), code: code, phase: 'dengar');
         },
         onStatus: (s) {
           if (mounted && s == 'done' && _caption.displayText.trim().isEmpty) {
-            _fail('vc_hear');
+            _fail('vc_hear', phase: 'dengar');
           }
         },
       );
       if (started) break;
     }
     if (!started && mounted && _phase == _Phase.listening) {
-      _fail('vc_error');
+      _fail('vc_error', phase: 'start');
     }
   }
 
-  void _fail(String key, {String? code}) {
+  // Fase diagnostik eksplisit dari titik gagal (init/izin/start/dengar/
+  // stop), BUKAN nama _phase UI — supaya baris diagnostik tak menipu.
+  void _fail(String key, {String? code, required String phase}) {
     if (!mounted) return;
     _voice.stop();
     setState(() {
       _errCode = code ?? key;
-      _errPhase = _phase.name;
+      _errPhase = phase;
       _phase = _Phase.error;
       _errKey = key;
       // best-effort: petunjuk diagnostik saja (koneksi kemungkinan
@@ -174,7 +176,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
     if (!mounted) return;
     if (q == null) {
       // Tak terurai -> tampilkan error + tombol jadi "Coba Lagi".
-      _fail('voice_err_empty');
+      _fail('voice_err_empty', phase: 'stop');
       return;
     }
     final title = q.note.isNotEmpty ? q.note : (q.category ?? '');

@@ -1006,15 +1006,15 @@ void main() {
       expect(expected, hasLength(25));
       expected.forEach((cp, path) {
         expect(
-          premiumPathForCodePoint(cp),
+          CoolSvg.premiumPathForCodePoint(cp),
           path,
           reason: 'codepoint 0x${cp.toRadixString(16)}',
         );
         expect(path, startsWith('assets/icons/premium/'));
       });
       // Codepoint tanpa garapan premium tetap null (jalur Coolicons lama).
-      expect(premiumPathForCodePoint(AppIcons.food.codePoint), isNull);
-      expect(premiumPathForCodePoint(0xe000), isNull);
+      expect(CoolSvg.premiumPathForCodePoint(AppIcons.food.codePoint), isNull);
+      expect(CoolSvg.premiumPathForCodePoint(0xe000), isNull);
     });
 
     testWidgets(
@@ -1116,6 +1116,15 @@ void main() {
       expect(c.finalText, isEmpty);
       expect(c.hasFinal, isFalse);
       expect(c.displayText, 'bonus');
+    });
+
+    test('partial kosong sesudah final tak menghapus final', () {
+      final c = VoiceCaptionState();
+      c.apply('makan 25 ribu', true);
+      c.apply('', false);
+      expect(c.finalText, 'makan 25 ribu');
+      expect(c.hasFinal, isTrue);
+      expect(c.displayText, 'makan 25 ribu');
     });
 
     test('grace: final yang tiba saat menunggu dipakai', () async {

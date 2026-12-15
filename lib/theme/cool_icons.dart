@@ -273,9 +273,6 @@ String? _premiumPathForCodePoint(int cp) {
   }
 }
 
-/// Path premium untuk codepoint (lihat [_premiumPathForCodePoint]).
-String? premiumPathForCodePoint(int cp) => _premiumPathForCodePoint(cp);
-
 /// Tambahan kategori baru di atas cabang [svgForCategory] yang ada.
 /// Mengembalikan null bila tak cocok, agar cabang lama tak berubah perilaku.
 String? coolForNewCategory(String? category) {

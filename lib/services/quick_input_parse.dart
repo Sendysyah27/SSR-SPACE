@@ -279,6 +279,9 @@ class VoiceCaptionState {
       finalText = words;
       interim = words;
     } else {
+      // Partial kosong sesudah final (teardown OEM) tak boleh
+      // menghapus final yang sudah diterima.
+      if (words.trim().isEmpty && hasFinal) return;
       interim = words;
       finalText = '';
     }
