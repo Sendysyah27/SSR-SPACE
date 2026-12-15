@@ -171,7 +171,7 @@ tanpa parallax.
   permukaan kaca tertutup, semua kartu grup lain datar; tidak ada
   gradient chrome baru dari pengecualian ini.
 - PIN dots dipertahankan: titik `PinField` existing (terisi = titik
-  penuh warna label tema penuh, kosong = transparan dengan cincin separator
+  warna label tema penuh, kosong = transparan dengan cincin separator
   penuh, kolom aktif = primer penuh, error destruktif); logika
   `pinKeyInput`/auto-verify tidak berubah.
 

@@ -151,25 +151,28 @@ class MeshBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return ClipRect(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: dark ? Ind.groupedD : Ind.groupedL,
+    // RepaintBoundary mengisolasi repaint gradien statis mesh dari konten scroll (nol perubahan visual).
+    return RepaintBoundary(
+      child: ClipRect(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: dark ? Ind.groupedD : Ind.groupedL,
+              ),
             ),
-          ),
-          if (dark) ...[
-            _meshBlob(Ind.meshTealD, 380, top: -120, right: -140),
-            _meshBlob(Ind.meshEmeraldD, 420, bottom: -140, left: -120),
-            _meshBlob(Ind.meshGoldD, 320, bottom: -160, right: -140),
-          ] else ...[
-            _meshBlob(Ind.meshPeachL, 380, top: -120, left: -140),
-            _meshBlob(Ind.meshMintL, 420, top: -140, right: -120),
-            _meshBlob(Ind.meshSkyL, 360, bottom: -140, right: -120),
+            if (dark) ...[
+              _meshBlob(Ind.meshTealD, 380, top: -120, right: -140),
+              _meshBlob(Ind.meshEmeraldD, 420, bottom: -140, left: -120),
+              _meshBlob(Ind.meshGoldD, 320, bottom: -160, right: -140),
+            ] else ...[
+              _meshBlob(Ind.meshPeachL, 380, top: -120, left: -140),
+              _meshBlob(Ind.meshMintL, 420, top: -140, right: -120),
+              _meshBlob(Ind.meshSkyL, 360, bottom: -140, right: -120),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

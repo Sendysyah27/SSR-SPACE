@@ -78,9 +78,11 @@ Gelap (di atas base `groupedD #000000`):
 
 | Token | Nilai | Peran |
 |---|---|---|
-| `meshEmeraldD` | `#0E4B44` alpha 0.50 | Aurora kiri bawah, keluarga primer existing |
+| `meshEmeraldD` | `#0E4B44` alpha 0.40 | Aurora kiri bawah, keluarga primer existing |
 | `meshTealD` | `#0A3B35` alpha 0.45 | Aurora kanan atas, keluarga primaryStrong existing |
 | `meshGoldD` | `#C9A227` alpha 0.12 | Sentuhan hangat kanan bawah, sangat redup |
+
+Catatan ruling (final review): `meshEmeraldD` alpha 0.40, bukan 0.50 — di 0.40 secondaryD di atas komposit glassFillD+emerald = 4.86 (lolos AA), di 0.50 = 4.46 (gagal); angka terukur yang sama dengan komentar di grup 'mesh dan kaca fondasi' `test/ios_chrome_test.dart`.
 
 Permukaan kaca (dipakai hanya oleh daftar permukaan bagian 6):
 

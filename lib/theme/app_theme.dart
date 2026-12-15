@@ -52,6 +52,9 @@ class Ind {
   // kaca simulasi. Nilai ARGB persis Interfaces Task 1; kontras teks di
   // atas kompositnya dipin grup 'mesh dan kaca fondasi' di
   // test/ios_chrome_test.dart.
+  // meshEmeraldD alpha 0.40 (0x66) adalah nilai ruling AA: di 0.50 (0x80)
+  // secondaryD di atas glassFillD+emerald = 4.46 < 4.5; di 0.40 = 4.86.
+  // Jangan pulihkan 0x80.
   static const meshMintL = Color(0x4D9FD8C0);
   static const meshPeachL = Color(0x42F2C894);
   static const meshSkyL = Color(0x38A8C8EC);
