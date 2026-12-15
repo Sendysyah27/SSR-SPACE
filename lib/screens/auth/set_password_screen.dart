@@ -108,7 +108,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
                     autofillHints: const [AutofillHints.newPassword],
                     decoration: InputDecoration(
                       labelText: tr('np_pass1'),
-                      prefixIcon: Icon(
+                      prefixIcon: SsrIcon(
                         AppIcons.lock,
                         size: 18,
                         color: DribTokens.secondaryOf(context),
@@ -123,7 +123,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
                     autofillHints: const [AutofillHints.newPassword],
                     decoration: InputDecoration(
                       labelText: tr('np_pass2'),
-                      prefixIcon: Icon(
+                      prefixIcon: SsrIcon(
                         AppIcons.lock,
                         size: 18,
                         color: DribTokens.secondaryOf(context),

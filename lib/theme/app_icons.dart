@@ -271,3 +271,22 @@ class DuoIcon extends StatelessWidget {
     );
   }
 }
+
+/// Dispatcher ikon: [AppIcons] (keluarga [kPhosphorDuotoneFamily], font tak
+/// dibundel) selalu lewat [DuoIcon] agar jadi SVG Coolicons — jangan digambar
+/// `Icon` polos (tofu). Ikon lain diteruskan apa adanya ke `Icon`.
+class SsrIcon extends StatelessWidget {
+  final IconData icon;
+  final double? size;
+  final Color? color;
+
+  const SsrIcon(this.icon, {super.key, this.size, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    if (icon.fontFamily == kPhosphorDuotoneFamily) {
+      return DuoIcon(icon, size: size, color: color);
+    }
+    return Icon(icon, size: size, color: color);
+  }
+}

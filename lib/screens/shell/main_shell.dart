@@ -566,7 +566,7 @@ class _QaSheetState extends State<_QaSheet>
                         border: Border.all(color: border, width: 1),
                       ),
                       alignment: Alignment.center,
-                      child: Icon(it.icon, size: 28, color: iconColor),
+                      child: SsrIcon(it.icon, size: 28, color: iconColor),
                     ),
                     const SizedBox(height: 6),
                     Text(

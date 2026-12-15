@@ -228,7 +228,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                 color: micColor.withValues(alpha: 0.15),
               ),
               alignment: Alignment.center,
-              child: Icon(AppIcons.voice, size: 44, color: micColor),
+              child: SsrIcon(AppIcons.voice, size: 44, color: micColor),
             ),
           ),
           const SizedBox(height: 16),

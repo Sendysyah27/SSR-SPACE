@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/screens/budget/budgets_screen.dart';
 import 'package:ssr_space/services/wallet_usage.dart';
+import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/theme/tokens.dart';
@@ -889,6 +891,75 @@ void main() {
       expect(resolveDefaultWalletId(wallets, ''), isNull);
       expect(resolveDefaultWalletId(wallets, 'id-stale'), isNull);
       expect(resolveDefaultWalletId(const [], '2'), isNull);
+    });
+  });
+
+  group('dispatcher ikon SsrIcon', () {
+    testWidgets('(a) AppIcons.add digambar sebagai SVG, bukan Icon font', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(child: SsrIcon(AppIcons.add, size: 24)),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      // Codepoint add terpetakan Coolicons: hasil benar = SVG, bukan tofu.
+      expect(find.byType(SvgPicture), findsOneWidget);
+      expect(
+        tester.getSize(find.byType(SvgPicture).first).width,
+        closeTo(24, 0.5),
+      );
+      // Tidak ada Icon font PhosphorDuotone yang digambar langsung.
+      final fontIcons = tester
+          .widgetList<Icon>(find.byType(Icon))
+          .where((w) => w.icon.fontFamily == kPhosphorDuotoneFamily);
+      expect(fontIcons, isEmpty);
+    });
+
+    testWidgets('(b) ikon Material diteruskan sebagai satu Icon apa adanya', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(child: SsrIcon(Icons.smart_toy_outlined, size: 24)),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SvgPicture), findsNothing);
+      final icons = tester.widgetList<Icon>(find.byType(Icon)).toList();
+      expect(icons, hasLength(1));
+      expect(icons.single.icon, Icons.smart_toy_outlined);
+    });
+
+    testWidgets('(c) size dan color diteruskan ke render', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SsrIcon(
+                Icons.smart_toy_outlined,
+                size: 28,
+                color: Colors.red,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final size = tester.getSize(find.byType(SsrIcon).first);
+      expect(size.width, closeTo(28, 0.5));
+      expect(size.height, closeTo(28, 0.5));
+      expect(
+        tester.widget<Icon>(find.byType(Icon)).color,
+        Colors.red,
+      );
     });
   });
 }

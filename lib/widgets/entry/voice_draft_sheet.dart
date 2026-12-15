@@ -157,7 +157,7 @@ class _VoiceDraftSheetState extends State<_VoiceDraftSheet> {
         color: color.withValues(alpha: 0.15),
       ),
       alignment: Alignment.center,
-      child: Icon(icon, size: 26, color: color),
+      child: SsrIcon(icon, size: 26, color: color),
     );
   }
 

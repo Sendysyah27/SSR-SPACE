@@ -342,7 +342,7 @@ class _AuthFields extends StatelessWidget {
           autofillHints: const [AutofillHints.email],
           decoration: InputDecoration(
             labelText: tr('au_email'),
-            prefixIcon: Icon(
+            prefixIcon: SsrIcon(
               AppIcons.mail,
               size: 18,
               color: DribTokens.secondaryOf(context),
@@ -356,7 +356,7 @@ class _AuthFields extends StatelessWidget {
           onSubmitted: (_) => onSubmit(),
           decoration: InputDecoration(
             labelText: tr('au_pass'),
-            prefixIcon: Icon(
+            prefixIcon: SsrIcon(
               AppIcons.lock,
               size: 18,
               color: DribTokens.secondaryOf(context),
