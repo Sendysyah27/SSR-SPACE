@@ -13,7 +13,9 @@ Satu arah aktif: chrome mengikuti pola iOS, identitas SSR tetap. Spec otoritatif
 - Latar grup memisahkan kartu permukaan tanpa bayangan; pemisah hairline.
 - Warna hanya untuk arti dan identitas: primer SSR untuk aksi, rust untuk
   keluar/destruktif, gold untuk tabungan, warna brand dompet apa adanya.
-- Nominal adalah fokus: tabular, selalu lewat `rp()`/`amt()`.
+- Nominal adalah fokus: tabular bila font terpilih mendukung `tnum`
+  (flag `tabularFigures` selalu dipertahankan di gaya uang; kesejajaran
+  bergantung font — lihat Tipografi), selalu lewat `rp()`/`amt()`.
 - Radius: kartu grup 16, hero 20, input 10 (field sheet input melayang
   tanpa isian — lihat Kontrol), tile 10, tombol 14, chip 8,
   pill 999 hanya untuk status/tag. Bayangan hanya hero melayang, kartu
@@ -95,13 +97,18 @@ Token di `Ind` (`lib/theme/app_theme.dart`), kedua tema simetris:
 
 - **Font aplikasi dapat dipilih pengguna** (Pengaturan → Font aplikasi,
   prefs `app_font_family`, default `pjs`): `system` = font platform,
-  `pjs` = Plus Jakarta Sans, `fraunces` = Fraunces, `anton` = Anton —
-  semuanya bundel di `assets/fonts/` (jalan offline), validasi fail-safe
-  ke `pjs` untuk nilai rusak. Pilihan berlaku untuk semua slot teks tema
+  `pjs` = Plus Jakarta Sans, `fraunces` = Fraunces, `anton` = Anton.
+  Opsi bundel (`pjs`/`fraunces`/`anton`) ada di `assets/fonts/` (jalan
+  offline); `system` adalah font platform (resolusi `null`, tidak
+  dibundel). Validasi fail-safe ke `pjs` untuk nilai rusak. Pilihan
+  berlaku untuk semua slot teks tema
   (termasuk numerik/uang dan `displaySmall`); `SsrFonts.body` tetap
   konstanta kompatibilitas `'PlusJakartaSans'` dan nilai efektifnya
   resolusi notifier `appFontFamily`. `FontFeature.tabularFigures()` pada
-  gaya uang dipertahankan apa pun fontnya. SF Pro tidak dibundel.
+  gaya uang dipertahankan apa pun fontnya — tetapi kesejajaran tabular
+  hanya terjamin bila font terpilih mendukung fitur `tnum`; font tanpa
+  `tnum` turun ke angka proporsional sebagai konsekuensi pilihan
+  pengguna yang terlihat di pratinjau kartu font. SF Pro tidak dibundel.
 - Skala (Large Title sampai Caption):
 
 | Slot / peran | Ukuran/bobot | Pemakaian |
@@ -116,8 +123,11 @@ Token di `Ind` (`lib/theme/app_theme.dart`), kedua tema simetris:
 | `bodySmall` (Caption) | 13, w400, warna secondary | Footnote, subjudul baris, header seksi grup |
 | `labelLarge` | 14, w600 | Label tombol kecil |
 
-- Nominal hero Beranda 34/w700 tracking rapat. Uang selalu tabular
-  (`FontFeature.tabularFigures()` lewat `rp()`/`amt()`).
+- Nominal hero Beranda 34/w700 tracking rapat. Uang selalu memakai
+  `FontFeature.tabularFigures()` lewat `rp()`/`amt()` — flag fitur
+  dipertahankan di semua pilihan font, tetapi kesejajaran tabular hanya
+  bila font terpilih mendukung `tnum` (font tanpa `tnum` turun ke angka
+  proporsional sebagai konsekuensi pilihan pengguna).
 
 ## Ikon
 
@@ -187,7 +197,12 @@ grabber kustomnya sendiri di dalam wadah. Dialog radius 14.
   bila final tak datang. Jalur mikrofon sheet input: partial/final tetap
   menimpa field ketik-cepat (tanpa gaya interim di dalam satu
   controller — keterbatasan sadar), pesan error membedakan kemungkinan
-  jaringan lewat flag saat itu juga.
+  jaringan lewat flag saat itu juga. Layar error menampilkan satu baris
+  diagnostik kecil: kode error recognizer asli, fase gagal
+  (init/izin/start/dengar/stop), dan percobaan locale yang dipakai.
+  Native: `stop` hanya memanggil `stopListening()`; `destroy()` ditunda
+  ke akhir sesi (hasil final/error diterima, atau `start` baru
+  menggantikan recognizer lama).
 
 ## Gerak
 
