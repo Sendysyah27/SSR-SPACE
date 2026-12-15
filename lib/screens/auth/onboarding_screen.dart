@@ -6,6 +6,7 @@ import 'package:ssr_space/screens/auth/lock_screen.dart';
 import 'package:ssr_space/widgets/pin_field.dart';
 import 'package:ssr_space/widgets/pin_pad.dart';
 import 'package:ssr_space/widgets/primary_button.dart';
+import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/utils/strings.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -154,14 +155,16 @@ class _OnboardingBodyState extends State<_OnboardingBody> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.all(SsrSpace.xxl),
       children: [
         Text(
           tr('ob_welcome'),
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: DribTokens.navy,
-                fontWeight: FontWeight.w800,
+          style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
               ),
         ),
         const SizedBox(height: SsrSpace.xs),
@@ -170,55 +173,70 @@ class _OnboardingBodyState extends State<_OnboardingBody> {
           style: Theme.of(context)
               .textTheme
               .bodyMedium
-              ?.copyWith(color: DribTokens.textSecondary),
+              ?.copyWith(color: DribTokens.secondaryOf(context)),
         ),
         const SizedBox(height: SsrSpace.xl),
-        Text(
-          tr('ob_profile'),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: DribTokens.navy,
-                fontWeight: FontWeight.w700,
+        Container(
+          padding: const EdgeInsets.all(SsrSpace.lg),
+          decoration: sectionCardDecoration(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                tr('ob_profile'),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
               ),
-        ),
-        const SizedBox(height: SsrSpace.md),
-        TextField(
-          controller: widget.nameC,
-          focusNode: widget.nameFocus,
-          textInputAction: TextInputAction.next,
-          onChanged: widget.onNameChanged,
-          decoration: InputDecoration(
-            labelText: tr('ob_name'),
-            errorText: widget.errName,
+              const SizedBox(height: SsrSpace.md),
+              TextField(
+                controller: widget.nameC,
+                focusNode: widget.nameFocus,
+                textInputAction: TextInputAction.next,
+                onChanged: widget.onNameChanged,
+                decoration: InputDecoration(
+                  labelText: tr('ob_name'),
+                ),
+              ),
+              if (widget.errName != null) ...[
+                const SizedBox(height: SsrSpace.xs),
+                Text(
+                  widget.errName!,
+                  style: TextStyle(color: scheme.error, fontSize: 12),
+                ),
+              ],
+              const SizedBox(height: SsrSpace.xl),
+              Text(
+                tr('ob_pin'),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: SsrSpace.md),
+              PinField(
+                controller: widget.pinC,
+                length: 6,
+                error: widget.errPin,
+                selected: _activePin == 0,
+                onTap: () => _select(0),
+              ),
+              const SizedBox(height: SsrSpace.md),
+              PinField(
+                controller: widget.pin2C,
+                length: 6,
+                error: widget.errPin2,
+                selected: _activePin == 1,
+                onTap: () => _select(1),
+              ),
+              const SizedBox(height: SsrSpace.lg),
+              PinPad(
+                controller: _activePin == 0 ? widget.pinC : widget.pin2C,
+                length: 6,
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: SsrSpace.xl),
-        Text(
-          tr('ob_pin'),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: DribTokens.navy,
-                fontWeight: FontWeight.w700,
-              ),
-        ),
-        const SizedBox(height: SsrSpace.md),
-        PinField(
-          controller: widget.pinC,
-          length: 6,
-          error: widget.errPin,
-          selected: _activePin == 0,
-          onTap: () => _select(0),
-        ),
-        const SizedBox(height: SsrSpace.md),
-        PinField(
-          controller: widget.pin2C,
-          length: 6,
-          error: widget.errPin2,
-          selected: _activePin == 1,
-          onTap: () => _select(1),
-        ),
-        const SizedBox(height: SsrSpace.lg),
-        PinPad(
-          controller: _activePin == 0 ? widget.pinC : widget.pin2C,
-          length: 6,
         ),
         const SizedBox(height: SsrSpace.xxl),
         PrimaryButton(

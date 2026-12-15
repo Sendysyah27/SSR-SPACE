@@ -75,8 +75,8 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
   Widget _hairline({double width = double.infinity, Color? color}) {
     return Container(
       width: width,
-      height: 0.8,
-      color: color ?? DribTokens.border,
+      height: 0.5,
+      color: color ?? DribTokens.borderOf(context),
     );
   }
 
@@ -91,90 +91,88 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
   }
 
   Widget _iconChip(IconData icon, {double size = 44, Color? bg}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: bg ?? DribTokens.blueLight,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: DribTokens.border),
+        color: bg ?? (dark ? Ind.fillD : Ind.fillL),
+        borderRadius: BorderRadius.circular(SsrRadius.tile),
+        border: Border.all(color: DribTokens.borderOf(context)),
       ),
-      child: Icon(icon, size: size * 0.5, color: DribTokens.primaryStrong),
+      child: Icon(
+        icon,
+        size: size * 0.5,
+        color: DribTokens.primaryOf(context),
+      ),
     );
   }
 
   Widget _pageBrand() {
+    final scheme = Theme.of(context).colorScheme;
     return _pageShell(
-      Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: SsrSpace.xxl),
-            Text(
-              'SSR SPACE',
-              style: Theme.of(context).textTheme.displaySmall
-                  ?.copyWith(fontSize: 48, letterSpacing: 0),
-            ),
-            const SizedBox(height: SsrSpace.lg),
-            Container(width: 56, height: 1, color: DribTokens.primary),
-            const SizedBox(height: SsrSpace.xl),
-            Text(
-              'Simple.',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(
-                    color: DribTokens.navy,
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: SsrSpace.md),
-              child: _hairline(width: 140),
-            ),
-            Text(
-              'Secure.',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(
-                    color: DribTokens.navy,
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: SsrSpace.md),
-              child: _hairline(width: 140),
-            ),
-            Text(
-              'Reliable.',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(
-                    color: DribTokens.navy,
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            const SizedBox(height: SsrSpace.lg),
-            Text(
-              'Your Finance Space.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: DribTokens.primaryStrong,
-              ),
-            ),
-            const SizedBox(height: SsrSpace.xl),
-            Text(
-              tr('in_brand_sub'),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: DribTokens.textSecondary,
-              ),
-            ),
-            const SizedBox(height: SsrSpace.xxl),
-          ],
-        ),
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: SsrSpace.xxl),
+          Text(
+            'SSR SPACE',
+            style: Theme.of(context).textTheme.displaySmall
+                ?.copyWith(fontSize: 48, letterSpacing: 0),
+          ),
+          const SizedBox(height: SsrSpace.lg),
+          Container(
+            width: 56,
+            height: 1,
+            color: DribTokens.primaryOf(context),
+          ),
+          const SizedBox(height: SsrSpace.xl),
+          Text(
+            'Simple.',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: SsrSpace.md),
+            child: _hairline(width: 140),
+          ),
+          Text(
+            'Secure.',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: SsrSpace.md),
+            child: _hairline(width: 140),
+          ),
+          Text(
+            'Reliable.',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+          const SizedBox(height: SsrSpace.lg),
+          Text(
+            'Your Finance Space.',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: DribTokens.primaryOf(context),
+                ),
+          ),
+          const SizedBox(height: SsrSpace.xl),
+          Text(
+            tr('in_brand_sub'),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: DribTokens.secondaryOf(context),
+                ),
+          ),
+          const SizedBox(height: SsrSpace.xxl),
+        ],
       ),
     );
   }
@@ -190,7 +188,7 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 22, color: DribTokens.primaryStrong),
+          Icon(icon, size: 22, color: DribTokens.primaryOf(context)),
           const SizedBox(width: SsrSpace.lg),
           Expanded(
             child: Column(
@@ -199,7 +197,7 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
                 Text(
                   title,
                   style: t.textTheme.titleMedium?.copyWith(
-                    color: DribTokens.navy,
+                    color: t.colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -207,7 +205,7 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
                 Text(
                   desc,
                   style: t.textTheme.bodyMedium?.copyWith(
-                    color: DribTokens.textSecondary,
+                    color: DribTokens.secondaryOf(context),
                   ),
                 ),
               ],
@@ -226,16 +224,17 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
         children: [
           Text(
             tr('in_values_t'),
-            style: t.textTheme.titleLarge?.copyWith(
-              color: DribTokens.navy,
-              fontWeight: FontWeight.w800,
+            style: t.textTheme.displaySmall?.copyWith(
+              color: t.colorScheme.onSurface,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.4,
             ),
           ),
           const SizedBox(height: SsrSpace.sm),
           Text(
             tr('in_values_s'),
             style: t.textTheme.bodyMedium?.copyWith(
-              color: DribTokens.textSecondary,
+              color: DribTokens.secondaryOf(context),
             ),
           ),
           const SizedBox(height: SsrSpace.xl),
@@ -245,7 +244,7 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
             decoration: BoxDecoration(
               color: DribTokens.cardOf(context),
               borderRadius: BorderRadius.circular(SsrRadius.card),
-              border: Border.all(color: DribTokens.border),
+              border: Border.all(color: DribTokens.borderOf(context)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -261,7 +260,7 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
                       Text(
                         tr('in_auto_s'),
                         style: t.textTheme.bodyMedium?.copyWith(
-                          color: DribTokens.textSecondary,
+                          color: DribTokens.secondaryOf(context),
                         ),
                       ),
                     ],
@@ -293,49 +292,46 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
   Widget _pageAwareness() {
     final t = Theme.of(context);
     return _pageShell(
-      Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: SsrSpace.xxl),
-            const Icon(
-              _iconBrain,
-              size: 40,
-              color: DribTokens.primaryStrong,
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: SsrSpace.xxl),
+          Icon(
+            _iconBrain,
+            size: 40,
+            color: DribTokens.primaryOf(context),
+          ),
+          const SizedBox(height: SsrSpace.lg),
+          Text(
+            tr('in_mind_t'),
+            style: t.textTheme.displaySmall?.copyWith(
+              color: t.colorScheme.onSurface,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.4,
             ),
-            const SizedBox(height: SsrSpace.lg),
-            Text(
-              tr('in_mind_t'),
-              textAlign: TextAlign.center,
-              style: t.textTheme.titleLarge?.copyWith(
-                color: DribTokens.navy,
-                fontWeight: FontWeight.w800,
-              ),
+          ),
+          const SizedBox(height: SsrSpace.lg),
+          _hairline(
+            width: 80,
+            color: DribTokens.primaryOf(context),
+          ),
+          const SizedBox(height: SsrSpace.lg),
+          Text(
+            tr('in_mind_s1'),
+            style: t.textTheme.bodyLarge?.copyWith(
+              fontWeight: FontWeight.w600,
             ),
-            const SizedBox(height: SsrSpace.lg),
-            _hairline(
-              width: 80,
-              color: DribTokens.primaryStrong,
+          ),
+          const SizedBox(height: SsrSpace.md),
+          Text(
+            tr('in_mind_s2'),
+            style: t.textTheme.bodyMedium?.copyWith(
+              color: DribTokens.secondaryOf(context),
             ),
-            const SizedBox(height: SsrSpace.lg),
-            Text(
-              tr('in_mind_s1'),
-              textAlign: TextAlign.center,
-              style: t.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: SsrSpace.md),
-            Text(
-              tr('in_mind_s2'),
-              textAlign: TextAlign.center,
-              style: t.textTheme.bodyMedium?.copyWith(
-                color: DribTokens.textSecondary,
-              ),
-            ),
-            const SizedBox(height: SsrSpace.xxl),
-          ],
-        ),
+          ),
+          const SizedBox(height: SsrSpace.xxl),
+        ],
       ),
     );
   }
@@ -351,7 +347,7 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
             child: Text(
               '${i + 1}',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: DribTokens.primaryStrong,
+                color: DribTokens.primaryOf(context),
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -376,18 +372,19 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 _iconShield,
                 size: 26,
-                color: DribTokens.successText,
+                color: DribTokens.primaryOf(context),
               ),
               const SizedBox(width: SsrSpace.md),
               Expanded(
                 child: Text(
                   tr('in_terms_t'),
-                  style: t.textTheme.titleLarge?.copyWith(
-                    color: DribTokens.navy,
-                    fontWeight: FontWeight.w800,
+                  style: t.textTheme.displaySmall?.copyWith(
+                    color: t.colorScheme.onSurface,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
                   ),
                 ),
               ),
@@ -397,7 +394,7 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
           Text(
             tr('in_terms_s'),
             style: t.textTheme.bodyMedium?.copyWith(
-              color: DribTokens.textSecondary,
+              color: DribTokens.secondaryOf(context),
             ),
           ),
           const SizedBox(height: SsrSpace.lg),
@@ -411,7 +408,7 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
                 height: 48,
                 child: Checkbox(
                   value: _agreed,
-                  activeColor: DribTokens.primaryStrong,
+                  activeColor: t.colorScheme.primary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(6),
                   ),
@@ -447,8 +444,8 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
             height: 7,
             decoration: BoxDecoration(
               color: i == _page
-                  ? DribTokens.primaryStrong
-                  : const Color(0xFFC9D8F2),
+                  ? DribTokens.primaryOf(context)
+                  : DribTokens.borderOf(context),
               borderRadius: BorderRadius.circular(99),
             ),
           ),
@@ -484,10 +481,10 @@ class _IntroConsentScreenState extends State<IntroConsentScreen> {
                 SsrSpace.xxl,
                 SsrSpace.lg,
               ),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 border: Border(
                   top: BorderSide(
-                    color: DribTokens.border,
+                    color: DribTokens.borderOf(context),
                   ),
                 ),
               ),

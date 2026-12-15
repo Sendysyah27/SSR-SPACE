@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
+import 'package:ssr_space/widgets/primary_button.dart';
 import 'package:ssr_space/widgets/restyle/budget_progress_bar.dart';
 import 'package:ssr_space/widgets/restyle/donut_chart.dart';
 import 'package:ssr_space/widgets/restyle/swipe_to_confirm.dart';
@@ -68,8 +69,8 @@ class _FeatureIntroScreenState extends State<FeatureIntroScreen> {
                 onPressed: _finish,
                 child: Text(
                   tr('fi_skip'),
-                  style: const TextStyle(
-                    color: DribTokens.primaryStrong,
+                  style: TextStyle(
+                    color: DribTokens.primaryOf(context),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -93,46 +94,27 @@ class _FeatureIntroScreenState extends State<FeatureIntroScreen> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(99),
                       color: d == _i
-                          ? DribTokens.primaryStrong
-                          : const Color(0xFFC9D8F2),
+                          ? DribTokens.primaryOf(context)
+                          : DribTokens.borderOf(context),
                     ),
                   ),
               ],
             ),
             const SizedBox(height: 16),
             Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 24),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: DribTokens.primaryStrong,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  onPressed: () {
-                    if (_i >= slides.length - 1) {
-                      _finish();
-                    } else {
-                      _page.nextPage(
-                        duration: const Duration(milliseconds: 250),
-                        curve: Curves.easeOut,
-                      );
-                    }
-                  },
-                  child: Text(
-                    _i >= slides.length - 1
-                        ? tr('fi_done')
-                        : tr('fi_next'),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: PrimaryButton(
+                label: _i >= slides.length - 1 ? tr('fi_done') : tr('fi_next'),
+                onPressed: () {
+                  if (_i >= slides.length - 1) {
+                    _finish();
+                  } else {
+                    _page.nextPage(
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeOut,
+                    );
+                  }
+                },
               ),
             ),
             const SizedBox(height: 24),
@@ -159,25 +141,25 @@ class _SlideShell extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           demo,
           const SizedBox(height: 24),
           Text(
             title,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: DribTokens.navy,
-                  fontWeight: FontWeight.w800,
+            style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
                 ),
           ),
           const SizedBox(height: 8),
           Text(
             sub,
-            textAlign: TextAlign.center,
             style: Theme.of(context)
                 .textTheme
                 .bodyMedium
-                ?.copyWith(color: DribTokens.textSecondary),
+                ?.copyWith(color: DribTokens.secondaryOf(context)),
           ),
         ],
       ),
@@ -193,14 +175,25 @@ class _SlideDonut extends StatelessWidget {
     return _SlideShell(
       title: tr('fi_t1'),
       sub: tr('fi_s1'),
-      demo: const DribCard(
+      demo: DribCard(
         child: DonutChart(
           centerText: '40%',
           slices: [
-            DonutSlice(value: 40, label: 'Masuk', color: DribTokens.primary),
-            DonutSlice(value: 35, label: 'Belanja', color: DribTokens.navy),
             DonutSlice(
-                value: 25, label: 'Tabungan', color: DribTokens.accentOrange),
+              value: 40,
+              label: 'Masuk',
+              color: DribTokens.primaryOf(context),
+            ),
+            DonutSlice(
+              value: 35,
+              label: 'Belanja',
+              color: DribTokens.inkOf(context),
+            ),
+            const DonutSlice(
+              value: 25,
+              label: 'Tabungan',
+              color: DribTokens.accentOrange,
+            ),
           ],
         ),
       ),
@@ -238,12 +231,12 @@ class _SlideChat extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: DribTokens.primary.withValues(alpha: 0.12),
+                color: DribTokens.primaryOf(context).withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.smart_toy_outlined,
-                color: DribTokens.primary,
+                color: DribTokens.primaryOf(context),
               ),
             ),
             const SizedBox(width: 12),

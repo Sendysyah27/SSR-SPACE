@@ -8,6 +8,7 @@ import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/screens/auth/splash_screen.dart';
 import 'package:ssr_space/utils/strings.dart';
+import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/widgets/primary_button.dart';
 
 /// Layar password baru setelah link lupa-password diketuk (type=recovery).
@@ -71,6 +72,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       backgroundColor: DribTokens.bgOf(context),
       body: SafeArea(
@@ -81,9 +83,9 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
             Text(
               tr('np_title'),
               style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    color: DribTokens.navy,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 23,
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
                   ),
             ),
             const SizedBox(height: SsrSpace.sm),
@@ -92,42 +94,52 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium
-                  ?.copyWith(color: DribTokens.textSecondary),
+                  ?.copyWith(color: DribTokens.secondaryOf(context)),
             ),
             const SizedBox(height: SsrSpace.xxl),
-            TextField(
-              controller: p1C,
-              obscureText: true,
-              textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.newPassword],
-              decoration: InputDecoration(
-                labelText: tr('np_pass1'),
-                prefixIcon: const Icon(
-                  AppIcons.lock,
-                  size: 18,
-                  color: DribTokens.textSecondary,
-                ),
+            DribCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: p1C,
+                    obscureText: true,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.newPassword],
+                    decoration: InputDecoration(
+                      labelText: tr('np_pass1'),
+                      prefixIcon: Icon(
+                        AppIcons.lock,
+                        size: 18,
+                        color: DribTokens.secondaryOf(context),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: SsrSpace.md),
+                  TextField(
+                    controller: p2C,
+                    obscureText: true,
+                    onSubmitted: (_) => _submit(),
+                    autofillHints: const [AutofillHints.newPassword],
+                    decoration: InputDecoration(
+                      labelText: tr('np_pass2'),
+                      prefixIcon: Icon(
+                        AppIcons.lock,
+                        size: 18,
+                        color: DribTokens.secondaryOf(context),
+                      ),
+                    ),
+                  ),
+                  if (err != null) ...[
+                    const SizedBox(height: SsrSpace.md),
+                    Text(
+                      err!,
+                      style: TextStyle(color: scheme.error, fontSize: 13),
+                    ),
+                  ],
+                ],
               ),
             ),
-            const SizedBox(height: SsrSpace.md),
-            TextField(
-              controller: p2C,
-              obscureText: true,
-              onSubmitted: (_) => _submit(),
-              autofillHints: const [AutofillHints.newPassword],
-              decoration: InputDecoration(
-                labelText: tr('np_pass2'),
-                prefixIcon: const Icon(
-                  AppIcons.lock,
-                  size: 18,
-                  color: DribTokens.textSecondary,
-                ),
-              ),
-            ),
-            if (err != null) ...[
-              const SizedBox(height: SsrSpace.md),
-              Text(err!, style: const TextStyle(color: DribTokens.errorText, fontSize: 13)),
-            ],
             const SizedBox(height: SsrSpace.lg),
             PrimaryButton(
               label: tr('np_save'),

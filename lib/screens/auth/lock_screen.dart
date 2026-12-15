@@ -127,6 +127,7 @@ class _LockScreenState extends State<LockScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       backgroundColor: DribTokens.bgOf(context),
       body: SafeArea(
@@ -139,26 +140,22 @@ class _LockScreenState extends State<LockScreen> {
                 Container(
                   width: 58,
                   height: 58,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [DribTokens.primary, DribTokens.primaryStrong],
-                    ),
+                    color: scheme.primary,
                   ),
-                  child: const DuoIcon(
+                  child: DuoIcon(
                     AppIcons.lock,
                     size: 26,
-                    color: Colors.white,
+                    color: scheme.onPrimary,
                   ),
                 ),
                 const SizedBox(height: SsrSpace.lg),
                 Text(
                   tr('lk_title'),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: DribTokens.inkOf(context),
-                        fontWeight: FontWeight.w800,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w700,
                       ),
                 ),
                 const SizedBox(height: SsrSpace.xs),
@@ -173,7 +170,6 @@ class _LockScreenState extends State<LockScreen> {
                 PinField(
                   controller: pinC,
                   length: 6,
-                  digitColor: DribTokens.inkOf(context),
                   error: err,
                   onCompleted: (_) => _verify(),
                 ),

@@ -128,51 +128,44 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [DribTokens.navyDeep, DribTokens.navyBright],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: Center(
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: SsrSpace.xxl),
-                    child: !failed
-                        ? _SplashLoading(visible: _visible)
-                        : _SplashError(onRetry: _boot),
-                  ),
+      backgroundColor: DribTokens.bgOf(context),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: SsrSpace.xxl),
+                  child: !failed
+                      ? _SplashLoading(visible: _visible)
+                      : _SplashError(onRetry: _boot),
                 ),
               ),
-              if (!failed) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < 3; i++)
-                      Container(
-                        width: 7,
-                        height: 7,
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: i == 0
-                              ? Colors.white
-                              : Colors.white.withValues(alpha: 0.4),
-                        ),
+            ),
+            if (!failed) ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < 3; i++)
+                    Container(
+                      width: 7,
+                      height: 7,
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: i == 0
+                            ? scheme.primary
+                            : DribTokens.borderOf(context),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 26),
-              ],
+                    ),
+                ],
+              ),
+              const SizedBox(height: 26),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -186,6 +179,7 @@ class _SplashLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -199,17 +193,18 @@ class _SplashLoading extends StatelessWidget {
                 width: 76,
                 height: 76,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
+                  color: scheme.surface,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.25),
+                    color: DribTokens.borderOf(context),
+                    width: 0.5,
                   ),
                 ),
                 alignment: Alignment.center,
-                child: const Text(
+                child: Text(
                   'SSR',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: scheme.onSurface,
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.5,
@@ -219,8 +214,8 @@ class _SplashLoading extends StatelessWidget {
               const SizedBox(height: SsrSpace.lg),
               Text(
                 tr('au_title'),
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: scheme.onSurface,
                   fontSize: 23,
                   fontWeight: FontWeight.w800,
                 ),
@@ -229,8 +224,8 @@ class _SplashLoading extends StatelessWidget {
               Text(
                 tr('sp_tagline'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFFB9CBEF),
+                style: TextStyle(
+                  color: DribTokens.secondaryOf(context),
                   fontSize: 12,
                   height: 1.6,
                 ),
@@ -239,16 +234,7 @@ class _SplashLoading extends StatelessWidget {
           ),
         ),
         const SizedBox(height: SsrSpace.xxl),
-        Theme(
-          data: Theme.of(context).copyWith(
-            progressIndicatorTheme:
-                const ProgressIndicatorThemeData(color: Colors.white),
-            textTheme: Theme.of(context)
-                .textTheme
-                .apply(bodyColor: Colors.white, displayColor: Colors.white),
-          ),
-          child: LoadingView(label: tr('sp_loading')),
-        ),
+        LoadingView(label: tr('sp_loading')),
       ],
     );
   }
@@ -264,19 +250,16 @@ class _SplashError extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const DuoIcon(
+        DuoIcon(
           AppIcons.cloudOff,
           size: 40,
-          color: Colors.white70,
+          color: DribTokens.secondaryOf(context),
         ),
         const SizedBox(height: SsrSpace.md),
         Text(
           tr('sp_err'),
           textAlign: TextAlign.center,
-          style: Theme.of(context)
-              .textTheme
-              .bodyMedium
-              ?.copyWith(color: Colors.white),
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: SsrSpace.lg),
         PrimaryButton(label: tr('retry'), onPressed: onRetry),

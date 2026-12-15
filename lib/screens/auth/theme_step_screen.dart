@@ -52,17 +52,18 @@ class _ThemeStepScreenState extends State<ThemeStepScreen> {
   }
 
   Widget _iconChip(IconData icon, {double size = 44, Color? bg, Color? fg}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: bg ?? DribTokens.blueLight,
+        color: bg ?? (dark ? Ind.fillD : Ind.fillL),
         borderRadius: BorderRadius.circular(SsrRadius.tile),
       ),
       child: Icon(
         icon,
         size: size * 0.5,
-        color: fg ?? DribTokens.primaryStrong,
+        color: fg ?? DribTokens.primaryOf(context),
       ),
     );
   }
@@ -75,16 +76,17 @@ class _ThemeStepScreenState extends State<ThemeStepScreen> {
       'gelap' => (bg: const Color(0xFFDCE6F5), fg: DribTokens.textSecondary),
       _ => (bg: DribTokens.purpleBg, fg: DribTokens.purple),
     };
+    final scheme = t.colorScheme;
     return InkWell(
       onTap: () => _pilihOption(value),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(SsrRadius.card),
       child: Container(
         padding: const EdgeInsets.all(SsrSpace.lg),
         decoration: BoxDecoration(
           color: DribTokens.cardOf(context),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(SsrRadius.card),
           border: Border.all(
-            color: selected ? DribTokens.primary : const Color(0xFFDCE6F5),
+            color: selected ? scheme.primary : DribTokens.borderOf(context),
             width: selected ? 2 : 1.5,
           ),
         ),
@@ -96,7 +98,7 @@ class _ThemeStepScreenState extends State<ThemeStepScreen> {
               child: Text(
                 label,
                 style: t.textTheme.titleMedium?.copyWith(
-                  color: DribTokens.navy,
+                  color: scheme.onSurface,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -105,11 +107,11 @@ class _ThemeStepScreenState extends State<ThemeStepScreen> {
               Container(
                 width: 22,
                 height: 22,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: DribTokens.primaryStrong,
+                  color: scheme.primary,
                 ),
-                child: const Icon(_iconCheck, size: 12, color: Colors.white),
+                child: Icon(_iconCheck, size: 12, color: scheme.onPrimary),
               )
             else
               Container(
@@ -118,7 +120,7 @@ class _ThemeStepScreenState extends State<ThemeStepScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: const Color(0xFFC9D8F2),
+                    color: DribTokens.borderOf(context),
                     width: 2,
                   ),
                 ),
@@ -151,7 +153,7 @@ class _ThemeStepScreenState extends State<ThemeStepScreen> {
                       Text(
                         tr('st_theme'),
                         style: t.textTheme.titleLarge?.copyWith(
-                          color: DribTokens.navy,
+                          color: t.colorScheme.onSurface,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -160,7 +162,7 @@ class _ThemeStepScreenState extends State<ThemeStepScreen> {
                         tr('th_theme_desc'),
                         textAlign: TextAlign.center,
                         style: t.textTheme.bodyMedium?.copyWith(
-                          color: DribTokens.textSecondary,
+                          color: DribTokens.secondaryOf(context),
                         ),
                       ),
                       const SizedBox(height: SsrSpace.xl),
@@ -182,8 +184,10 @@ class _ThemeStepScreenState extends State<ThemeStepScreen> {
                 SsrSpace.xxl,
                 SsrSpace.lg,
               ),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: DribTokens.border)),
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: DribTokens.borderOf(context)),
+                ),
               ),
               child: PrimaryButton(label: tr('in_next'), onPressed: _lanjut),
             ),

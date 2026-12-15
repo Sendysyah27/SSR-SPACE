@@ -11,8 +11,8 @@ import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/screens/auth/splash_screen.dart';
 import 'package:ssr_space/screens/auth/set_password_screen.dart';
 import 'package:ssr_space/services/pin_link_verify.dart';
-import 'package:ssr_space/widgets/premium/premium_button.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
+import 'package:ssr_space/widgets/primary_button.dart';
 import 'package:ssr_space/utils/strings.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -299,9 +299,9 @@ class _AuthHeader extends StatelessWidget {
         Text(
           tr('au_title'),
           style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                color: DribTokens.navy,
-                fontWeight: FontWeight.w800,
-                fontSize: 22,
+                color: Theme.of(context).colorScheme.onSurface,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
               ),
         ),
         const SizedBox(height: SsrSpace.sm),
@@ -310,7 +310,7 @@ class _AuthHeader extends StatelessWidget {
           style: Theme.of(context)
               .textTheme
               .bodyMedium
-              ?.copyWith(color: DribTokens.textSecondary),
+              ?.copyWith(color: DribTokens.secondaryOf(context)),
         ),
         const SizedBox(height: SsrSpace.xxl),
       ],
@@ -332,8 +332,6 @@ class _AuthFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const labelStyle = TextStyle(color: DribTokens.textSecondary, fontSize: 13);
-    const inputStyle = TextStyle(color: DribTokens.navy);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -342,14 +340,12 @@ class _AuthFields extends StatelessWidget {
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.email],
-          style: inputStyle,
           decoration: InputDecoration(
             labelText: tr('au_email'),
-            labelStyle: labelStyle,
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               AppIcons.mail,
               size: 18,
-              color: DribTokens.textSecondary,
+              color: DribTokens.secondaryOf(context),
             ),
           ),
         ),
@@ -358,14 +354,12 @@ class _AuthFields extends StatelessWidget {
           controller: passC,
           obscureText: true,
           onSubmitted: (_) => onSubmit(),
-          style: inputStyle,
           decoration: InputDecoration(
             labelText: tr('au_pass'),
-            labelStyle: labelStyle,
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               AppIcons.lock,
               size: 18,
-              color: DribTokens.textSecondary,
+              color: DribTokens.secondaryOf(context),
             ),
           ),
         ),
@@ -474,18 +468,15 @@ class _AuthActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: SsrSpace.lg),
-        PremiumButton(
+        PrimaryButton(
           label: isLogin ? tr('au_login') : tr('au_register'),
           loading: loading,
           onPressed: onSubmit,
-          gradient: const LinearGradient(
-            colors: [DribTokens.primary, DribTokens.primaryStrong],
-          ),
-              foreground: Colors.white,
         ),
         const SizedBox(height: SsrSpace.sm),
         OutlinedButton(
@@ -493,10 +484,10 @@ class _AuthActions extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
+              Text(
                 'G',
                 style: TextStyle(
-                  color: DribTokens.error,
+                  color: scheme.error,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -512,8 +503,8 @@ class _AuthActions extends StatelessWidget {
               onPressed: onForgot,
               child: Text(
                 tr('au_forgot'),
-                style: const TextStyle(
-                  color: DribTokens.primaryStrong,
+                style: TextStyle(
+                  color: DribTokens.primaryOf(context),
                   fontWeight: FontWeight.w800,
                   fontSize: 12,
                 ),
@@ -524,8 +515,8 @@ class _AuthActions extends StatelessWidget {
           onPressed: onToggleMode,
           child: Text(
             isLogin ? tr('au_to_register') : tr('au_to_login'),
-            style: const TextStyle(
-              color: DribTokens.textSecondary,
+            style: TextStyle(
+              color: DribTokens.secondaryOf(context),
               fontSize: 12,
             ),
           ),
