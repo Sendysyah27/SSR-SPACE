@@ -55,7 +55,7 @@ class Ind {
   static const meshMintL = Color(0x4D9FD8C0);
   static const meshPeachL = Color(0x42F2C894);
   static const meshSkyL = Color(0x38A8C8EC);
-  static const meshEmeraldD = Color(0x800E4B44);
+  static const meshEmeraldD = Color(0x660E4B44);
   static const meshTealD = Color(0x730A3B35);
   static const meshGoldD = Color(0x1FC9A227);
   static const glassFillL = Color(0x9EFFFFFF);

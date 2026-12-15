@@ -716,7 +716,7 @@ void main() {
       expect(Ind.meshMintL, const Color(0x4D9FD8C0));
       expect(Ind.meshPeachL, const Color(0x42F2C894));
       expect(Ind.meshSkyL, const Color(0x38A8C8EC));
-      expect(Ind.meshEmeraldD, const Color(0x800E4B44));
+      expect(Ind.meshEmeraldD, const Color(0x660E4B44));
       expect(Ind.meshTealD, const Color(0x730A3B35));
       expect(Ind.meshGoldD, const Color(0x1FC9A227));
       expect(Ind.glassFillL, const Color(0x9EFFFFFF));
@@ -763,12 +763,12 @@ void main() {
       final emeraldFill = _blend(Ind.glassFillD, emerald);
       final emeraldSoft = _blend(Ind.glassFillSoftD, emerald);
       expect(_contrast(Ind.labelD, emeraldFill), greaterThanOrEqualTo(4.5));
+      // Terukur (ruling controller, replika _blend/_contrast file ini):
+      // secondaryD di atas ujung penuh glassFillD di atas emerald
+      // alpha 0.40 = 4.86 >= 4.5 (sebelumnya alpha 0.50 = 4.46 < 4.5).
+      expect(_contrast(Ind.secondaryD, emeraldFill), greaterThanOrEqualTo(4.5));
       expect(_contrast(Ind.labelD, emeraldSoft), greaterThanOrEqualTo(4.5));
       expect(_contrast(Ind.secondaryD, emeraldSoft), greaterThanOrEqualTo(4.5));
-      // Catatan terukur (report Task 1): secondaryD di atas ujung penuh
-      // glassFillD di atas emerald = 4.46 < 4.5. Spec §5 fallback: teks
-      // sekunder di atas kaca gelap memakai token label; pasangan itu
-      // sengaja tidak diassert di sini sampai ruling controller.
 
       // AppBar dan pill: glassBar di atas komposit blob terburuk.
       final mintBar = _blend(Ind.glassBarL, mint);
