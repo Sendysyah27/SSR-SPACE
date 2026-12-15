@@ -73,8 +73,7 @@ class WorkspaceSwitcher extends StatelessWidget {
                               o.role!,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: DribTokens.navy
-                                    .withValues(alpha: 0.55),
+                                color: DribTokens.secondaryOf(context),
                               ),
                             ),
                         ],
@@ -90,7 +89,7 @@ class WorkspaceSwitcher extends StatelessWidget {
                         tooltip: manageTooltip,
                         onPressed: () => onManage!(o),
                         icon: const Icon(Icons.settings_outlined, size: 20),
-                        color: DribTokens.navy.withValues(alpha: 0.6),
+                        color: DribTokens.secondaryOf(context),
                       ),
                   ],
                 ),

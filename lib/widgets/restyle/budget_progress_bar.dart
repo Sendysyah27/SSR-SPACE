@@ -47,7 +47,7 @@ class BudgetProgressBar extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: DribTokens.navy.withValues(alpha: 0.7),
+            color: DribTokens.inkOf(context).withValues(alpha: 0.7),
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),

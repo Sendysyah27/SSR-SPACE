@@ -28,7 +28,7 @@ import 'package:ssr_space/widgets/wallet_art.dart';
     default:
       final dark = context != null &&
           Theme.of(context).brightness == Brightness.dark;
-      return (bg: dark ? Ind.fillD : Ind.fillL, fg: DribTokens.primaryStrong);
+      return (bg: dark ? Ind.fillD : Ind.fillL, fg: dark ? Ind.primaryD : DribTokens.primaryStrong);
   }
 }
 

@@ -16,7 +16,7 @@ class PremiumButton extends StatefulWidget {
     this.fullWidth = true,
     this.height = 52,
     this.loading = false,
-    this.foreground = Colors.white,
+    this.foreground,
   });
 
   final String label;
@@ -27,10 +27,10 @@ class PremiumButton extends StatefulWidget {
   final double height;
   final bool loading;
 
-  /// Warna teks/spinner. Default putih hanya dipakai bila [gradient]
-  /// eksplisit diberikan; tanpa gradient, foreground mengikuti
-  /// onPrimary tema (putih di atas primer gelap gagal AA).
-  final Color foreground;
+  /// Warna teks/spinner. Bila diberikan eksplisit, nilai ini selalu
+  /// menang (dengan atau tanpa [gradient]). Bila null: putih bila
+  /// [gradient] diberikan, else onPrimary tema.
+  final Color? foreground;
 
   @override
   State<PremiumButton> createState() => _PremiumButtonState();
@@ -65,9 +65,10 @@ class _PremiumButtonState extends State<PremiumButton>
     final accent = theme.colorScheme.primary;
     final gradient =
         widget.gradient ?? LinearGradient(colors: [accent, accent]);
-    final foreground = widget.gradient == null
-        ? theme.colorScheme.onPrimary
-        : widget.foreground;
+    final foreground = widget.foreground ??
+        (widget.gradient != null
+            ? Colors.white
+            : theme.colorScheme.onPrimary);
     // NICE-TO-HAVE #N12: GestureDetector mentah tak terbaca sebagai tombol
     // oleh screen reader — bungkus Semantics (label + role button + status).
     final btn = Semantics(

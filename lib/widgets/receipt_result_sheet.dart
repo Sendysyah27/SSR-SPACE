@@ -111,7 +111,7 @@ class ReceiptResultSheet extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(SsrSpace.sm),
                       decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHighest,
+                        color: scheme.brightness == Brightness.dark ? Ind.fillD : Ind.fillL,
                         borderRadius: BorderRadius.circular(SsrRadius.card),
                       ),
                       child: Column(
@@ -330,7 +330,7 @@ class _SummaryBox extends StatelessWidget {
         vertical: SsrSpace.sm,
       ),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
+        color: scheme.brightness == Brightness.dark ? Ind.fillD : Ind.fillL,
         borderRadius: BorderRadius.circular(SsrRadius.card),
       ),
       child: Column(

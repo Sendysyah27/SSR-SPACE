@@ -419,7 +419,7 @@ class _NewWalletForm extends StatelessWidget {
             gradient: const LinearGradient(
               colors: [DribTokens.primary, DribTokens.primary],
             ),
-              foreground: DribTokens.navy,
+              foreground: Colors.white,
           ),
         ],
       ),
@@ -557,7 +557,7 @@ class _CompositionStrip extends StatelessWidget {
           Text(
             tr('comp_sub'),
             style: text.bodySmall?.copyWith(
-                  color: DribTokens.textSecondary,
+                  color: DribTokens.secondaryOf(context),
                 ),
           ),
           const SizedBox(height: SsrSpace.md),

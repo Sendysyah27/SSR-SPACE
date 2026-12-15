@@ -221,7 +221,7 @@ class AiDraftScreenState extends State<AiDraftScreen> {
               child: OutlinedButton(
                 onPressed: _saving ? null : _saveDraft,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: DribTokens.primaryStrong,
+                  foregroundColor: DribTokens.primaryOf(context),
                   side: const BorderSide(color: DribTokens.border),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -282,8 +282,8 @@ class _Field extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(SsrRadius.input),
-            borderSide: const BorderSide(
-              color: DribTokens.primaryStrong,
+            borderSide: BorderSide(
+              color: DribTokens.primaryOf(context),
               width: 1.5,
             ),
           ),

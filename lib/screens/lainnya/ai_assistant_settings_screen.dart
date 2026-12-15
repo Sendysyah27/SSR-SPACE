@@ -175,19 +175,19 @@ class _AiAssistantSettingsScreenState
               ),
               title: Text(
                 tr('ai_set_nickname'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: DribTokens.navy,
+                  color: DribTokens.inkOf(context),
                 ),
               ),
               subtitle: Text(
                 _persona.nickname.isEmpty
                     ? tr('ai_set_empty')
                     : _persona.nickname,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
-                  color: DribTokens.textSecondary,
+                  color: DribTokens.secondaryOf(context),
                 ),
               ),
               trailing: const Icon(Icons.edit_outlined),
@@ -202,19 +202,19 @@ class _AiAssistantSettingsScreenState
               contentPadding: EdgeInsets.zero,
               title: Text(
                 tr('ai_set_custom'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: DribTokens.navy,
+                  color: DribTokens.inkOf(context),
                 ),
               ),
               subtitle: Text(
                 _persona.customInstruction.isEmpty
                     ? tr('ai_set_empty')
                     : _persona.customInstruction,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
-                  color: DribTokens.textSecondary,
+                  color: DribTokens.secondaryOf(context),
                 ),
               ),
               trailing: const Icon(Icons.edit_outlined),
@@ -231,17 +231,17 @@ class _AiAssistantSettingsScreenState
               contentPadding: EdgeInsets.zero,
               title: Text(
                 tr('ai_aset_data'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: DribTokens.navy,
+                  color: DribTokens.inkOf(context),
                 ),
               ),
               subtitle: Text(
                 tr('ai_aset_data_s'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
-                  color: DribTokens.textSecondary,
+                  color: DribTokens.secondaryOf(context),
                 ),
               ),
               value: _dataChoice,
@@ -256,9 +256,9 @@ class _AiAssistantSettingsScreenState
           _section(tr('chat_mem_facts_t'), [
             if (_facts.isEmpty)
               Text(tr('chat_mem_empty'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: DribTokens.textSecondary,
+                    color: DribTokens.secondaryOf(context),
                   )),
             for (var i = 0; i < _facts.length; i++) ...[
               if (i > 0)
@@ -269,9 +269,9 @@ class _AiAssistantSettingsScreenState
                   _facts[i],
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: DribTokens.navy,
+                    color: DribTokens.inkOf(context),
                   ),
                 ),
                 trailing: IconButton(
@@ -287,9 +287,9 @@ class _AiAssistantSettingsScreenState
           _section(tr('chat_mem_sum_t'), [
             if (_summaries.isEmpty)
               Text(tr('chat_mem_empty'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: DribTokens.textSecondary,
+                    color: DribTokens.secondaryOf(context),
                   )),
             for (var i = 0; i < _summaries.length; i++) ...[
               if (i > 0)
@@ -300,9 +300,9 @@ class _AiAssistantSettingsScreenState
                   _summaries[i],
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: DribTokens.navy,
+                    color: DribTokens.inkOf(context),
                   ),
                 ),
                 trailing: IconButton(

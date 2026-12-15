@@ -1127,7 +1127,7 @@ class _CategoryRecapState extends State<_CategoryRecap> {
                       Text(
                         expanded ? tr('r_collapse') : tr('r_see_all'),
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: DribTokens.primaryStrong,
+                          color: DribTokens.primaryOf(context),
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -1196,10 +1196,10 @@ class _RecapRow extends StatelessWidget {
                   child: Text(
                     name,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: DribTokens.navy,
+                      color: DribTokens.inkOf(context),
                     ),
                   ),
                 ),
@@ -1207,7 +1207,7 @@ class _RecapRow extends StatelessWidget {
                   '${(pct * 100).round()}%',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: DribTokens.textSecondary,
+                    color: DribTokens.secondaryOf(context),
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -1215,7 +1215,7 @@ class _RecapRow extends StatelessWidget {
                 Text(
                   amt(total),
                   style: SsrType.moneyMedium.copyWith(
-                    color: DribTokens.navy,
+                    color: DribTokens.inkOf(context),
                     fontSize: 13,
                   ),
                 ),
@@ -1527,10 +1527,10 @@ class _InsightCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   tr('ai_insight_t'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: DribTokens.navy,
+                    color: DribTokens.inkOf(context),
                   ),
                 ),
               ),
@@ -1539,10 +1539,10 @@ class _InsightCard extends StatelessWidget {
           const SizedBox(height: SsrSpace.sm),
           Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               height: 1.45,
-              color: DribTokens.textSecondary,
+              color: DribTokens.secondaryOf(context),
             ),
           ),
         ],

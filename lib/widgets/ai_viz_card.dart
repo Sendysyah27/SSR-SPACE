@@ -174,7 +174,7 @@ class AiVizCard extends StatelessWidget {
             Text(
               title,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: DribTokens.navy,
+                    color: DribTokens.inkOf(context),
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
                   ),
@@ -203,11 +203,11 @@ class _VizTwoCol extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final head = Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: DribTokens.navy,
+          color: DribTokens.inkOf(context),
           fontWeight: FontWeight.w700,
         );
     final body = Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: DribTokens.textSecondary,
+          color: DribTokens.secondaryOf(context),
           fontSize: 12.5,
         );
     return Padding(
@@ -248,12 +248,12 @@ class _VizRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labelStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: bold ? DribTokens.navy : DribTokens.textSecondary,
+          color: bold ? DribTokens.inkOf(context) : DribTokens.secondaryOf(context),
           fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
           fontSize: 12.5,
         );
     final valueStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: DribTokens.navy,
+          color: DribTokens.inkOf(context),
           fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
           fontSize: 12.5,
           fontFeatures: const [FontFeature.tabularFigures()],

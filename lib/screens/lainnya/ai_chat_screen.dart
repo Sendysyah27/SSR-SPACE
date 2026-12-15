@@ -2030,7 +2030,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                             Brightness.dark
                                         ? Colors.white
                                         : DribTokens.navy)
-                                    : DribTokens.textSecondary,
+                                    : DribTokens.secondaryOf(context),
                               ),
                             ),
                           ),
@@ -2323,11 +2323,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
                           borderSide:
                               BorderSide(color: DribTokens.borderOf(context)),
                         ),
-                        focusedBorder: const OutlineInputBorder(
+                        focusedBorder: OutlineInputBorder(
                           borderRadius:
                               BorderRadius.all(Radius.circular(99)),
                           borderSide: BorderSide(
-                              color: DribTokens.primaryStrong, width: 1.5),
+                              color: DribTokens.primaryOf(context), width: 1.5),
                         ),
                         isDense: true,
                       ),
@@ -2513,7 +2513,7 @@ class _AssistantStateCard extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 18, color: DribTokens.primaryStrong),
+                Icon(icon, size: 18, color: DribTokens.primaryOf(context)),
                 const SizedBox(width: SsrSpace.xs),
                 Flexible(
                   child: Text(title,
@@ -2523,19 +2523,19 @@ class _AssistantStateCard extends StatelessWidget {
                           ?.copyWith(
                               fontWeight: FontWeight.w800,
                               fontSize: 13,
-                              color: DribTokens.navy)),
+                              color: DribTokens.inkOf(context))),
                 ),
               ],
             ),
             const SizedBox(height: 4),
             Text(sub,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: DribTokens.textSecondary, fontSize: 12.5)),
+                    color: DribTokens.secondaryOf(context), fontSize: 12.5)),
             if (detail != null && detail!.trim().isNotEmpty) ...[
               const SizedBox(height: 4),
               SelectableText(detail!.trim(),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: DribTokens.textSecondary, fontSize: 11)),
+                      color: DribTokens.secondaryOf(context), fontSize: 11)),
             ],
             const SizedBox(height: SsrSpace.sm),
             isQuota
@@ -2758,7 +2758,7 @@ class _MemoryConfirmCard extends StatelessWidget {
             Text(
               tr('ai_mem_confirm_t'),
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: DribTokens.navy,
+                    color: DribTokens.inkOf(context),
                     fontWeight: FontWeight.w800,
                   ),
             ),
@@ -2769,7 +2769,7 @@ class _MemoryConfirmCard extends StatelessWidget {
                 child: Text(
                   l,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: DribTokens.textSecondary,
+                        color: DribTokens.secondaryOf(context),
                       ),
                 ),
               ),
@@ -2838,7 +2838,7 @@ class _ActionCard extends StatelessWidget {
             Text(
               title,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: DribTokens.navy,
+                    color: DribTokens.inkOf(context),
                     fontWeight: FontWeight.w800,
                   ),
             ),
@@ -2847,7 +2847,7 @@ class _ActionCard extends StatelessWidget {
               Text(
                 note!,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: DribTokens.textSecondary,
+                      color: DribTokens.secondaryOf(context),
                     ),
               ),
             ],
@@ -2975,7 +2975,7 @@ class _PendingActionCardState extends State<_PendingActionCard> {
             Text(
               'Lengkapi data \u00b7 $summary',
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: DribTokens.navy,
+                    color: DribTokens.inkOf(context),
                     fontWeight: FontWeight.w800,
                   ),
             ),
@@ -2983,7 +2983,7 @@ class _PendingActionCardState extends State<_PendingActionCard> {
             Text(
               _reasonMessage(p),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: DribTokens.textSecondary,
+                    color: DribTokens.secondaryOf(context),
                   ),
             ),
             if (needWallet) ...[

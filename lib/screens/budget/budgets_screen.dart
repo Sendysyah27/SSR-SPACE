@@ -660,10 +660,10 @@ class _SavingCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   b.category,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: DribTokens.navy,
+                    color: DribTokens.inkOf(context),
                   ),
                 ),
               ),
@@ -745,7 +745,7 @@ class _SavingPace extends StatelessWidget {
   }
 }
 
-/// Chip persen emas solid; teks gelap (pasangan #0C1210 di gold 7.80,
+/// Chip persen emas solid; teks gelap (pasangan Ind.labelL di gold 7.03,
 /// lolos AA; tint emas di atas kartu tint hanya 4.03 sehingga tak dipakai).
 class _SavingChip extends StatelessWidget {
   final int pct;
@@ -767,7 +767,7 @@ class _SavingChip extends StatelessWidget {
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: scheme.surfaceContainerLowest,
+          color: Ind.labelL,
           height: 1.2,
         ),
       ),
@@ -852,20 +852,20 @@ class _BudgetCard extends StatelessWidget {
                   children: [
                     Text(
                       b.category,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: DribTokens.navy,
+                        color: DribTokens.inkOf(context),
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${amt(b.spent)} ${tr('sv_of')} ${amt(b.limit)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: DribTokens.textSecondary,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                        color: DribTokens.secondaryOf(context),
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -1018,7 +1018,7 @@ class _MonthCaption extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.4,
-              color: DribTokens.textSecondary,
+              color: DribTokens.secondaryOf(context),
             ),
       ),
     );
@@ -1052,7 +1052,7 @@ class _OthersChips extends StatelessWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.4,
-                color: DribTokens.textSecondary,
+                color: DribTokens.secondaryOf(context),
               ),
         ),
         const SizedBox(height: SsrSpace.sm),
@@ -1079,10 +1079,10 @@ class _OthersChips extends StatelessWidget {
                   ),
                   child: Text(
                     '+ $c',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: DribTokens.textSecondary,
+                      color: DribTokens.secondaryOf(context),
                     ),
                   ),
                 ),

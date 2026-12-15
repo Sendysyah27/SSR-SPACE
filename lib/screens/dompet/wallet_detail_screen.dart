@@ -462,10 +462,10 @@ class _SummaryCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   typeLabel,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: DribTokens.textSecondary,
+                    color: DribTokens.secondaryOf(context),
                   ),
                 ),
               ),

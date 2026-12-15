@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/theme/tokens.dart';
 import 'package:ssr_space/utils/datetime.dart';
 import 'package:ssr_space/utils/strings.dart';
@@ -16,7 +17,7 @@ class DayHeader extends StatelessWidget {
     final title = dateKey == 'no-date' ? tr('day_no_date') : dayLabel(dateKey);
     final sub = tr('day_count').replaceFirst('{n}', '$count');
     final style = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
+      color: DribTokens.secondaryOf(context),
       fontWeight: FontWeight.w600,
     );
     return Padding(

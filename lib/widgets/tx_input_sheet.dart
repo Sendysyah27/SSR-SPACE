@@ -1366,10 +1366,10 @@ class _CatCell extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected
               ? scheme.primary.withValues(alpha: 0.08)
-              : scheme.surfaceContainerHighest,
+              : scheme.brightness == Brightness.dark ? Ind.fillD : Ind.fillL,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? DribTokens.primaryStrong : DribTokens.border,
+            color: selected ? DribTokens.primaryOf(context) : DribTokens.border,
             width: selected ? 2 : 1.5,
           ),
         ),
@@ -1436,7 +1436,7 @@ class _ScanRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(SsrSpace.md),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(DribTokens.cardRadius),
         border: Border.all(color: DribTokens.border),
       ),

@@ -86,7 +86,7 @@ class _AiScanSettingsScreenState extends State<AiScanSettingsScreen> {
                 Text(
                   tr('ai_scan_settings_intro'),
                   style: theme.textTheme.bodyMedium?.copyWith(
-                      color: DribTokens.textSecondary, fontSize: 12.5),
+                      color: DribTokens.secondaryOf(context), fontSize: 12.5),
                 ),
                 const SizedBox(height: SsrSpace.md),
                 Container(
@@ -101,17 +101,17 @@ class _AiScanSettingsScreenState extends State<AiScanSettingsScreen> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(
                       tr('ai_scan_note_enabled'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: DribTokens.navy,
+                        color: DribTokens.inkOf(context),
                       ),
                     ),
                     subtitle: Text(
                       tr('ai_scan_note_enabled_sub'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
-                        color: DribTokens.textSecondary,
+                        color: DribTokens.secondaryOf(context),
                       ),
                     ),
                     value: _settings.enabled,
@@ -134,7 +134,7 @@ class _AiScanSettingsScreenState extends State<AiScanSettingsScreen> {
                 Text(
                   tr('ai_scan_note_order_sub'),
                   style: theme.textTheme.bodySmall
-                      ?.copyWith(color: DribTokens.textSecondary),
+                      ?.copyWith(color: DribTokens.secondaryOf(context)),
                 ),
                 const SizedBox(height: SsrSpace.sm),
                 for (var i = 0; i < _settings.order.length; i++)
@@ -150,10 +150,10 @@ class _AiScanSettingsScreenState extends State<AiScanSettingsScreen> {
                       title: Text(
                         aiScanNotePieceLabels[_settings.order[i]] ??
                             _settings.order[i],
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: DribTokens.navy,
+                          color: DribTokens.inkOf(context),
                         ),
                       ),
                       trailing: Row(
@@ -191,10 +191,10 @@ class _AiScanSettingsScreenState extends State<AiScanSettingsScreen> {
                       borderRadius: BorderRadius.all(Radius.circular(14)),
                       borderSide: BorderSide(color: DribTokens.border),
                     ),
-                    focusedBorder: const OutlineInputBorder(
+                    focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.all(Radius.circular(14)),
                       borderSide: BorderSide(
-                          color: DribTokens.primaryStrong, width: 1.5),
+                          color: DribTokens.primaryOf(context), width: 1.5),
                     ),
                   ),
                   onChanged: (v) => _save(_settings.copyWith(ownerName: v)),

@@ -237,10 +237,10 @@ class _BillingScreenState extends State<BillingScreen> {
             const SizedBox(height: SsrSpace.xs),
             Text(
               tr('conn_error'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: DribTokens.textSecondary,
+                color: DribTokens.secondaryOf(context),
               ),
             ),
           ],
@@ -250,10 +250,10 @@ class _BillingScreenState extends State<BillingScreen> {
             const SizedBox(height: SsrSpace.lg),
             Text(
               tr('bl_pro_permanent_note'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: DribTokens.textSecondary,
+                color: DribTokens.secondaryOf(context),
               ),
             ),
           ] else
@@ -316,7 +316,7 @@ class _FreePlanCard extends StatelessWidget {
         style: AppTheme.money.copyWith(
           fontSize: 18,
           fontWeight: FontWeight.w800,
-          color: DribTokens.navy,
+          color: DribTokens.inkOf(context),
         ),
       ),
       features: [
@@ -348,18 +348,18 @@ class _VipCodeTile extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         title: Text(
           tr('bl_vip_title'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w800,
-            color: DribTokens.navy,
+            color: DribTokens.inkOf(context),
           ),
         ),
         subtitle: Text(
           tr('bl_vip_hint'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: DribTokens.textSecondary,
+            color: DribTokens.secondaryOf(context),
           ),
         ),
         trailing: StatusChip(
@@ -415,10 +415,10 @@ class _PlanCard extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: DribTokens.navy,
+                color: DribTokens.inkOf(context),
               ),
             ),
           ),
@@ -448,10 +448,10 @@ class _PlanCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w800,
-                    color: DribTokens.navy,
+                    color: DribTokens.inkOf(context),
                   ),
                 ),
               ),
@@ -509,10 +509,10 @@ class _QrisPlansSection extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: DribTokens.navy,
+                color: DribTokens.inkOf(context),
               ),
             ),
           ),
@@ -529,28 +529,28 @@ class _QrisPlansSection extends StatelessWidget {
         const SizedBox(height: SsrSpace.lg),
         Text(
           tr('bl_qris_title'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 15.5,
             fontWeight: FontWeight.w800,
-            color: DribTokens.navy,
+            color: DribTokens.inkOf(context),
           ),
         ),
         const SizedBox(height: SsrSpace.xs),
         Text(
           tr('bl_qris_sub'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: DribTokens.textSecondary,
+            color: DribTokens.secondaryOf(context),
           ),
         ),
         const SizedBox(height: SsrSpace.md),
         Text(
           tr('bl_benefit_title'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w800,
-            color: DribTokens.navy,
+            color: DribTokens.inkOf(context),
           ),
         ),
         const SizedBox(height: SsrSpace.sm),
@@ -630,7 +630,7 @@ class _QrisPlanCard extends StatelessWidget {
         style: AppTheme.money.copyWith(
           fontSize: 18,
           fontWeight: FontWeight.w800,
-          color: DribTokens.navy,
+          color: DribTokens.inkOf(context),
         ),
       ),
       features: benefits,

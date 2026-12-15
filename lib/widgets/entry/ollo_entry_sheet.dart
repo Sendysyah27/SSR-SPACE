@@ -24,6 +24,7 @@ import 'package:ssr_space/services/vision_scan_service.dart';
 import 'package:ssr_space/widgets/scan_error_sheet.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
+import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/currency.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
@@ -1030,7 +1031,7 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(99),
-                color: scheme.surfaceContainerHighest,
+                color: scheme.brightness == Brightness.dark ? Ind.fillD : Ind.fillL,
               ),
               padding: const EdgeInsets.all(4),
               child: Row(
@@ -1069,7 +1070,7 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
           Container(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: scheme.surfaceContainerHighest,
+              color: scheme.brightness == Brightness.dark ? Ind.fillD : Ind.fillL,
             ),
             child: IconButton(
               onPressed: _scanning ? null : _scan,
@@ -1171,7 +1172,7 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(99),
                 color:
-                    selected ? accent : scheme.surfaceContainerHighest,
+                    selected ? accent : scheme.brightness == Brightness.dark ? Ind.fillD : Ind.fillL,
               ),
               alignment: Alignment.center,
               child: Text(
@@ -1212,7 +1213,7 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
                 borderRadius: BorderRadius.circular(99),
                 color: active
                     ? DribTokens.navy
-                    : scheme.surfaceContainerHighest,
+                    : scheme.brightness == Brightness.dark ? Ind.fillD : Ind.fillL,
               ),
               alignment: Alignment.center,
               child: Text(
@@ -1243,7 +1244,7 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
                     horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  color: scheme.surfaceContainerHighest,
+                  color: scheme.brightness == Brightness.dark ? Ind.fillD : Ind.fillL,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1289,7 +1290,7 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        color: scheme.surfaceContainerHighest,
+        color: scheme.brightness == Brightness.dark ? Ind.fillD : Ind.fillL,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: child,
@@ -1385,7 +1386,7 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          color: scheme.surfaceContainerHighest,
+          color: scheme.brightness == Brightness.dark ? Ind.fillD : Ind.fillL,
           border: to && _toWalletId == null
               ? Border.fromBorderSide(BorderSide(color: scheme.outlineVariant))
               : null,
@@ -1436,7 +1437,8 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
       child: Padding(
         padding: const EdgeInsets.all(4),
         child: Material(
-          color: bg ?? scheme.surfaceContainerHighest,
+          color: bg ??
+              (scheme.brightness == Brightness.dark ? Ind.fillD : Ind.fillL),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
@@ -1479,7 +1481,7 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
               Text(op, style: const TextStyle(fontSize: 24)),
               () => _pressOp(op),
               bg: DribTokens.navy.withValues(alpha: 0.08),
-              fg: DribTokens.navy,
+              fg: DribTokens.inkOf(context),
             ),
         ],
       ),
@@ -1535,7 +1537,7 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
                 _toggleCalc,
                 bg: _calcMode
                     ? DribTokens.navy
-                    : scheme.surfaceContainerHighest,
+                    : scheme.brightness == Brightness.dark ? Ind.fillD : Ind.fillL,
                 fg: _calcMode ? Colors.white : scheme.onSurface,
               ),
             ],
