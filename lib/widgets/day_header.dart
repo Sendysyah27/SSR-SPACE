@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:ssr_space/theme/glass.dart';
 import 'package:ssr_space/theme/tokens.dart';
 import 'package:ssr_space/utils/datetime.dart';
 import 'package:ssr_space/utils/strings.dart';
 
-/// Premium day-group header: glass pill with date + count badge.
+/// Header seksi per hari di luar kartu grup (Task 7): teks footnote
+/// sekunder + cacah tabular, tanpa wadah pil.
 class DayHeader extends StatelessWidget {
   final String dateKey;
   final int count;
@@ -15,27 +15,23 @@ class DayHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final title = dateKey == 'no-date' ? tr('day_no_date') : dayLabel(dateKey);
     final sub = tr('day_count').replaceFirst('{n}', '$count');
+    final style = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      fontWeight: FontWeight.w600,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
           GlassSpace.xs, GlassSpace.md, GlassSpace.xs, GlassSpace.sm),
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              title,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.2,
-              ),
-            ),
+            child: Text(title, style: style),
           ),
-          GlassChip(
-            child: Text(
-              sub,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+          Text(
+            sub,
+            style: style?.copyWith(
+              fontWeight: FontWeight.w400,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],

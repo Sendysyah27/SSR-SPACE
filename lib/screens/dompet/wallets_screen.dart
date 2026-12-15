@@ -17,6 +17,7 @@ import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/models/wallet_balance.dart';
 import 'package:ssr_space/screens/dompet/wallet_detail_screen.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
+import 'package:ssr_space/widgets/labeled_section_card.dart';
 import 'package:ssr_space/widgets/premium/premium_button.dart';
 import 'package:ssr_space/widgets/restyle/donut_chart.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
@@ -311,42 +312,18 @@ class _WalletOverview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (t != null)
-          Container(
+          LabeledSectionCard(
+            label: tr('w_total'),
             margin: const EdgeInsets.only(bottom: SsrSpace.md),
-            padding: const EdgeInsets.all(17),
-            decoration: BoxDecoration(
-              gradient: DribTokens.balanceGradient,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x800B1B3F),
-                  blurRadius: 30,
-                  offset: Offset(0, 16),
-                  spreadRadius: -14,
+            children: [
+              Text(
+                amt(t),
+                style: DribTokens.bigNumber(
+                  size: 24,
+                  color: DribTokens.inkOf(context),
                 ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tr('w_total'),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFFB9CBEF),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  amt(t),
-                  style: DribTokens.bigNumber(
-                    size: 24,
-                    color: DribTokens.onNavy,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         if (items.isEmpty)
           EmptyView(
@@ -517,16 +494,19 @@ class _WalletListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        for (var i = 0; i < items.length; i++) ...[
-          DribCard(
-            margin: const EdgeInsets.only(bottom: SsrSpace.md),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 6,
-            ),
-            child: WalletRow(
+    // Satu kartu grup berisi semua WalletRow, separator inset antar
+    // baris (mekanisme Task 3), tanpa separator setelah baris terakhir.
+    return DribCard(
+      margin: const EdgeInsets.only(bottom: SsrSpace.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 6,
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+            WalletRow(
               name: items[i].name,
               type: items[i].type,
               typeLabel: typeLabelOf(items[i].type),
@@ -545,9 +525,9 @@ class _WalletListCard extends StatelessWidget {
                 if (r == true) await onChanged();
               },
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -606,23 +586,21 @@ class _CompChart extends StatelessWidget {
             children: [
               _compRow(
                 context,
-                DribTokens.primary,
+                Theme.of(context).colorScheme.primary,
                 tr('comp_liquid'),
                 comp.liquid,
                 comp.liquidPct,
               ),
               _compRow(
                 context,
-                DribTokens.accentOrange,
+                AppColors.gold,
                 tr('w_savings'),
                 comp.savings,
                 comp.savingsPct,
               ),
               _compRow(
                 context,
-                Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFF8FB4F7)
-                    : DribTokens.navy,
+                Theme.of(context).colorScheme.onSurface,
                 tr('w_investment'),
                 comp.investments,
                 comp.investmentsPct,
@@ -642,25 +620,24 @@ class _CompDonut extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return DonutChart(
       compact: true,
       slices: [
         DonutSlice(
           value: comp.liquid,
           label: tr('comp_liquid'),
-          color: DribTokens.primary,
+          color: scheme.primary,
         ),
         DonutSlice(
           value: comp.savings,
           label: tr('w_savings'),
-          color: DribTokens.accentOrange,
+          color: AppColors.gold,
         ),
         DonutSlice(
           value: comp.investments,
           label: tr('w_investment'),
-          color: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFF8FB4F7)
-              : DribTokens.navy,
+          color: scheme.onSurface,
         ),
       ],
     );
@@ -690,20 +667,20 @@ Widget _compRow(
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: DribTokens.textSecondary,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ),
         Text(
           '${amt(value)} ${(pct * 100).round()}%',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w800,
-            color: DribTokens.navy,
-            fontFeatures: [FontFeature.tabularFigures()],
+            color: Theme.of(context).colorScheme.onSurface,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],

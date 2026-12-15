@@ -11,7 +11,6 @@ import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
 import 'package:ssr_space/theme/category_emoji.dart';
-import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/theme/tokens.dart';
 import 'package:ssr_space/widgets/premium/glass_sheet.dart';
 import 'package:ssr_space/services/receipt_scan_parse.dart';
@@ -143,10 +142,11 @@ class TxRow extends StatelessWidget {
         valueListenable: uiListStyle,
         builder: (context, listStyle, _) {
           // P3: gaya list compact/comfortable dari Settings (_ListStyleCard).
+          // Baris datar (Task 7): tanpa kartu per baris — permukaan grup
+          // disediakan pemanggil (kartu grup per hari / DribCard / sheet).
+          // Padding internal dipertahankan dari kartu lama.
           final compact = listStyle == 'compact';
-          return DribCard(
-            margin: const EdgeInsets.symmetric(
-                vertical: GlassSpace.xs, horizontal: GlassSpace.xs),
+          return Padding(
             padding: EdgeInsets.symmetric(
                 vertical: compact ? 4.0 : GlassSpace.sm,
                 horizontal: GlassSpace.md),

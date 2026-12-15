@@ -33,8 +33,10 @@ import 'package:ssr_space/theme/tokens.dart';
 import 'package:ssr_space/widgets/pin_field.dart';
 import 'package:ssr_space/widgets/pin_pad.dart';
 import 'package:ssr_space/widgets/primary_button.dart';
+import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/state_views.dart';
+import 'package:ssr_space/widgets/tx_type_selector.dart';
 import 'package:ssr_space/widgets/success_lottie.dart';
 
 class BudgetsScreen extends StatefulWidget {
@@ -334,13 +336,6 @@ class BudgetsScreenState extends State<BudgetsScreen> {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          title: Text(
-            _title,
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
         ),
         body: const BudgetListSkeleton(),
       );
@@ -351,13 +346,6 @@ class BudgetsScreenState extends State<BudgetsScreen> {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          title: Text(
-            _title,
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
         ),
         body: ErrorView(message: err!, onRetry: _load),
       );
@@ -368,13 +356,6 @@ class BudgetsScreenState extends State<BudgetsScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: Text(
-          _title,
-          style: Theme.of(context)
-              .textTheme
-              .titleLarge
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: SsrSpace.lg),
@@ -405,6 +386,13 @@ class BudgetsScreenState extends State<BudgetsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(SsrSpace.lg),
         children: [
+          // Large Title tab akar: item pertama scroll konten.
+          // Aritmetika: padding ListView lg (16) semua sisi + padding
+          // bar (0,0,0,8) => judul x=16 sejajar kartu, atas 16.
+          SsrLargeTitleBar(
+            title: _title,
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
+          ),
           _BudgetAlertBanner(
             alerts: alerts,
             seen: alertsSeen,
@@ -518,7 +506,7 @@ Color _statusColor(bool over, int pct, BuildContext context) {
   final dark = Theme.of(context).brightness == Brightness.dark;
   if (over || pct >= 90) return scheme.error;
   if (pct >= 70) return AppColors.chipSurplusText;
-  return dark ? AppColors.emeraldBright : AppColors.emerald;
+  return dark ? Ind.primaryD : Ind.primaryL;
 }
 
 /// Banner: total limit bulan ini melebihi pemasukan bulan ini.
@@ -542,7 +530,7 @@ class _OverAllocBanner extends StatelessWidget {
       padding: const EdgeInsets.all(SsrSpace.md),
       decoration: BoxDecoration(
         color: scheme.error.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(SsrRadius.card),
         border: Border.all(color: scheme.error.withValues(alpha: 0.45)),
       ),
       child: Column(
@@ -594,7 +582,7 @@ class _BudgetAlertBanner extends StatelessWidget {
         padding: const EdgeInsets.all(SsrSpace.md),
         decoration: BoxDecoration(
           color: scheme.error.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(SsrRadius.card),
           border: Border.all(color: scheme.error.withValues(alpha: 0.45)),
         ),
         child: Column(
@@ -1218,14 +1206,19 @@ class _BudgetAddSheetState extends State<_BudgetAddSheet> {
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: SsrSpace.xs),
-            SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 70, label: Text('70%')),
-                ButtonSegment(value: 80, label: Text('80%')),
-                ButtonSegment(value: 90, label: Text('90%')),
-              ],
-              selected: {_warn},
-              onSelectionChanged: (s) => setState(() => _warn = s.first),
+            ssrSegmentedContainer(
+              context,
+              SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(value: 70, label: Text('70%')),
+                  ButtonSegment(value: 80, label: Text('80%')),
+                  ButtonSegment(value: 90, label: Text('90%')),
+                ],
+                selected: {_warn},
+                onSelectionChanged: (s) => setState(() => _warn = s.first),
+                showSelectedIcon: false,
+                style: ssrSegmentedStyle(context),
+              ),
             ),
             if (_err != null) ...[
               const SizedBox(height: SsrSpace.sm),

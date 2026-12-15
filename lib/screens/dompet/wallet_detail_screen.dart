@@ -13,6 +13,7 @@ import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/widgets/pin_dialog.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
+import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/widgets/wallet_row.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/state_views.dart';
@@ -225,6 +226,7 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: const SsrBackButton(),
         title: Text(
           widget.wallet.name,
           style: Theme.of(context)
@@ -333,19 +335,15 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
     );
   }
 
-  /// Riwayat lazy: kartu SectionCard digambar di belakang SliverList
-  /// (isi tak diketahui tingginya, jadi tak bisa dibungkus Container).
+  /// Riwayat lazy: grup harian per segmen (tx_day_slivers) —
+  /// DayHeader di luar kartu, kartu grup datar per hari.
   List<Widget> _historySlivers(List<SaasTransaction> items) {
     if (items.isEmpty) {
       return [
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: SsrSpace.lg),
           sliver: DecoratedSliver(
-            decoration: BoxDecoration(
-              color: DribTokens.cardOf(context),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: DribTokens.cardShadow,
-            ),
+            decoration: sectionCardDecoration(context),
             sliver: const SliverToBoxAdapter(
               child: SizedBox(height: SsrSpace.xs * 2),
             ),
@@ -356,22 +354,10 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
     return [
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: SsrSpace.lg),
-        sliver: DecoratedSliver(
-          decoration: BoxDecoration(
-            color: DribTokens.cardOf(context),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: DribTokens.cardShadow,
-          ),
-          sliver: SliverPadding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: SsrSpace.sm,
-              vertical: SsrSpace.xs,
-            ),
-            sliver: txDaySliverList(
-              items: items,
-              buildRow: (t) => TxRow(tx: t),
-            ),
-          ),
+        sliver: txDaySliverList(
+          context: context,
+          items: items,
+          buildRow: (t) => TxRow(tx: t),
         ),
       ),
     ];

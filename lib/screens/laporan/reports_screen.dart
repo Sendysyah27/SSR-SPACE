@@ -44,9 +44,11 @@ import 'package:ssr_space/widgets/day_header.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/widgets/month_picker.dart';
 import 'package:ssr_space/widgets/restyle/donut_chart.dart';
+import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/tx_day_slivers.dart';
+import 'package:ssr_space/widgets/tx_type_selector.dart';
 import 'package:ssr_space/widgets/tx_row.dart';
 import 'package:ssr_space/widgets/tx_detail_sheet.dart';
 
@@ -778,11 +780,7 @@ class _ReportHeader extends StatelessWidget {
           horizontal: SsrSpace.md,
           vertical: SsrSpace.sm,
         ),
-        decoration: BoxDecoration(
-          color: DribTokens.cardOf(context),
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: DribTokens.cardShadow,
-        ),
+        decoration: sectionCardDecoration(context),
         child: Row(
           children: [
             Expanded(
@@ -846,6 +844,24 @@ class _ReportSections extends StatelessWidget {
         return CustomScrollView(
           controller: scrollController,
           slivers: [
+            // Large Title tab akar: sliver pertama scroll konten,
+            // sebelum urutan seksi (reorder tak menggesernya).
+            // Aritmetika: sliver (16,8,16,8) + bar (0,0,0,8) =>
+            // judul x=16, header->judul 8, judul->seksi 8+8=16.
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                SsrSpace.lg,
+                SsrSpace.sm,
+                SsrSpace.lg,
+                SsrSpace.sm,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: SsrLargeTitleBar(
+                  title: tr('nav_laporan'),
+                  padding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
+                ),
+              ),
+            ),
             for (final id in order)
               if (id == 'recap' && recapTotals.isEmpty)
                 const SliverToBoxAdapter(
@@ -889,6 +905,7 @@ class _MonthFlowChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = totalIn + spendOut + savingOut;
     final pctIn = total <= 0 ? 0 : (totalIn / total * 100).round();
+    final scheme = Theme.of(context).colorScheme;
     return DribCard(
       padding: const EdgeInsets.all(GlassSpace.lg),
       child: DonutChart(
@@ -897,19 +914,17 @@ class _MonthFlowChart extends StatelessWidget {
           DonutSlice(
             value: totalIn,
             label: tr('tx_in'),
-            color: DribTokens.primary,
+            color: scheme.primary,
           ),
           DonutSlice(
             value: spendOut,
             label: tr('tx_out'),
-            color: Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFF8FB4F7)
-                : DribTokens.navy,
+            color: scheme.onSurface,
           ),
           DonutSlice(
             value: savingOut,
             label: tr('sv_label'),
-            color: DribTokens.accentOrange,
+            color: AppColors.gold,
           ),
         ],
       ),
@@ -926,61 +941,23 @@ class _FlowFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final options = <(String, String)>[
       ('all', tr('r_flow_all')),
       ('in', tr('tx_in')),
       ('out', tr('tx_out')),
       ('transfer', tr('tx_transfer')),
     ];
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: dark
-            ? const Color(0xFF161713)
-            : const Color(0xFFE7E5DD),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
+    return ssrSegmentedContainer(
+      context,
+      SegmentedButton<String>(
+        segments: [
           for (final o in options)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onChanged(o.$1),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 7),
-                  decoration: BoxDecoration(
-                    color: value == o.$1
-                        ? (dark
-                            ? DribTokens.navyBright
-                            : Colors.white)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(11),
-                    boxShadow: value == o.$1 && !dark
-                        ? const [
-                            BoxShadow(
-                              color: Color(0x1F0B1B3F),
-                              blurRadius: 8,
-                              offset: Offset(0, 3),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Text(
-                    o.$2,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                      color: value == o.$1
-                          ? (dark ? Colors.white : DribTokens.navy)
-                          : DribTokens.textSecondary,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            ButtonSegment(value: o.$1, label: Text(o.$2)),
         ],
+        selected: {value},
+        onSelectionChanged: (s) => onChanged(s.first),
+        showSelectedIcon: false,
+        style: ssrSegmentedStyle(context),
       ),
     );
   }
@@ -1250,7 +1227,9 @@ class _RecapRow extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: pct.clamp(0.0, 1.0).toDouble(),
                 minHeight: 8,
-                backgroundColor: const Color(0xFFE4EDFA),
+                backgroundColor: theme.brightness == Brightness.dark
+                    ? Ind.fillD
+                    : Ind.fillL,
                 valueColor: AlwaysStoppedAnimation<Color>(pastel.fg),
               ),
             ),
@@ -1274,13 +1253,6 @@ class _ReportsScaffold extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: Text(
-          tr('nav_laporan'),
-          style: Theme.of(context)
-              .textTheme
-              .titleLarge
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
       ),
       body: body,
     );
@@ -1307,28 +1279,26 @@ class _TxListCard extends StatelessWidget {
               ),
         ),
         const SizedBox(height: SsrSpace.xs),
-        DribCard(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 8,
-          ),
-          child: Column(
-            children: [
-              for (final b in buckets) ...[
-                DayHeader(dateKey: b.key, count: b.items.length),
+        for (final b in buckets) ...[
+          DayHeader(dateKey: b.key, count: b.items.length),
+          DribCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
                 for (var i = 0; i < b.items.length; i++) ...[
-                  if (i > 0) const Divider(height: 1),
+                  if (i > 0)
+                    const Divider(height: 1, indent: 16, endIndent: 16),
                   TxRow(tx: b.items[i], onTap: onTapTx == null ? null : () => onTapTx!(b.items[i])),
                 ],
               ],
-            ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
 
-  /// Varian lazy untuk mode baca: judul + kartu (DecoratedSliver) + baris.
+  /// Varian lazy untuk mode baca: judul + grup harian (tx_day_slivers).
   /// Path susun-ulang tetap pakai [build] eager (UI transien).
   List<Widget> slivers(BuildContext context) {
     final head = SliverPadding(
@@ -1366,22 +1336,10 @@ class _TxListCard extends StatelessWidget {
           SsrSpace.lg,
           SsrSpace.lg,
         ),
-        sliver: DecoratedSliver(
-          decoration: BoxDecoration(
-            color: DribTokens.cardOf(context),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: DribTokens.cardShadow,
-          ),
-          sliver: SliverPadding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: SsrSpace.sm,
-              vertical: SsrSpace.xs,
-            ),
-            sliver: txDaySliverList(
-              items: items,
-              buildRow: (t) => TxRow(tx: t),
-            ),
-          ),
+        sliver: txDaySliverList(
+          context: context,
+          items: items,
+          buildRow: (t) => TxRow(tx: t),
         ),
       ),
     ];
@@ -1410,10 +1368,12 @@ class _YearFlowCard extends StatelessWidget {
       if (b.masuk > maxV) maxV = b.masuk;
       if (b.keluar > maxV) maxV = b.keluar;
     }
-    const inColor = DribTokens.primary;
-    final outColor = theme.brightness == Brightness.dark
-        ? const Color(0xFF8FB4F7)
-        : DribTokens.navy;
+    final inColor = scheme.primary;
+    final outColor = scheme.onSurface;
+    final chartMaxY = maxV <= 0 ? 1.0 : maxV * 1.15;
+    final gridColor = theme.brightness == Brightness.dark
+        ? Ind.separatorD
+        : Ind.separatorL;
     final nowM = currentMonth();
     return DribCard(
       padding: const EdgeInsets.all(GlassSpace.lg),
@@ -1438,8 +1398,16 @@ class _YearFlowCard extends StatelessWidget {
                   )
                 : BarChart(
                     BarChartData(
-                      maxY: maxV <= 0 ? 1 : maxV * 1.15,
-                      gridData: const FlGridData(show: false),
+                      maxY: chartMaxY,
+                      gridData: FlGridData(
+                        show: true,
+                        drawVerticalLine: false,
+                        horizontalInterval: chartMaxY / 4,
+                        getDrawingHorizontalLine: (_) => FlLine(
+                          color: gridColor.withValues(alpha: 0.5),
+                          strokeWidth: 0.5,
+                        ),
+                      ),
                       borderData: FlBorderData(show: false),
                       titlesData: FlTitlesData(
                         leftTitles: const AxisTitles(
@@ -1493,7 +1461,7 @@ class _YearFlowCard extends StatelessWidget {
                                 backDrawRodData: BackgroundBarChartRodData(
                                   show:
                                       bars[i].month == nowM,
-                                  toY: maxV <= 0 ? 1 : maxV * 1.15,
+                                  toY: chartMaxY,
                                   color: scheme.primary
                                       .withValues(alpha: 0.10),
                                 ),

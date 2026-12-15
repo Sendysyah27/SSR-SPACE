@@ -24,6 +24,7 @@ import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/tx_day_slivers.dart';
 import 'package:ssr_space/widgets/tx_input_sheet.dart';
 import 'package:ssr_space/widgets/restyle/transaction_item.dart';
+import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/tx_detail_sheet.dart';
 
 String txHistoryTitle(String m) {
@@ -465,9 +466,9 @@ class _TxHistorySection {
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: SsrSpace.lg),
         sliver: txDaySliverList(
+          context: context,
           items: shown,
           buildRow: _txItem,
-          dividersBetween: false,
         ),
       ),
     ];
@@ -502,15 +503,20 @@ class _TxHistorySection {
         : t.type == 'out'
             ? Colors.red.shade700
             : DribTokens.navy;
-    return TransactionItem(
-      iconSvg: svgForCategory(t.category),
-      tint: tint,
-      title: title,
-      date: date,
-      amount: signed,
-      isIncome: t.type == 'in',
-      neutral: t.type == 'transfer',
-      onTap: () => onTap(t),
+    // Padding horizontal 16: baris datar di dalam kartu grup per hari
+    // (tx_day_slivers) — inset menyamai padding internal TxRow.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: SsrSpace.lg),
+      child: TransactionItem(
+        iconSvg: svgForCategory(t.category),
+        tint: tint,
+        title: title,
+        date: date,
+        amount: signed,
+        isIncome: t.type == 'in',
+        neutral: t.type == 'transfer',
+        onTap: () => onTap(t),
+      ),
     );
   }
 
@@ -592,13 +598,6 @@ class _TxStateScaffold extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: Text(
-          tr('nav_transaksi'),
-          style: Theme.of(context)
-              .textTheme
-              .titleLarge
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
         actions: [
           IconButton(
             onPressed: onAdd,
@@ -665,10 +664,28 @@ class _TxListBody extends StatelessWidget {
     return CustomScrollView(
       controller: scrollController,
       slivers: [
+        // Large Title tab akar: item pertama scroll konten.
+        // Aritmetika padding (non-negatif): sliver (16,16,16,0) +
+        // padding bar (0,0,0,8) => judul x=16 sejajar kartu, jarak
+        // AppBar->judul 16, judul->search 8 + top sliver search 8 = 16.
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            SsrSpace.lg,
+            SsrSpace.lg,
+            SsrSpace.lg,
+            0,
+          ),
+          sliver: SliverToBoxAdapter(
+            child: SsrLargeTitleBar(
+              title: tr('nav_transaksi'),
+              padding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
+            ),
+          ),
+        ),
         SliverPadding(
           padding: const EdgeInsets.only(
             left: SsrSpace.lg,
-            top: SsrSpace.lg,
+            top: SsrSpace.sm,
             right: SsrSpace.lg,
           ),
           sliver: SliverToBoxAdapter(
@@ -805,21 +822,25 @@ class _TxSearchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fill = dark ? Ind.fillD : Ind.fillL;
     return Row(
       children: [
         Expanded(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: SsrSpace.md),
             decoration: BoxDecoration(
-              color: DribTokens.cardOf(context),
+              color: fill,
               borderRadius: BorderRadius.circular(SsrRadius.input),
-              border: Border.all(color: DribTokens.border, width: 1.5),
             ),
             child: TextField(
               controller: controller,
               decoration: InputDecoration(
                 hintText: tr('txf_search'),
-                prefixIcon: const DuoIcon(AppIcons.search),
+                prefixIcon: DuoIcon(
+                  AppIcons.search,
+                  color: scheme.onSurfaceVariant,
+                ),
                 suffixIcon: controller.text.isEmpty
                     ? null
                     : IconButton(
@@ -845,11 +866,9 @@ class _TxSearchRow extends StatelessWidget {
               onPressed: onOpenFilter,
               tooltip: tr('txf_filter'),
               style: IconButton.styleFrom(
-                backgroundColor: DribTokens.cardOf(context),
+                backgroundColor: fill,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(SsrRadius.input),
-                  side: const BorderSide(
-                      color: DribTokens.border, width: 1.5),
                 ),
               ),
               icon: SvgPicture.asset(
@@ -1308,8 +1327,9 @@ class _PillRow extends StatelessWidget {
 }
 
 /// Chip saring tipe cepat ala mockup: Semua / Pengeluaran / Pemasukan.
-/// Aktif = latar navy teks putih; nonaktif = kartu putih border mockup.
-/// Memakai state filter yang sama dengan sheet filter (tanpa logika baru).
+/// Aktif = primer solid teks onPrimary; nonaktif = fill teks label
+/// (token chip Task 4). Memakai state filter yang sama dengan sheet
+/// filter (tanpa logika baru).
 class _TxTypeChips extends StatelessWidget {
   final Set<String> types;
   final ValueChanged<Set<String>> onChanged;
@@ -1338,7 +1358,11 @@ class _TxTypeChips extends StatelessWidget {
     bool on,
     VoidCallback onTap,
   ) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Token chip Task 4 (CategoryChips): terpilih primer solid +
+    // onPrimary tema; tak terpilih fill + label. Semantik Set tetap.
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final scheme = theme.colorScheme;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(SsrRadius.pill),
@@ -1348,12 +1372,10 @@ class _TxTypeChips extends StatelessWidget {
           vertical: SsrSpace.sm,
         ),
         decoration: BoxDecoration(
-          color: on ? DribTokens.navy : DribTokens.cardOf(context),
+          color: on
+              ? (dark ? Ind.primaryD : Ind.primaryL)
+              : (dark ? Ind.fillD : Ind.fillL),
           borderRadius: BorderRadius.circular(SsrRadius.pill),
-          border: Border.all(
-            color: on ? DribTokens.navy : DribTokens.border,
-            width: 1.5,
-          ),
         ),
         child: Text(
           label,
@@ -1361,8 +1383,8 @@ class _TxTypeChips extends StatelessWidget {
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: on
-                ? Colors.white
-                : (dark ? Colors.white : DribTokens.textSecondary),
+                ? (dark ? Ind.onPrimaryD : scheme.onPrimary)
+                : (dark ? Ind.labelD : Ind.labelL),
           ),
         ),
       ),
