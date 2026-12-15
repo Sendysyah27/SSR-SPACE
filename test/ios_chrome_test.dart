@@ -5,13 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/theme/tokens.dart';
+import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/category_chips.dart';
 import 'package:ssr_space/widgets/labeled_section_card.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/widgets/restyle/member_avatar_row.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
-import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/tx_type_selector.dart';
 
 // Fondasi token iOS hibrida (Task 1): nama + nilai persis spec §5.
@@ -624,6 +624,19 @@ void main() {
       await tester.pump();
       expect(got, isEmpty);
     });
+
+    testWidgets(
+      '(d2) enabled false: label segmen terpilih memakai warna sekunder',
+      (tester) async {
+        await pumpSeg(tester, enabled: false);
+        final selected = tester.widget<Text>(find.text('Satu'));
+        expect(
+          selected.style!.color,
+          Ind.secondaryL,
+          reason: 'disabled memakai warna sekunder (spec §7.2), bukan label',
+        );
+      },
+    );
 
     testWidgets('(e) tinggi hasil pump TxTypeSelector >= 44', (tester) async {
       await tester.pumpWidget(
