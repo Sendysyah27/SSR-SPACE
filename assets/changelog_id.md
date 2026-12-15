@@ -1,5 +1,21 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.85.0+315
+
+1. Tampilan baru ala iOS di tema terang dan gelap: latar grup dengan kartu-kartu datar dan garis pemisah halus, judul besar di Beranda, Transaksi, Budget, dan Laporan.
+2. Tab bar bawah kini datar dan bersih, dengan tombol + di tengah untuk membuka aksi cepat.
+3. Kontrol segmented dan switch kini mengikuti gaya iOS.
+4. Warna penanda uang tetap sama — hijau untuk masuk, merah untuk keluar, emas untuk tabungan. Data dan catatan Anda tidak berubah.
+
+## What's new in 2.85.0+315
+
+1. New iOS-style look in both light and dark themes: grouped background with flat cards and hairline dividers, large titles on Home, Transactions, Budget, and Reports.
+2. The bottom tab bar is now flat and clean, with a center + button for quick actions.
+3. Segmented controls and switches now follow the iOS style.
+4. Money color cues stay the same — green for income, red for expenses, gold for savings. Your data and records are unchanged.
+
+Versi terpasang: 2.85.0+315.
+
 ## Yang baru di 2.84.0+314
 
 1. Build diagnostik NFC: mencatat langkah pemindaian dari tempelan kartu di luar aplikasi untuk menelusuri penyebab aplikasi tertutup paksa pada jalur tersebut. Bukan perubahan fitur — pemindaian manual di menu NFC tetap seperti sebelumnya.
