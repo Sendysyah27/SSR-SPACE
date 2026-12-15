@@ -1769,6 +1769,20 @@ class _DateTimeSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final secondary = DribTokens.secondaryOf(context);
+    final labelStyle =
+        theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600);
+    final valueStyle = theme.textTheme.bodyMedium?.copyWith(
+      color: secondary,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    Widget valueText(String text) => Text(
+          text,
+          textAlign: TextAlign.right,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: valueStyle,
+        );
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: SsrSpace.md,
@@ -1779,55 +1793,60 @@ class _DateTimeSection extends StatelessWidget {
         borderRadius: BorderRadius.circular(DribTokens.cardRadius),
         border: Border.all(color: DribTokens.borderOf(context)),
       ),
-      child: Column(
-        children: [
-          Row(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(DribTokens.cardRadius),
+        child: Material(
+          color: Colors.transparent,
+          child: Column(
             children: [
-              Expanded(
-                child: Text(
-                  tr('tx_f_date'),
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(fontWeight: FontWeight.w600),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: onPickDate,
-              icon: const DuoIcon(AppIcons.calendar, size: 18),
-              label: Text(dayLabel(txYmd(day))),
-            ),
-          ],
-        ),
-        Divider(height: 1, color: DribTokens.borderOf(context)),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                tr('tx_add_time'),
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(fontWeight: FontWeight.w600),
-              ),
-            ),
-            Switch(value: useTime, onChanged: onToggleTime),
-            if (useTime)
-              OutlinedButton.icon(
-                onPressed: onPickTime,
-                icon: const DuoIcon(AppIcons.clock, size: 18),
-                label: Text(
-                  '${time.hour.toString().padLeft(2, '0')}:'
-                  '${time.minute.toString().padLeft(2, '0')}',
-                  style: const TextStyle(
-                    fontFeatures: [FontFeature.tabularFigures()],
+              InkWell(
+                onTap: onPickDate,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(tr('tx_f_date'), style: labelStyle),
+                      ),
+                      const SizedBox(width: SsrSpace.sm),
+                      Flexible(child: valueText(dayLabel(txYmd(day)))),
+                      const SizedBox(width: SsrSpace.xs),
+                      DuoIcon(AppIcons.chevron, size: 16, color: secondary),
+                    ],
                   ),
                 ),
               ),
-          ],
+              Divider(height: 1, color: DribTokens.borderOf(context)),
+              InkWell(
+                onTap: useTime ? onPickTime : null,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(tr('tx_add_time'), style: labelStyle),
+                      ),
+                      Switch(value: useTime, onChanged: onToggleTime),
+                      Expanded(
+                        child: valueText(
+                          useTime
+                              ? '${time.hour.toString().padLeft(2, '0')}:'
+                                  '${time.minute.toString().padLeft(2, '0')}'
+                              : '',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Text(
+                tr('tx_date_hint'),
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
-        Text(
-          tr('tx_date_hint'),
-          style: theme.textTheme.bodySmall,
-          textAlign: TextAlign.center,
-        ),
-        ],
       ),
     );
   }
@@ -1857,26 +1876,169 @@ class _WalletSection extends StatelessWidget {
     required this.onToWalletChanged,
   });
 
-  DropdownMenuItem<String> _item(Wallet w, ThemeData theme) {
+  /// Teks satu dompet persis item dropdown lama (nama + saldo
+  /// mask-aware bila saldo termuat).
+  String _walletLabel(Wallet w) {
     final bal = balances[w.id];
-    final muted = theme.textTheme.bodySmall?.color;
-    return DropdownMenuItem(
-      value: w.id,
-      child: Text(
-        bal == null ? w.name : '${w.name} · ${amt(bal)}',
-        style: bal == null
-            ? null
-            : theme.textTheme.bodyMedium?.copyWith(
-                color: muted,
-                fontFeatures: const [FontFeature.tabularFigures()],
+    return bal == null ? w.name : '${w.name} · ${amt(bal)}';
+  }
+
+  /// Sheet pemilih dompet: daftar sama dengan dropdown lama (urutan
+  /// most-used dari pemanggil), hasil memanggil setter yang sama.
+  Future<void> _pickWallet(
+    BuildContext context, {
+    required String title,
+    required String? selectedId,
+    required List<Wallet> ordered,
+    required ValueChanged<String?> onChanged,
+  }) async {
+    final theme = Theme.of(context);
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetCtx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                SsrSpace.lg,
+                SsrSpace.sm,
+                SsrSpace.lg,
+                SsrSpace.sm,
               ),
+              child: Text(
+                title,
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final w in ordered)
+                      InkWell(
+                        onTap: () => Navigator.pop(sheetCtx, w.id),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SsrSpace.lg,
+                              vertical: SsrSpace.sm,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    _walletLabel(w),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ),
+                                if (w.id == selectedId) ...[
+                                  const SizedBox(width: SsrSpace.sm),
+                                  DuoIcon(
+                                    AppIcons.check,
+                                    size: 18,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: SsrSpace.md),
+          ],
+        ),
       ),
+    );
+    if (picked != null) onChanged(picked);
+  }
+
+  Widget _walletRow(
+    BuildContext context, {
+    required String label,
+    required String? selectedId,
+    required Wallet? selectedWallet,
+    required String? error,
+    required String? helper,
+    required List<Wallet> ordered,
+    required ValueChanged<String?> onChanged,
+  }) {
+    final theme = Theme.of(context);
+    final secondary = DribTokens.secondaryOf(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          onTap: () {
+            unawaited(_pickWallet(
+              context,
+              title: label,
+              selectedId: selectedId,
+              ordered: ordered,
+              onChanged: onChanged,
+            ));
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(width: SsrSpace.sm),
+                Flexible(
+                  child: Text(
+                    selectedWallet == null ? '' : _walletLabel(selectedWallet),
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: secondary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: SsrSpace.xs),
+                DuoIcon(AppIcons.chevron, size: 16, color: secondary),
+              ],
+            ),
+          ),
+        ),
+        if (helper != null) ...[
+          const SizedBox(height: SsrSpace.xs),
+          Text(helper, style: theme.textTheme.bodySmall),
+        ],
+        if (error != null) ...[
+          const SizedBox(height: SsrSpace.xs),
+          Text(
+            error,
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.error),
+          ),
+        ],
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return ValueListenableBuilder<Map<String, int>>(
       valueListenable: walletUseCounts,
       builder: (_, counts, __) {
@@ -1897,32 +2059,42 @@ class _WalletSection extends StatelessWidget {
             borderRadius: BorderRadius.circular(DribTokens.cardRadius),
             border: Border.all(color: DribTokens.borderOf(context)),
           ),
-          child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DropdownButtonFormField<String>(
-              initialValue: walletId,
-              decoration: InputDecoration(
-                labelText: tr('tx_f_wallet'),
-                errorText: walletErr,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(DribTokens.cardRadius),
+            child: Material(
+              color: Colors.transparent,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _walletRow(
+                    context,
+                    label: tr('tx_f_wallet'),
+                    selectedId: walletId,
+                    selectedWallet: byId[walletId],
+                    error: walletErr,
+                    helper: null,
+                    ordered: ordered,
+                    onChanged: onWalletChanged,
+                  ),
+                  if (type == 'transfer') ...[
+                    Divider(
+                      height: 1,
+                      color: DribTokens.borderOf(context),
+                    ),
+                    _walletRow(
+                      context,
+                      label: tr('tx_f_towallet'),
+                      selectedId: toWalletId,
+                      selectedWallet: byId[toWalletId],
+                      error: toWalletErr,
+                      helper: tr('tx_towallet_help'),
+                      ordered: ordered,
+                      onChanged: onToWalletChanged,
+                    ),
+                  ],
+                ],
               ),
-              items: [for (final w in ordered) _item(w, theme)],
-              onChanged: onWalletChanged,
             ),
-            if (type == 'transfer') ...[
-              const SizedBox(height: SsrSpace.md),
-              DropdownButtonFormField<String>(
-                initialValue: toWalletId,
-                decoration: InputDecoration(
-                  labelText: tr('tx_f_towallet'),
-                  helperText: tr('tx_towallet_help'),
-                  errorText: toWalletErr,
-                ),
-                items: [for (final w in ordered) _item(w, theme)],
-                onChanged: onToWalletChanged,
-              ),
-            ],
-          ],
           ),
         );
       },
