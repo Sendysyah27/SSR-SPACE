@@ -88,10 +88,15 @@ class _Avatar extends StatelessWidget {
   final Color color;
   const _Avatar({required this.initials, required this.color});
 
-  /// Kontras AA: putih hanya di atas navy (10.19); di atas biru/oranye
-  /// muda pakai teks navy (5.05 / 7.05).
+  /// Kontras AA: teks putih di atas permukaan gelap [primary] (9.96),
+  /// [navy]/[navyBright]; teks navy di atas [accentOrange] (8.44).
+  /// Avatar "+n" translusen memakai [DribTokens.inkOf] per tema: terang
+  /// tetap navy di atas tint terang, gelap label terang di atas tint
+  /// efektif gelap (sebelumnya navy di kedua mode = 1.00 di gelap).
   bool get _lightText {
-    if (color == DribTokens.navy || color == DribTokens.navyBright) {
+    if (color == DribTokens.primary ||
+        color == DribTokens.navy ||
+        color == DribTokens.navyBright) {
       return true;
     }
     return false;
@@ -99,6 +104,11 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fg = _lightText
+        ? Colors.white
+        : color.a < 1
+            ? DribTokens.inkOf(context)
+            : DribTokens.navy;
     return Container(
       width: 32,
       height: 32,
@@ -111,7 +121,7 @@ class _Avatar extends StatelessWidget {
         child: Text(
           initials,
           style: TextStyle(
-            color: _lightText ? Colors.white : DribTokens.navy,
+            color: fg,
             fontSize: 11,
             fontWeight: FontWeight.w700,
           ),

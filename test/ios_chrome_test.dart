@@ -8,6 +8,7 @@ import 'package:ssr_space/theme/tokens.dart';
 import 'package:ssr_space/widgets/category_chips.dart';
 import 'package:ssr_space/widgets/labeled_section_card.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
+import 'package:ssr_space/widgets/restyle/member_avatar_row.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
 import 'package:ssr_space/widgets/tx_type_selector.dart';
@@ -438,6 +439,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Buka'), findsOneWidget);
       expect(find.byType(SsrBackButton), findsNothing);
+    });
+
+    testWidgets('MemberAvatarRow: slot primer putih, +n adaptif tema', (
+      tester,
+    ) async {
+      Color fgOf(String text) =>
+          tester.widget<Text>(find.text(text)).style!.color!;
+      Future<void> pump(ThemeData theme) => tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: const Scaffold(
+                body: MemberAvatarRow(
+                  names: ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta'],
+                ),
+              ),
+            ),
+          );
+      await pump(AppTheme.light());
+      expect(fgOf('AL'), Colors.white);
+      expect(fgOf('GA'), DribTokens.navy);
+      expect(fgOf('+1'), DribTokens.navy);
+      await pump(AppTheme.dark());
+      expect(fgOf('AL'), Colors.white);
+      expect(fgOf('GA'), DribTokens.navy);
+      expect(fgOf('+1'), Ind.labelD);
     });
 
     testWidgets('dekorasi sectionCardDecoration terang datar tanpa shadow', (

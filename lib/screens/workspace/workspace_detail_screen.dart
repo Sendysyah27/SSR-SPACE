@@ -612,8 +612,11 @@ class _MemberAvatar extends StatelessWidget {
       ),
       child: Text(
         initial,
-        style: const TextStyle(
-          color: Colors.white,
+        // Slot oranye #D97316: teks gelap (8.44) — putih hanya 3.27.
+        style: TextStyle(
+          color: _memberColorFor(short) == const Color(0xFFD97316)
+              ? DribTokens.navy
+              : Colors.white,
           fontWeight: FontWeight.w800,
           fontSize: 12,
         ),
