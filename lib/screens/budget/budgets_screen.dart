@@ -26,6 +26,7 @@ import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/app_typography.dart';
 import 'package:ssr_space/theme/category_emoji.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
+import 'package:ssr_space/theme/glass.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/widgets/restyle/budget_progress_bar.dart';
 import 'package:ssr_space/widgets/restyle/donut_chart.dart';
@@ -640,9 +641,30 @@ class _SavingCard extends StatelessWidget {
     final b = budget;
     final pct = b.limit > 0 ? (b.spent / b.limit * 100).round() : 0;
     final done = pct >= 100;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Tint emas di atas gradasi kaca (identitas tabungan): terang
+    // 0.12 / gelap 0.03 — di atas 0.05 teks pace gelap gagal AA
+    // di komposit mesh terburuk.
+    final goldTint = AppColors.gold.withValues(alpha: dark ? 0.03 : 0.12);
     return DribCard(
       margin: const EdgeInsets.only(bottom: GlassSpace.md),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: glassDecoration(context).copyWith(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(
+              goldTint,
+              dark ? Ind.glassFillD : Ind.glassFillL,
+            ),
+            Color.alphaBlend(
+              goldTint,
+              dark ? Ind.glassFillSoftD : Ind.glassFillSoftL,
+            ),
+          ],
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -38,6 +38,7 @@ import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/app_typography.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
+import 'package:ssr_space/theme/glass.dart';
 import 'package:ssr_space/theme/tokens.dart';
 import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/widgets/day_header.dart';
@@ -1575,6 +1576,7 @@ class _MonthlySummary extends StatelessWidget {
     Color color,
   ) {
     return DribCard(
+      decoration: glassDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1703,6 +1705,7 @@ class _NetCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return DribCard(
       padding: const EdgeInsets.all(GlassSpace.lg),
+      decoration: glassDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

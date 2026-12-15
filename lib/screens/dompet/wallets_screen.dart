@@ -13,6 +13,7 @@ import 'package:ssr_space/services/transaction_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
+import 'package:ssr_space/theme/glass.dart';
 import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/models/wallet_balance.dart';
 import 'package:ssr_space/screens/dompet/wallet_detail_screen.dart';
@@ -317,6 +318,7 @@ class _WalletOverview extends StatelessWidget {
           LabeledSectionCard(
             label: tr('w_total'),
             margin: const EdgeInsets.only(bottom: SsrSpace.md),
+            decoration: glassDecoration(context),
             children: [
               Text(
                 amt(t),

@@ -11,6 +11,7 @@ import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
+import 'package:ssr_space/theme/glass.dart';
 import 'package:ssr_space/widgets/pin_dialog.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
@@ -444,6 +445,7 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return DribCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      decoration: glassDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
