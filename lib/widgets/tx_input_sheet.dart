@@ -58,6 +58,50 @@ import 'package:ssr_space/widgets/tx_row.dart';
 import 'package:ssr_space/widgets/tx_type_selector.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Dekorasi input melayang bersama kedua sheet input (TxInputSheet +
+/// sheet Ollo): tanpa isian kotak, garis bawah hairline separator saat
+/// diam, primer 1.5 saat fokus, destruktif saat error. Label hanya
+/// diisi field berlabel pendek existing; field berhint kalimat panjang
+/// cukup hint di dalam field.
+InputDecoration floatingInputDecoration(
+  BuildContext context, {
+  String? label,
+  String? hint,
+  String? helper,
+  String? error,
+  Widget? prefixIcon,
+  Widget? suffixIcon,
+  TextStyle? hintStyle,
+}) {
+  final scheme = Theme.of(context).colorScheme;
+  final enabled = UnderlineInputBorder(
+    borderSide: BorderSide(color: scheme.outline, width: 0.5),
+  );
+  final focused = UnderlineInputBorder(
+    borderSide: BorderSide(color: scheme.primary, width: 1.5),
+  );
+  final errorBorder = UnderlineInputBorder(
+    borderSide: BorderSide(color: scheme.error, width: 1.5),
+  );
+  return InputDecoration(
+    filled: false,
+    labelText: label,
+    hintText: hint,
+    hintStyle: hintStyle,
+    helperText: helper,
+    errorText: error,
+    prefixIcon: prefixIcon,
+    suffixIcon: suffixIcon,
+    border: enabled,
+    enabledBorder: enabled,
+    focusedBorder: focused,
+    errorBorder: errorBorder,
+    focusedErrorBorder: errorBorder,
+    disabledBorder: enabled,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+  );
+}
+
 /// Pintu masuk tunggal catat/ubah transaksi dari mana pun:
 /// tombol + tengah navbar, aksi + AppBar riwayat, ketuk TxRow (edit).
 /// Memuat workspace + dompet sendiri, buka sheet, beri umpan balik,
@@ -1615,8 +1659,9 @@ class _QuickSection extends StatelessWidget {
           controller: controller,
           textInputAction: TextInputAction.done,
           onChanged: onChanged,
-          decoration: InputDecoration(
-            hintText: tr('tx_quick_hint'),
+          decoration: floatingInputDecoration(
+            context,
+            hint: tr('tx_quick_hint'),
             prefixIcon: const DuoIcon(AppIcons.search, size: 20),
             suffixIcon: IconButton(
               icon: DuoIcon(
@@ -2131,7 +2176,7 @@ class _MetaSection extends StatelessWidget {
       children: [
         TextField(
           controller: catC,
-          decoration: InputDecoration(labelText: tr('tx_f_cat')),
+          decoration: floatingInputDecoration(context, label: tr('tx_f_cat')),
         ),
         const SizedBox(height: SsrSpace.sm),
         CategoryChips(
@@ -2143,7 +2188,7 @@ class _MetaSection extends StatelessWidget {
         if (showSub)
           TextField(
             controller: subC,
-            decoration: InputDecoration(labelText: tr('sub_hint')),
+            decoration: floatingInputDecoration(context, label: tr('sub_hint')),
           )
         else
           Align(
@@ -2156,8 +2201,9 @@ class _MetaSection extends StatelessWidget {
         const SizedBox(height: SsrSpace.md),
         TextField(
           controller: noteC,
-          decoration: InputDecoration(
-            labelText: tr('tx_f_note'),
+          decoration: floatingInputDecoration(
+            context,
+            label: tr('tx_f_note'),
             suffixIcon: ValueListenableBuilder<TextEditingValue>(
               valueListenable: noteC,
               builder: (_, v, __) => IconButton(

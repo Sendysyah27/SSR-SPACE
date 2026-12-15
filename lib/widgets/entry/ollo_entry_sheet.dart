@@ -23,6 +23,7 @@ import 'package:ssr_space/services/receipt_scan_validate.dart';
 import 'package:ssr_space/services/vision_scan_service.dart';
 import 'package:ssr_space/services/wallet_usage.dart';
 import 'package:ssr_space/widgets/scan_error_sheet.dart';
+import 'package:ssr_space/widgets/tx_input_sheet.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
@@ -1294,20 +1295,12 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
     );
   }
 
-  Widget _fieldShell(ColorScheme scheme, Widget child) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        color: scheme.brightness == Brightness.dark ? Ind.fillD : Ind.fillL,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: child,
-    );
-  }
+  // Tanpa cangkang isian: field melayang langsung di permukaan sheet,
+  // ikon pendamping tetap di baris yang sama.
+  Widget _fieldShell(Widget child) => child;
 
   Widget _titleField(ColorScheme scheme) {
     return _fieldShell(
-      scheme,
       Row(
         children: [
           Icon(Icons.title, color: scheme.onSurfaceVariant),
@@ -1315,10 +1308,9 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
           Expanded(
             child: TextField(
               controller: _titleC,
-              decoration: InputDecoration(
-                hintText: tr('entry_title_hint'),
-                hintStyle: TextStyle(color: scheme.onSurfaceVariant),
-                border: InputBorder.none,
+              decoration: floatingInputDecoration(
+                context,
+                label: tr('entry_title_hint'),
               ),
             ),
           ),
@@ -1329,7 +1321,6 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
 
   Widget _noteWalletSection(ColorScheme scheme) {
     final noteField = _fieldShell(
-      scheme,
       Row(
         children: [
           Icon(Icons.note_alt_outlined, color: scheme.onSurfaceVariant),
@@ -1337,10 +1328,10 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
           Expanded(
             child: TextField(
               controller: _noteC,
-              decoration: InputDecoration(
-                hintText: tr('entry_note_hint'),
+              decoration: floatingInputDecoration(
+                context,
+                hint: tr('entry_note_hint'),
                 hintStyle: TextStyle(color: scheme.onSurfaceVariant),
-                border: InputBorder.none,
               ),
             ),
           ),

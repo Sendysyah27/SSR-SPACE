@@ -447,7 +447,7 @@ class _QaItem {
 
 /// Sheet aksi cepat 5 item dengan stagger animasi (1 AnimationController,
 /// 380ms). Urutan muncul: tengah dulu (index 2), lalu 1, 3, 0, 4 menyebar.
-/// Background lingkaran transparan soft (light 0.16 / dark 0.30), ikon
+/// Tanpa latar tile: ikon + label langsung di permukaan sheet, ikon
 /// dicerahkan 25% di dark mode agar terbaca.
 class _QaSheet extends StatefulWidget {
   final List<_QaItem> items;
@@ -535,10 +535,8 @@ class _QaSheetState extends State<_QaSheet>
       curve: Interval(start, (start + 0.4).clamp(0.0, 1.0),
           curve: Curves.easeOut),
     );
-    // Rounded square (bukan lingkaran), background BENAR-BENAR transparan:
-    // alpha 0.10-0.12 + border 1px alpha 0.2, di light & dark.
-    final bg = it.color.withValues(alpha: 0.11);
-    final border = it.color.withValues(alpha: 0.20);
+    // Tanpa latar kotak: ikon + label langsung di permukaan sheet,
+    // warna aksi hanya pada glyph.
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final iconColor =
         isDark ? Color.lerp(it.color, Colors.white, 0.25)! : it.color;
@@ -550,23 +548,20 @@ class _QaSheetState extends State<_QaSheet>
           opacity: t,
           child: Transform.scale(
             scale: 0.5 + 0.5 * t,
-            child: GestureDetector(
+            child: InkWell(
               onTap: () => widget.onSelect(it.action),
+              borderRadius: BorderRadius.circular(20),
               child: SizedBox(
                 width: 64,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
+                    SizedBox(
                       width: 64,
                       height: 64,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
-                        color: bg,
-                        border: Border.all(color: border, width: 1),
+                      child: Center(
+                        child: SsrIcon(it.icon, size: 28, color: iconColor),
                       ),
-                      alignment: Alignment.center,
-                      child: SsrIcon(it.icon, size: 28, color: iconColor),
                     ),
                     const SizedBox(height: 6),
                     Text(
