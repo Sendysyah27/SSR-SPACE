@@ -145,8 +145,8 @@ class TxRow extends StatelessWidget {
     );
   }
 
-  /// Isi baris varian poster: tile + judul/badge/kategori/chip di kiri,
-  /// nominal bertanda + jam di kanan.
+  /// Isi baris varian poster: tile + judul/badge/kategori di kiri,
+  /// nominal bertanda + jam di kanan, chip di baris bawah selebar kartu.
   Widget _posterBody(BuildContext context, bool compact, String myId) {
     final theme = Theme.of(context);
     final amountColor = _amountColor(context);
@@ -161,75 +161,80 @@ class TxRow extends StatelessWidget {
         vertical: compact ? 4.0 : GlassSpace.sm,
         horizontal: GlassSpace.md,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _posterTile(context),
-          const SizedBox(width: GlassSpace.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (brand != null || showCat) ...[
-                  SizedBox(height: compact ? 3.0 : 6.0),
-                  Row(
-                    children: [
-                      if (brand != null) ...[
-                        WalletArt('cash', name: walletName, size: 18),
-                        const SizedBox(width: 6),
-                      ],
-                      if (showCat)
-                        Flexible(
-                          child: Text(
-                            cat,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-                if (chips.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Wrap(spacing: 4, runSpacing: 2, children: chips),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                _signedAmount,
-                softWrap: false,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: amountColor,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              _posterTile(context),
+              const SizedBox(width: GlassSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (brand != null || showCat) ...[
+                      SizedBox(height: compact ? 3.0 : 6.0),
+                      Row(
+                        children: [
+                          if (brand != null) ...[
+                            WalletArt('cash', name: walletName, size: 18),
+                            const SizedBox(width: 6),
+                          ],
+                          if (showCat)
+                            Flexible(
+                              child: Text(
+                                cat,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              if (time.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  time,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    _signedAmount,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: amountColor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
-                ),
-              ],
+                  if (time.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      time,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
+          if (chips.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Wrap(spacing: 4, runSpacing: 2, children: chips),
+          ],
         ],
       ),
     );
