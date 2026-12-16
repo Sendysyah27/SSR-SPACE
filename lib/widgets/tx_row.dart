@@ -246,8 +246,7 @@ class TxRow extends StatelessWidget {
     if (poster) {
       // Varian poster: Otomatis + tanpa-dompet + pencatat (kategori teks).
       final posterChips = <Widget>[];
-      // ignore: curly_braces_in_flow_control_structures
-      if (tx.sourcePackage != null)
+      if (tx.sourcePackage != null) {
         posterChips.add(
           StatusChip(
             label: tr('tx_auto'),
@@ -256,8 +255,8 @@ class TxRow extends StatelessWidget {
             isSmall: true,
           ),
         );
-      // ignore: curly_braces_in_flow_control_structures
-      if (hasNoWallet(tx))
+      }
+      if (hasNoWallet(tx)) {
         posterChips.add(
           StatusChip(
             label: tr('tx_nowallet'),
@@ -265,8 +264,8 @@ class TxRow extends StatelessWidget {
             isSmall: true,
           ),
         );
-      // ignore: curly_braces_in_flow_control_structures
-      if (byLabel != null)
+      }
+      if (byLabel != null) {
         posterChips.add(
           StatusChip(
             label: byLabel,
@@ -274,12 +273,12 @@ class TxRow extends StatelessWidget {
             isSmall: true,
           ),
         );
+      }
       return posterChips;
     }
     // Show max 3 chips: auto, wallet, category (creator shown only if others present)
     final chips = <Widget>[];
-    // ignore: curly_braces_in_flow_control_structures
-    if (tx.sourcePackage != null)
+    if (tx.sourcePackage != null) {
       chips.add(
         StatusChip(
           label: tr('tx_auto'),
@@ -288,25 +287,26 @@ class TxRow extends StatelessWidget {
           isSmall: true,
         ),
       );
-    // ignore: curly_braces_in_flow_control_structures
-    if (hasNoWallet(tx))
+    }
+    if (hasNoWallet(tx)) {
       chips.add(StatusChip(label: tr('tx_nowallet'), tone: StatusTone.danger));
-    // ignore: curly_braces_in_flow_control_structures
-    if (tx.category != null && tx.category!.isNotEmpty)
+    }
+    if (tx.category != null && tx.category!.isNotEmpty) {
       chips.add(
         StatusChip(
           label: "${categoryEmoji(tx.category!)} ${tx.category!}",
           tone: StatusTone.neutral,
         ),
       );
-    // ignore: curly_braces_in_flow_control_structures
-    if (byLabel != null && chips.length >= 2)
+    }
+    if (byLabel != null && chips.length >= 2) {
       chips.add(
         StatusChip(
           label: byLabel,
           tone: r!.$2 ? StatusTone.accent : StatusTone.neutral,
         ),
       );
+    }
     return chips;
   }
 
