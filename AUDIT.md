@@ -1216,3 +1216,5 @@ audit menghitung 12, daftar rinci berisi 13 — semua dikerjakan).
 - RILIS: anomali Wave 4 TIDAK terulang — keempat varian (arm64/full/v7a/x64)
   2.82.7-274 ter-upload. Prune "sisakan 3 terbaru": tidak ada yang dihapus
   (hanya 1 versi di release; aset 2.82.6-273 tertimpa --clobber oleh CI).
+
+- **2.87.1+319 (2026-12-16)**: ikon launcher baru "Anyaman S" (pilihan Sendy dari 6 konsep) menggantikan ikon default Flutter — repo tidak punya folder android/, jadi aset di `assets/icon/launcher/` (legacy mipmap 5 density + adaptive foreground/monochrome + background krem) disuntik step CI "Icon launcher Anyaman S" di apk.yml sesudah `flutter create`. Bump patch dari 2.87.0+318, changelog ID+EN.

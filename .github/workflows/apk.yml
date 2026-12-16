@@ -169,6 +169,19 @@ jobs:
           # project "ssr_space"). Package tetap com.ssr.space.ssr_space.
           sed -i 's/android:label="ssr_space"/android:label="SSR SPACE"/' "$M"
           grep -q 'android:label="SSR SPACE"' "$M"
+      - name: Icon launcher Anyaman S
+        run: |
+          set -e
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p "android/app/src/main/res/mipmap-$d"
+            cp "assets/icon/launcher/$d/ic_launcher.png" "android/app/src/main/res/mipmap-$d/ic_launcher.png"
+          done
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/drawable-xxxhdpi android/app/src/main/res/values
+          cp assets/icon/launcher/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          cp assets/icon/launcher/ic_launcher_foreground.png android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png
+          cp assets/icon/launcher/ic_launcher_monochrome.png android/app/src/main/res/drawable-xxxhdpi/ic_launcher_monochrome.png
+          cp assets/icon/launcher/ic_launcher_background.xml android/app/src/main/res/values/ic_launcher_background.xml
+          ls -l android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
       - name: Integrasi AI native (Kotlin)
         run: |
           python3 << 'PYEOF'

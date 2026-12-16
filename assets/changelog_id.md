@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.87.1+319
+
+1. Ikon aplikasi baru "Anyaman S" — huruf S dianyam emerald dan emas di atas krem, menggantikan ikon bawaan. Ikon adaptif dan ikon bertema (monokrom) ikut didukung.
+2. Data dan catatan Anda tidak berubah.
+
+## What's new in 2.87.1+319
+
+1. New "Anyaman S" app icon — a woven emerald-and-gold S on cream, replacing the default icon. Adaptive and themed (monochrome) icons are supported.
+2. Your data and records are unchanged.
+
+Versi terpasang: 2.87.1+319.
+
 ## Yang baru di 2.87.0+318
 
 1. Ikon utama kini memakai set ikon baru yang lebih tegas dan konsisten di tema terang dan gelap, termasuk navigasi bawah, pencarian, mata, kunci, kamera, dan mikrofon.
