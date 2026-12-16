@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:ssr_space/services/category_icons.dart';
+import 'package:ssr_space/services/category_meta.dart';
+import 'package:ssr_space/services/wallet_brand.dart';
+import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/datetime.dart';
 import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/services/tx_wallet_check.dart';
@@ -9,6 +14,7 @@ import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
+import 'package:ssr_space/widgets/wallet_art.dart';
 import 'package:ssr_space/theme/category_emoji.dart';
 import 'package:ssr_space/theme/tokens.dart';
 import 'package:ssr_space/widgets/premium/glass_sheet.dart';
@@ -21,7 +27,29 @@ class TxRow extends StatelessWidget {
   final VoidCallback? onDelete;
   final VoidCallback? onEdit;
 
-  const TxRow({super.key, required this.tx, this.onTap, this.selected = false, this.onDelete, this.onEdit});
+  /// Varian poster (Beranda): tile ikon kategori + badge dompet +
+  /// nominal rata kanan + jam. Default false = tampilan lama utuh.
+  final bool poster;
+
+  /// Nama dompet untuk badge brand varian poster. Transfer memakai
+  /// dompet sumber, jadi pemanggil meneruskan nama dari `walletId`.
+  final String? walletName;
+
+  /// Seam tes: id user saat ini tanpa init Supabase. Null di produksi
+  /// berarti baca sesi Supabase seperti sebelumnya.
+  final String? currentUserId;
+
+  const TxRow({
+    super.key,
+    required this.tx,
+    this.onTap,
+    this.selected = false,
+    this.onDelete,
+    this.onEdit,
+    this.poster = false,
+    this.walletName,
+    this.currentUserId,
+  });
 
   String get _kindLabel {
     switch (tx.type) {
@@ -33,7 +61,6 @@ class TxRow extends StatelessWidget {
         return tr('tx_out');
     }
   }
-
 
   Color _amountColor(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -63,31 +90,223 @@ class TxRow extends StatelessWidget {
     return '$when · $code';
   }
 
-  List<Widget> _chips(String myId) {
+  /// Judul varian poster: baris pertama catatan (bukan detail struk),
+  /// selain itu kategori, selain itu label jenis.
+  String get _posterTitle {
+    final n = tx.note;
+    if (n != null && n.trim().isNotEmpty && !isReceiptDetailNote(n)) {
+      return n.trim().split('\n').first.trim();
+    }
+    final c = tx.category?.trim() ?? '';
+    if (c.isNotEmpty) return c;
+    return _kindLabel;
+  }
+
+  /// Tile ikon kategori 44: meta kustom user menang bila ada, selain
+  /// itu pasangan pastel `catPastelFor` dengan ikon `svgForCategory`.
+  Widget _posterTile(BuildContext context) {
+    return ValueListenableBuilder<Map<String, CatMeta>>(
+      valueListenable: categoryMeta,
+      builder: (context, metas, _) {
+        final cat = tx.category;
+        final meta = cat == null ? null : metas[cat];
+        final Color bg;
+        final Color fg;
+        final String svg;
+        if (meta != null) {
+          fg = metaSlotColor(context, meta.color);
+          bg = fg.withValues(alpha: 0.14);
+          svg = svgForMetaIcon(meta.icon);
+        } else {
+          final p = catPastelFor(cat);
+          bg = p.bg;
+          fg = p.fg;
+          svg = svgForCategory(cat);
+        }
+        return Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(SsrRadius.tile),
+          ),
+          child: Center(
+            child: SvgPicture.asset(
+              svg,
+              width: 22,
+              height: 22,
+              colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),
+              errorBuilder: (_, _, _) =>
+                  DuoIcon(iconForCategory(cat), size: 22, color: fg),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Isi baris varian poster: tile + judul/badge/kategori/chip di kiri,
+  /// nominal bertanda + jam di kanan.
+  Widget _posterBody(BuildContext context, bool compact, String myId) {
+    final theme = Theme.of(context);
+    final amountColor = _amountColor(context);
+    final title = _posterTitle;
+    final cat = tx.category?.trim() ?? '';
+    final showCat = cat.isNotEmpty && cat != title;
+    final brand = walletName == null ? null : brandForWallet(walletName);
+    final time = txTime(tx.createdAt);
+    final chips = _chips(myId, poster: true);
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        vertical: compact ? 4.0 : GlassSpace.sm,
+        horizontal: GlassSpace.md,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _posterTile(context),
+          const SizedBox(width: GlassSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (brand != null || showCat) ...[
+                  SizedBox(height: compact ? 3.0 : 6.0),
+                  Row(
+                    children: [
+                      if (brand != null) ...[
+                        WalletArt('cash', name: walletName, size: 18),
+                        const SizedBox(width: 6),
+                      ],
+                      if (showCat)
+                        Flexible(
+                          child: Text(
+                            cat,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+                if (chips.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Wrap(spacing: 4, runSpacing: 2, children: chips),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                _signedAmount,
+                softWrap: false,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: amountColor,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              if (time.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  time,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _chips(String myId, {bool poster = false}) {
     final by = tx.createdBy;
-    final r =
-        (by == null || by.isEmpty) ? null : actorLabel(by, myId);
+    final r = (by == null || by.isEmpty) ? null : actorLabel(by, myId);
     final byLabel = r == null
         ? null
-        : (r.$2 ? tr('sp_by_you') : tr('sp_by_member').replaceFirst('{s}', r.$1));
+        : (r.$2
+              ? tr('sp_by_you')
+              : tr('sp_by_member').replaceFirst('{s}', r.$1));
+    if (poster) {
+      // Varian poster: Otomatis + tanpa-dompet + pencatat (kategori teks).
+      final posterChips = <Widget>[];
+      // ignore: curly_braces_in_flow_control_structures
+      if (tx.sourcePackage != null)
+        posterChips.add(
+          StatusChip(
+            label: tr('tx_auto'),
+            tone: StatusTone.accent,
+            icon: AppIcons.autoBadge,
+            isSmall: true,
+          ),
+        );
+      // ignore: curly_braces_in_flow_control_structures
+      if (hasNoWallet(tx))
+        posterChips.add(
+          StatusChip(
+            label: tr('tx_nowallet'),
+            tone: StatusTone.danger,
+            isSmall: true,
+          ),
+        );
+      // ignore: curly_braces_in_flow_control_structures
+      if (byLabel != null)
+        posterChips.add(
+          StatusChip(
+            label: byLabel,
+            tone: r!.$2 ? StatusTone.accent : StatusTone.neutral,
+            isSmall: true,
+          ),
+        );
+      return posterChips;
+    }
     // Show max 3 chips: auto, wallet, category (creator shown only if others present)
     final chips = <Widget>[];
     // ignore: curly_braces_in_flow_control_structures
-    if (tx.sourcePackage != null) chips.add(
-      StatusChip(label: tr('tx_auto'), tone: StatusTone.accent, icon: AppIcons.autoBadge, isSmall: true),
-    );
+    if (tx.sourcePackage != null)
+      chips.add(
+        StatusChip(
+          label: tr('tx_auto'),
+          tone: StatusTone.accent,
+          icon: AppIcons.autoBadge,
+          isSmall: true,
+        ),
+      );
     // ignore: curly_braces_in_flow_control_structures
-    if (hasNoWallet(tx)) chips.add(
-      StatusChip(label: tr('tx_nowallet'), tone: StatusTone.danger),
-    );
+    if (hasNoWallet(tx))
+      chips.add(StatusChip(label: tr('tx_nowallet'), tone: StatusTone.danger));
     // ignore: curly_braces_in_flow_control_structures
-    if (tx.category != null && tx.category!.isNotEmpty) chips.add(
-      StatusChip(label: "${categoryEmoji(tx.category!)} ${tx.category!}", tone: StatusTone.neutral),
-    );
+    if (tx.category != null && tx.category!.isNotEmpty)
+      chips.add(
+        StatusChip(
+          label: "${categoryEmoji(tx.category!)} ${tx.category!}",
+          tone: StatusTone.neutral,
+        ),
+      );
     // ignore: curly_braces_in_flow_control_structures
-    if (byLabel != null && chips.length >= 2) chips.add(
-      StatusChip(label: byLabel, tone: r!.$2 ? StatusTone.accent : StatusTone.neutral),
-    );
+    if (byLabel != null && chips.length >= 2)
+      chips.add(
+        StatusChip(
+          label: byLabel,
+          tone: r!.$2 ? StatusTone.accent : StatusTone.neutral,
+        ),
+      );
     return chips;
   }
 
@@ -100,8 +319,22 @@ class TxRow extends StatelessWidget {
           child: Text.rich(
             TextSpan(
               children: [
-                TextSpan(text: '$_kindLabel: ', style: theme.textTheme.titleSmall?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w600)),
-                TextSpan(text: _signedAmount, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()], color: amountColor)),
+                TextSpan(
+                  text: '$_kindLabel: ',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                TextSpan(
+                  text: _signedAmount,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: amountColor,
+                  ),
+                ),
               ],
             ),
           ),
@@ -115,7 +348,8 @@ class TxRow extends StatelessWidget {
     final theme = Theme.of(context);
     final amountColor = _amountColor(context);
     final subtitle = _subtitle;
-    final myId = SupabaseConfig.client.auth.currentUser?.id ?? '';
+    final myId =
+        currentUserId ?? SupabaseConfig.client.auth.currentUser?.id ?? '';
     final scheme = Theme.of(context).colorScheme;
 
     return Dismissible(
@@ -135,8 +369,18 @@ class TxRow extends StatelessWidget {
         if (ok == true) onDelete!();
         return false;
       },
-      background: _buildEditBg(context, scheme),
-      secondaryBackground: _buildDeleteBg(context, scheme),
+      background: poster
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(SsrRadius.card),
+              child: _buildEditBg(context, scheme),
+            )
+          : _buildEditBg(context, scheme),
+      secondaryBackground: poster
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(SsrRadius.card),
+              child: _buildDeleteBg(context, scheme),
+            )
+          : _buildDeleteBg(context, scheme),
       child: ValueListenableBuilder<String>(
         valueListenable: uiListStyle,
         builder: (context, listStyle, _) {
@@ -145,10 +389,18 @@ class TxRow extends StatelessWidget {
           // disediakan pemanggil (kartu grup per hari / DribCard / sheet).
           // Padding internal dipertahankan dari kartu lama.
           final compact = listStyle == 'compact';
+          if (poster) {
+            return GestureDetector(
+              onTap: onTap,
+              behavior: HitTestBehavior.opaque,
+              child: _posterBody(context, compact, myId),
+            );
+          }
           return Padding(
             padding: EdgeInsets.symmetric(
-                vertical: compact ? 4.0 : GlassSpace.sm,
-                horizontal: GlassSpace.md),
+              vertical: compact ? 4.0 : GlassSpace.sm,
+              horizontal: GlassSpace.md,
+            ),
             child: GestureDetector(
               onTap: onTap,
               behavior: HitTestBehavior.opaque,
@@ -164,13 +416,25 @@ class TxRow extends StatelessWidget {
                         Wrap(spacing: 4, runSpacing: 2, children: _chips(myId)),
                         if (subtitle.isNotEmpty) ...[
                           SizedBox(height: compact ? 2.0 : 4.0),
-                          Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                          Text(
+                            subtitle,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
                         ],
                         if (tx.note != null && tx.note!.isNotEmpty) ...[
                           SizedBox(height: compact ? 2.0 : 4.0),
                           GestureDetector(
                             onTap: () => showNoteDialog(context, tx.note!),
-                            child: Text(tx.note!, style: theme.textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                            child: Text(
+                              tx.note!,
+                              style: theme.textTheme.bodySmall,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ],
                       ],
@@ -191,7 +455,14 @@ class TxRow extends StatelessWidget {
       color: scheme.primary,
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: const Text('Edit', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
+      child: const Text(
+        'Edit',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
     );
   }
 
@@ -201,7 +472,14 @@ class TxRow extends StatelessWidget {
       color: scheme.error,
       alignment: Alignment.centerRight,
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Text(tr('tx_delete'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
+      child: Text(
+        tr('tx_delete'),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
     );
   }
 
@@ -214,11 +492,13 @@ class TxRow extends StatelessWidget {
         content: Text(tr('tx_del_body')),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(tr('cancel'))),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(tr('cancel')),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(tr('tx_delete'))),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('tx_delete')),
+          ),
         ],
       ),
     );
@@ -240,7 +520,9 @@ void showNoteDialog(BuildContext context, String note) {
     ),
     actions: [
       TextButton(
-          onPressed: () => Navigator.pop(context), child: Text(tr('close'))),
+        onPressed: () => Navigator.pop(context),
+        child: Text(tr('close')),
+      ),
     ],
   );
 }

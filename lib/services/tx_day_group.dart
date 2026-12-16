@@ -38,3 +38,13 @@ List<DayBucket> groupDayBuckets(List<SaasTransaction> items) {
   }
   return out;
 }
+
+/// Net satu hari: masuk positif, keluar negatif, transfer diabaikan.
+double dayNet(List<SaasTransaction> items) {
+  var net = 0.0;
+  for (final t in items) {
+    if (t.type == 'in') net += t.amount;
+    if (t.type == 'out') net -= t.amount;
+  }
+  return net;
+}

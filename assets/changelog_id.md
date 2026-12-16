@@ -1,5 +1,19 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.0+320
+
+1. Beranda kini menampilkan nominal di tengah dengan dua kartu Pemasukan dan Pengeluaran di bawahnya. Ketuk kartu tetap membuka rincian periode yang dipilih.
+2. Daftar transaksi terakhir di Beranda kini tampil per kartu dengan ikon kategori berwarna, badge bank atau e-wallet, nominal rata kanan, dan jam transaksi. Header hari menampilkan selisih bersih hari itu.
+3. Warna uang tetap sama dan layar lain tidak berubah. Data dan catatan Anda tidak berubah.
+
+## What's new in 2.88.0+320
+
+1. Home now shows the amount centered with two Income and Expense cards below it. Tapping a card still opens the selected period breakdown.
+2. The latest transactions list on Home now appears card by card with a colored category icon, bank or e-wallet badge, right-aligned amount, and transaction time. The day header shows that day's net difference.
+3. Money colors stay the same and other screens are unchanged. Your data and records are unchanged.
+
+Versi terpasang: 2.88.0+320.
+
 ## Yang baru di 2.87.1+319
 
 1. Ikon aplikasi baru "Anyaman S" — huruf S dianyam emerald dan emas di atas krem, menggantikan ikon bawaan. Ikon adaptif dan ikon bertema (monokrom) ikut didukung.

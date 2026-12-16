@@ -56,6 +56,18 @@ Asisten Suara menampilkan caption live interim/final tanpa gerbang
 offline pasif, dengan stop yang menunggu hasil final. Token palet dan
 radius lain tidak berubah; warna uang tidak berubah.
 
+### Beranda ala poster (2026-12-16)
+
+Komposisi Beranda mengikuti poster Threads yang dipilih owner (spec
+`docs/superpowers/specs/2026-12-16-beranda-poster-design.md`): nominal
+surplus periode di tengah hero gradient Tema Kartu, kartu Masuk/Keluar
+sejajar dengan tile ikon tint (tap tetap ke sheet rincian), daftar
+Transaksi Terakhir per baris kartu sendiri dengan varian poster `TxRow`
+(tile kategori, badge brand dompet, nominal rata kanan, jam) dan header
+hari berisi net harian. Token, radius, dan warna uang tidak berubah;
+varian poster hanya di Beranda pada rilis ini, layar lain memakai baris
+default. Bottom nav shell dan seksi Beranda lain tidak berubah.
+
 ## Dials
 
 Dial: ENERGY 1 / RHYTHM 2 / MOTION 1.

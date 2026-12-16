@@ -247,6 +247,9 @@ class BerandaScreenState extends State<BerandaScreen> {
   double figIn = 0;
   double figOut = 0;
   int figN = 0;
+  /// Nama dompet per id untuk badge baris poster; diisi dari snapshot
+  /// wallet saat _load, kosong sampai snapshot pertama tiba.
+  Map<String, String> walletNameById = {};
   List<RecurringBill> billsDue = [];
   /// Tagihan rutin aktif terdekat (maks 5) untuk seksi Pengingat -
   /// dihitung di _load dari allBills memakai daysUntilDue
@@ -1138,6 +1141,9 @@ class BerandaScreenState extends State<BerandaScreen> {
         figOut = fig.totalOut;
         figN = fig.totalN;
         figTruncated = truncated;
+        if (snap != null) {
+          walletNameById = {for (final w in snap.ws) w.id: w.name};
+        }
         if (billsOk) {
           billsDue = dueBills(allBills, now);
           upcomingBills = _nearestBills(allBills, now);
@@ -1974,20 +1980,24 @@ class BerandaScreenState extends State<BerandaScreen> {
           )
         else
           for (final b in buckets.take(7)) ...[
-            DayHeader(dateKey: b.key, count: b.items.length),
-            DribCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < b.items.take(5).length; i++) ...[
-                    if (i > 0)
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                    TxRow(tx: b.items[i], onTap: () => _openTxDetail(b.items[i])),
-                  ],
-                ],
-              ),
+            DayHeader(
+              dateKey: b.key,
+              count: b.items.length,
+              net: dayNet(b.items),
             ),
+            for (var i = 0; i < b.items.take(5).length; i++) ...[
+              DribCard(
+                padding: EdgeInsets.zero,
+                child: TxRow(
+                  tx: b.items[i],
+                  poster: true,
+                  walletName: walletNameById[b.items[i].walletId],
+                  onTap: () => _openTxDetail(b.items[i]),
+                ),
+              ),
+              if (i < b.items.take(5).length - 1)
+                const SizedBox(height: SsrSpace.sm),
+            ],
             const SizedBox(height: SsrSpace.md),
           ],
       ],
@@ -2035,30 +2045,17 @@ class BerandaScreenState extends State<BerandaScreen> {
             boxShadow: DribTokens.cardShadow,
           ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      (positive
-                              ? tr('beranda_surplus')
-                              : tr('beranda_defisit'))
-                          .toUpperCase(),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: onGradDim,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.1,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    _periodLabel(),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: onGradDim,
-                    ),
-                  ),
-                ],
+              Text(
+                (positive ? tr('beranda_surplus') : tr('beranda_defisit'))
+                    .toUpperCase(),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: onGradDim,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.1,
+                ),
               ),
               const SizedBox(height: 6),
               GestureDetector(
@@ -2070,6 +2067,7 @@ class BerandaScreenState extends State<BerandaScreen> {
                     : HitTestBehavior.opaque,
                 child: Text(
                   amt(surplus),
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 34,
                     fontWeight: FontWeight.w700,
@@ -2083,8 +2081,17 @@ class BerandaScreenState extends State<BerandaScreen> {
               const SizedBox(height: 2),
               Text(
                 tr('beranda_diff').replaceFirst('{m}', _periodLower()),
+                textAlign: TextAlign.center,
                 style:
                     theme.textTheme.bodySmall?.copyWith(color: onGradDim),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                _periodLabel(),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: onGradDim,
+                ),
               ),
               const SizedBox(height: 14),
               Container(height: 1, color: onGradFaint),
@@ -2092,7 +2099,7 @@ class BerandaScreenState extends State<BerandaScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: _heroFlow(
+                    child: _heroFlowCard(
                       tr('tx_in'),
                       amt(totalIn),
                       AppIcons.arrowDown,
@@ -2101,14 +2108,9 @@ class BerandaScreenState extends State<BerandaScreen> {
                       onTap: () => _showHeroTxSheet('in'),
                     ),
                   ),
-                  Container(
-                    width: 1,
-                    height: 34,
-                    color: onGradFaint,
-                    margin: const EdgeInsets.symmetric(horizontal: 14),
-                  ),
+                  const SizedBox(width: SsrSpace.sm),
                   Expanded(
-                    child: _heroFlow(
+                    child: _heroFlowCard(
                       tr('tx_out'),
                       amt(totalOut),
                       AppIcons.arrowUp,
@@ -2148,6 +2150,7 @@ class BerandaScreenState extends State<BerandaScreen> {
                 Text(
                   tr('beranda_vs_out').replaceFirst(
                       '{p}', '${pctOut >= 0 ? '+' : ''}$pctOut'),
+                  textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: onGradDim),
                 ),
@@ -2159,8 +2162,9 @@ class BerandaScreenState extends State<BerandaScreen> {
     );
   }
 
-  /// Baris masuk/keluar di hero: label kecil di atas, nominal berwarna.
-  Widget _heroFlow(
+  /// Kartu masuk/keluar di hero ala poster: tile ikon tint di atas,
+  /// label kecil, nominal berwarna tabular. Tap membuka sheet rincian.
+  Widget _heroFlowCard(
     String label,
     String value,
     IconData icon,
@@ -2172,37 +2176,48 @@ class BerandaScreenState extends State<BerandaScreen> {
     return GestureDetector(
       onTap: onTap,
       behavior: onTap == null ? null : HitTestBehavior.opaque,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              DuoIcon(icon, size: 13, color: tint),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  label,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                      color: labelColor ??
-                          theme.colorScheme.onSurfaceVariant),
-                  overflow: TextOverflow.ellipsis,
-                ),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(SsrRadius.card),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: tint.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(SsrRadius.tile),
               ),
-            ],
-          ),
-          const SizedBox(height: 3),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.4,
-              color: tint,
-              fontFeatures: const [FontFeature.tabularFigures()],
+              child: Center(child: DuoIcon(icon, size: 16, color: tint)),
             ),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+            const SizedBox(height: 8),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                  color:
+                      labelColor ?? theme.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
+                color: tint,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
