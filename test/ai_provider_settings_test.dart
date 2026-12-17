@@ -16,14 +16,18 @@ void main() {
         home: Scaffold(body: AiProviderSettings()),
       ),
     );
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     expect(find.text('9router'), findsOneWidget);
     expect(find.text('Server'), findsOneWidget);
     expect(find.text('Zen'), findsOneWidget);
     // Default server: field 9router belum tampil.
     expect(find.text('API key 9router'), findsNothing);
     await tester.tap(find.text('9router'));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     expect(find.text('API key 9router'), findsOneWidget);
     expect(find.text('Base URL'), findsOneWidget);
     expect(find.text('Model'), findsOneWidget);

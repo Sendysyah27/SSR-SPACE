@@ -101,10 +101,8 @@ class _AiProviderSettingsState extends State<AiProviderSettings> {
   @override
   Widget build(BuildContext context) {
     if (!_loaded) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: SsrSpace.md),
-        child: LinearProgressIndicator(),
-      );
+      // Placeholder statis (tanpa animasi tak berujung).
+      return const SizedBox(height: 48);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
