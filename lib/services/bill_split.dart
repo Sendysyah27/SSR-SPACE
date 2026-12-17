@@ -1,3 +1,5 @@
+import 'package:uuid/uuid.dart';
+
 // Patungan (bill splitter): hitungan bagi + utang + progres lunas.
 // Murni Dart (tanpa Flutter/Supabase). Simpan di prefs `bill_splits`
 // (maks 30, pola recurring_bills). Lunas = status saja, tanpa transaksi.
@@ -171,4 +173,4 @@ String shortMemberLabel(String userId, bool isMe, {String meSuffix = 'Saya'}) {
   return isMe && meSuffix.isNotEmpty ? '$short · $meSuffix' : short;
 }
 
-String newSplitId() => DateTime.now().millisecondsSinceEpoch.toString();
+String newSplitId() => const Uuid().v4();

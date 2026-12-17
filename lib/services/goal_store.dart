@@ -1,31 +1,21 @@
-import 'dart:convert';
-
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ssr_space/services/entity_sync.dart';
+import 'package:ssr_space/services/entity_sync_logic.dart';
 import 'package:ssr_space/services/savings_goal.dart';
 
-/// Simpan goals di prefs `savings_goals` sebagai list JSON (maks 20),
-/// ikut pola `recurring_bills`. Entri rusak dibuang saat baca.
-const _kGoals = 'savings_goals';
-
+/// Target nabung per-workspace di prefs + sinkron cloud (P1-6).
+/// Entri rusak dibuang saat baca. Cap buat [maxGoals] ditegakkan
+/// layar saat menambah; store tidak memotong daftar supaya entitas
+/// dari perangkat lain tidak terhapus oleh truncasi lokal.
 Future<List<SavingsGoal>> loadGoals() async {
-  final prefs = await SharedPreferences.getInstance();
-  final raw = prefs.getString(_kGoals);
-  if (raw == null || raw.isEmpty) return [];
-  try {
-    final list = jsonDecode(raw) as List;
-    return [
-      for (final e in list) SavingsGoal.tryParse(e),
-    ].whereType<SavingsGoal>().take(maxGoals).toList();
-  } catch (_) {
-    return [];
-  }
+  final raw = await EntitySync.readRaw(EntityKind.goals);
+  return [for (final e in raw) SavingsGoal.tryParse(e)]
+      .whereType<SavingsGoal>()
+      .toList();
 }
 
-Future<void> saveGoals(List<SavingsGoal> goals) async {
-  final prefs = await SharedPreferences.getInstance();
-  final capped = goals.take(maxGoals).toList();
-  await prefs.setString(
-    _kGoals,
-    jsonEncode([for (final g in capped) g.toJson()]),
-  );
-}
+Future<void> saveGoals(
+  List<SavingsGoal> goals, {
+  Set<String> baselineIds = const {},
+}) => EntitySync.writeRaw(EntityKind.goals, [
+  for (final g in goals) g.toJson(),
+], baselineIds: baselineIds);

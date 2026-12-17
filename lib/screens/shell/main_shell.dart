@@ -16,6 +16,7 @@ import 'package:ssr_space/services/share_intake.dart';
 import 'package:ssr_space/services/pin_link_verify.dart';
 import 'package:ssr_space/services/session_service.dart';
 import 'package:ssr_space/services/transaction_service.dart';
+import 'package:ssr_space/services/entity_sync.dart';
 import 'package:ssr_space/services/tx_outbox.dart';
 import 'package:ssr_space/services/guest_store.dart';
 import 'package:ssr_space/services/wallet_service.dart';
@@ -88,6 +89,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     // antrean bersih sesudah ada isi = muat ulang tab (data server baru).
     TxOutbox.start();
     TxOutbox.revision.addListener(_onOutboxChanged);
+    // P1-6 sisa: sinkron target/utang/tagihan/patungan saat app
+    // start/ganti workspace (shell baru) + saat online kembali.
+    EntitySync.start();
+    EntitySync.remoteRevision.addListener(_onEntityRemote);
     // Probe kunci untuk ShareIntake (jalur hangat tak punya SessionService).
     ShareIntake.isLocked = () {
       final s = widget.session;
@@ -122,7 +127,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       if (!await guestMigrationPending() || !mounted) return;
       final store = await GuestStore.open();
       final pending = store.pendingMigration();
-      if (pending.isEmpty) {
+      final guestEntities = await EntitySync.guestEntityCount();
+      if (pending.isEmpty && guestEntities == 0) {
         await setGuestMigrationPending(false);
         return;
       }
@@ -132,7 +138,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         builder: (ctx) => AlertDialog(
           title: Text(tr('gs_migrate_t')),
           content: Text(
-            tr('gs_migrate_s').replaceFirst('{n}', '${pending.length}'),
+            tr('gs_migrate_s')
+                .replaceFirst('{n}', '${pending.length + guestEntities}'),
           ),
           actions: [
             TextButton(
@@ -182,6 +189,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         moved++;
       }
       await store.clearAfterMigration();
+      // Entitas tamu (target/utang/tagihan/patungan) ikut pindah ke
+      // workspace akun lalu naik cloud lewat antrean sinkron.
+      moved += await EntitySync.copyGuestToOrg(orgId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -202,6 +212,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void dispose() {
     netOnline.removeListener(_onNetChanged);
     TxOutbox.revision.removeListener(_onOutboxChanged);
+    EntitySync.remoteRevision.removeListener(_onEntityRemote);
     ShareIntake.isLocked = () => false;
     ShareIntake.detachWarm();
     unawaited(RealtimeSync.stop());
@@ -215,6 +226,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       unawaited(TxOutbox.flush());
       _reloadAll();
     }
+  }
+
+  /// Pull entitas mengubah data lokal: muat ulang tab.
+  void _onEntityRemote() {
+    if (mounted) _reloadAll();
   }
 
   int _outboxWas = 0;
@@ -605,6 +621,21 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                   );
                 },
               ),
+              ValueListenableBuilder<int>(
+                valueListenable: EntitySync.revision,
+                builder: (context, _, _) {
+                  final pending = EntitySync.pendingCount;
+                  final failed = EntitySync.lastFailed;
+                  if (pending == 0 && !failed) {
+                    return const SizedBox.shrink();
+                  }
+                  return _EntitySyncBar(
+                    pending: pending,
+                    failed: failed,
+                    onTap: () => unawaited(EntitySync.syncNow()),
+                  );
+                },
+              ),
               Expanded(
                 child: ValueListenableBuilder<bool>(
                   valueListenable: maskAmounts,
@@ -829,6 +860,48 @@ class _OutboxBar extends StatelessWidget {
     final text = isFailed
         ? tr('ob_banner_failed').replaceFirst('{n}', '$failed')
         : tr('ob_banner').replaceFirst('{n}', '$pending');
+    return Material(
+      color: color.withValues(alpha: 0.12),
+      child: InkWell(
+        onTap: onTap,
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Text(
+              text,
+              style: theme.textTheme.bodySmall?.copyWith(color: color),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bar tenang sinkron entitas lokal: hanya tampil saat ada antrean
+/// atau gagal; data lokal selalu utuh, ketuk = coba lagi.
+class _EntitySyncBar extends StatelessWidget {
+  final int pending;
+  final bool failed;
+  final VoidCallback onTap;
+  const _EntitySyncBar({
+    required this.pending,
+    required this.failed,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = failed
+        ? (theme.brightness == Brightness.dark
+            ? AppColors.destructiveTextD
+            : AppColors.destructiveTextL)
+        : theme.colorScheme.primary;
+    final text = failed
+        ? tr('es_banner_failed')
+        : tr('es_banner').replaceFirst('{n}', '$pending');
     return Material(
       color: color.withValues(alpha: 0.12),
       child: InkWell(

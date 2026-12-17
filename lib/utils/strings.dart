@@ -1956,6 +1956,14 @@ const _t = <String, Map<String, String>>{
   'mp_prev': {'id': 'Bulan lalu', 'en': 'Previous month'},
   'mp_next': {'id': 'Bulan depan', 'en': 'Next month'},
   'tx_auto': {'id': 'Otomatis', 'en': 'Auto'},
+  'es_banner': {
+    'id': '{n} target/utang/tagihan/patungan menunggu sinkron — tersimpan aman di HP, terkirim otomatis saat online.',
+    'en': '{n} goals/debts/bills/splits waiting to sync — saved safely on this phone, sent automatically when online.',
+  },
+  'es_banner_failed': {
+    'id': 'Sinkron target/utang/tagihan/patungan gagal. Data di HP aman. Ketuk untuk coba lagi.',
+    'en': 'Syncing goals/debts/bills/splits failed. Data on this phone is safe. Tap to retry.',
+  },
   'ob_pending': {'id': 'Menunggu sinkron', 'en': 'Waiting to sync'},
   'ob_failed': {'id': 'Gagal sinkron', 'en': 'Sync failed'},
   'ob_banner': {

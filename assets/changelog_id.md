@@ -1,5 +1,19 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.12+332
+
+1. Target nabung, utang-piutang, tagihan rutin beserta riwayat bayarnya, dan patungan sekarang tersinkron ke workspace Anda. Ganti HP atau buka di perangkat lain dengan akun yang sama, data itu ikut — tidak lagi hanya tinggal di satu HP.
+2. Data lama yang sudah ada di HP naik otomatis saat aplikasi dibuka. Kalau diubah di dua perangkat, perubahan terakhir yang berlaku; yang sudah dihapus tidak muncul lagi.
+3. Tanpa internet tetap bisa diubah: perubahan tersimpan aman di HP dan terkirim otomatis begitu online lagi. Banner kecil mengabari bila ada yang menunggu atau gagal sinkron, dan data di HP tidak hilang karenanya.
+4. Cadangan format lengkap tetap sama dan memulihkannya tidak menggandakan data yang sudah tersinkron.
+
+## What's new in 2.88.12+332
+
+1. Savings goals, debts, recurring bills with their payment history, and bill splits now sync to your workspace. Switch phones or open another device with the same account and that data comes with you — it no longer lives on one phone only.
+2. Existing data on this phone uploads automatically when the app opens. If it is edited on two devices, the latest change wins; deleted items do not come back.
+3. Changes still work offline: they are saved safely on this phone and sent automatically when you are back online. A small banner tells you if anything is waiting or failed to sync, and data on this phone is never lost because of it.
+4. The complete backup format stays the same, and restoring it does not duplicate data that is already synced.
+
 ## Yang baru di 2.88.11+331
 
 1. Harga Pro kini masuk akal: 6 bulan Rp30.000, 1 tahun Rp49.900 (sekitar Rp4.158/bulan, hemat 17%), dan permanen Rp99.000 sekali bayar. Yang sudah berlangganan masa aktifnya tidak berubah.

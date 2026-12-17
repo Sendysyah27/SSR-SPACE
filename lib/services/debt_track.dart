@@ -1,3 +1,5 @@
+import 'package:uuid/uuid.dart';
+
 // Utang-piutang tracker: catatan + bayar sebagian/penuh + total sisa.
 // Murni Dart (tanpa Flutter/Supabase). Simpan di prefs `debts`
 // (maks 50, pola bill_split). Utang = gua berutang ke orang;
@@ -162,4 +164,4 @@ String? validatePayment(DebtRecord record, double amount) {
   return null;
 }
 
-String newDebtId() => DateTime.now().millisecondsSinceEpoch.toString();
+String newDebtId() => const Uuid().v4();

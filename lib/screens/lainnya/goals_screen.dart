@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:uuid/uuid.dart';
 import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/services/billing_service.dart';
 import 'package:ssr_space/services/category_icons.dart';
@@ -173,9 +174,14 @@ class GoalsScreenState extends State<GoalsScreen> {
       setState(() => formErr = tr('goal_err'));
       return;
     }
+    // Cap teknis maxGoals ditegakkan di sini (store tak lagi memotong,
+    // supaya entitas hasil sinkron perangkat lain tidak terhapus).
+    if (goals.length >= maxGoals) {
+      setState(() => formErr = tr('goal_err'));
+      return;
+    }
     // Gate Gratis (prefs lokal, plan server sumber kebenaran): tambah
     // ke-(freeGoals+1) → paywall. Stale (offline/RPC-gagal) → izinkan.
-    // Cap teknis maxGoals tetap di store (take).
     if (goals.length >= PlanLimits.freeGoals) {
       final orgId = await activeOrgId();
       final st = await planStatus(orgId);
@@ -199,7 +205,7 @@ class GoalsScreenState extends State<GoalsScreen> {
     final next = [
       ...goals,
       SavingsGoal(
-        id: 'g${now.microsecondsSinceEpoch}',
+        id: const Uuid().v4(),
         name: name.length > 40 ? name.substring(0, 40) : name,
         target: target,
         deadline: dl == null

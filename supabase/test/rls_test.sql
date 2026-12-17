@@ -1865,6 +1865,117 @@ exception when others then
 end $$;
 set role authenticated;
 
+-- ===== T44 sinkron entitas lokal (migration_38) =====
+-- Member workspace bisa CRUD 4 tabel entitas; non-member dan anon
+-- ditolak; trigger LWW menolak update lebih tua (tombstone tak bangkit).
+reset role;
+insert into auth.users (id) values
+  ('f1000000-0000-4000-8000-0000000000f1'),
+  ('f1000000-0000-4000-8000-0000000000f3')
+on conflict (id) do nothing;
+insert into organizations (id, name, created_by) values
+  ('f1000000-0000-4000-8000-0000000000f2', 'Org Entitas',
+   'f1000000-0000-4000-8000-0000000000f1')
+on conflict (id) do nothing;
+insert into org_members (org_id, user_id, role) values
+  ('f1000000-0000-4000-8000-0000000000f2',
+   'f1000000-0000-4000-8000-0000000000f1', 'owner')
+on conflict do nothing;
+
+-- Member: insert + baca + update keempat tabel.
+set role authenticated;
+set test.user_id = 'f1000000-0000-4000-8000-0000000000f1';
+insert into savings_goals (org_id, id, payload, updated_at) values
+  ('f1000000-0000-4000-8000-0000000000f2',
+   'f2000000-0000-4000-8000-000000000001',
+   '{"id":"f2000000-0000-4000-8000-000000000001","name":"Dana"}'::jsonb,
+   '2026-12-18T00:00:00Z');
+insert into debt_records (org_id, id, payload, updated_at) values
+  ('f1000000-0000-4000-8000-0000000000f2',
+   'f2000000-0000-4000-8000-000000000002',
+   '{"id":"f2000000-0000-4000-8000-000000000002","name":"Budi"}'::jsonb,
+   '2026-12-18T00:00:00Z');
+insert into recurring_bills (org_id, id, payload, updated_at) values
+  ('f1000000-0000-4000-8000-0000000000f2',
+   'f2000000-0000-4000-8000-000000000003',
+   '{"id":"f2000000-0000-4000-8000-000000000003","label":"Listrik"}'::jsonb,
+   '2026-12-18T00:00:00Z');
+insert into bill_splits (org_id, id, payload, updated_at) values
+  ('f1000000-0000-4000-8000-0000000000f2',
+   'f2000000-0000-4000-8000-000000000004',
+   '{"id":"f2000000-0000-4000-8000-000000000004","title":"Makan"}'::jsonb,
+   '2026-12-18T00:00:00Z');
+select t_assert(
+  (select count(*) from savings_goals) = 1
+  and (select count(*) from debt_records) = 1
+  and (select count(*) from recurring_bills) = 1
+  and (select count(*) from bill_splits) = 1,
+  'T44 member baca 4 tabel entitas');
+
+-- Upsert idempoten id yang sama (migrasi/restore ulang tak dobel).
+insert into savings_goals (org_id, id, payload, updated_at) values
+  ('f1000000-0000-4000-8000-0000000000f2',
+   'f2000000-0000-4000-8000-000000000001',
+   '{"id":"f2000000-0000-4000-8000-000000000001","name":"Dana"}'::jsonb,
+   '2026-12-18T00:00:00Z')
+on conflict (org_id, id) do update
+  set payload = excluded.payload, updated_at = excluded.updated_at;
+select t_assert(
+  (select count(*) from savings_goals) = 1,
+  'T44 upsert id sama tidak mengganda');
+
+-- Tombstone lebih baru menang; update hidup lebih tua ditolak trigger.
+update savings_goals
+set payload = '{"id":"f2000000-0000-4000-8000-000000000001"}'::jsonb,
+    updated_at = '2026-12-19T00:00:00Z',
+    deleted_at = '2026-12-19T00:00:00Z'
+where id = 'f2000000-0000-4000-8000-000000000001';
+insert into savings_goals (org_id, id, payload, updated_at, deleted_at) values
+  ('f1000000-0000-4000-8000-0000000000f2',
+   'f2000000-0000-4000-8000-000000000001',
+   '{"id":"f2000000-0000-4000-8000-000000000001","name":"Bangkit"}'::jsonb,
+   '2026-12-18T12:00:00Z', null)
+on conflict (org_id, id) do update
+  set payload = excluded.payload,
+      updated_at = excluded.updated_at,
+      deleted_at = excluded.deleted_at;
+select t_assert(
+  (select deleted_at is not null from savings_goals
+   where id = 'f2000000-0000-4000-8000-000000000001'),
+  'T44 tombstone tidak bangkit oleh push lebih tua');
+
+-- Non-member: tidak lihat, tidak bisa insert.
+set test.user_id = 'f1000000-0000-4000-8000-0000000000f3';
+select t_assert(
+  (select count(*) from savings_goals) = 0
+  and (select count(*) from debt_records) = 0
+  and (select count(*) from recurring_bills) = 0
+  and (select count(*) from bill_splits) = 0,
+  'T44 non-member tidak lihat entitas');
+do $$
+begin
+  insert into debt_records (org_id, id, payload, updated_at) values
+    ('f1000000-0000-4000-8000-0000000000f2',
+     'f2000000-0000-4000-8000-000000000009',
+     '{"id":"f2000000-0000-4000-8000-000000000009"}'::jsonb, now());
+  raise exception 'ASSERT GAGAL: T44 non-member bisa insert entitas';
+exception when others then
+  if sqlerrm not like '%row-level security%' then raise; end if;
+end $$;
+
+-- Anon: grant dicabut, ditolak total.
+set role anon;
+set test.user_id = '';
+do $$
+begin
+  perform count(*) from savings_goals;
+  raise exception 'ASSERT GAGAL: T44 anon bisa baca entitas';
+exception when others then
+  if sqlerrm not like '%permission denied%' then raise; end if;
+end $$;
+set role authenticated;
+reset role;
+
 -- ===== Selesai =====
 reset role;
 select t_assert(true, 'SELESAI semua tes lulus');

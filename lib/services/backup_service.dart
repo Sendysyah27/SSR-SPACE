@@ -210,7 +210,9 @@ Future<(int, int)> _restoreLocal(
     idOf: (g) => g.id,
     max: maxGoals,
   );
-  await saveGoals(goalsRes.merged);
+  await saveGoals(goalsRes.merged, baselineIds: {
+    for (final g in goalsIn) g.id,
+  });
   added += goalsRes.added;
   skipped += goalsRes.duplicates + goalsRes.overCap;
 
@@ -224,7 +226,9 @@ Future<(int, int)> _restoreLocal(
     idOf: (d) => d.id,
     max: maxDebts,
   );
-  await saveDebts(debtsRes.merged);
+  await saveDebts(debtsRes.merged, baselineIds: {
+    for (final d in debtsIn) d.id,
+  });
   added += debtsRes.added;
   skipped += debtsRes.duplicates + debtsRes.overCap;
 
@@ -250,7 +254,9 @@ Future<(int, int)> _restoreLocal(
     idOf: (b) => b.id,
     max: maxBills,
   );
-  await saveBills(billsRes.merged);
+  await saveBills(billsRes.merged, baselineIds: {
+    for (final b in billsIn) b.id,
+  });
   added += billsRes.added;
   skipped += billsRes.duplicates + billsRes.overCap;
 
@@ -267,7 +273,7 @@ Future<(int, int)> _restoreLocal(
     idOf: payKey,
     max: maxPayments,
   );
-  await savePayments(paysRes.merged);
+  await savePayments(paysRes.merged, baseline: true);
   skipped += paysRes.duplicates + paysRes.overCap;
 
   final splitsIn = [
@@ -280,7 +286,9 @@ Future<(int, int)> _restoreLocal(
     idOf: (s) => s.id,
     max: maxSplits,
   );
-  await saveSplits(splitsRes.merged);
+  await saveSplits(splitsRes.merged, baselineIds: {
+    for (final s in splitsIn) s.id,
+  });
   added += splitsRes.added;
   skipped += splitsRes.duplicates + splitsRes.overCap;
 

@@ -1,6 +1,6 @@
-import 'dart:convert';
-
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ssr_space/services/entity_sync.dart';
+import 'package:ssr_space/services/entity_sync_logic.dart';
+import 'package:uuid/uuid.dart';
 
 /// Tagihan rutin: saran sekali ketuk, bukan insert otomatis (P2).
 ///
@@ -149,7 +149,7 @@ List<RecurringBill> markWalletGone(
             : b.copyWith(active: false))
         .toList();
 
-String newBillId() => DateTime.now().millisecondsSinceEpoch.toString();
+String newBillId() => const Uuid().v4();
 
 /// Satu pembayaran tercatat: tagihan apa, jatuh tempo mana yang dibayar,
 /// nominal saat dibayar, dan kapan dicatat. Nominal bisa beda dari
@@ -231,61 +231,43 @@ List<PaymentEntry> historyFor(List<PaymentEntry> all, String billId) {
   return out;
 }
 
-const _kPayments = 'recurring_payments';
-const maxPayments = 200;
+/// Cap riwayat bayar (retensi). Naik dari 200: riwayat kini ikut
+/// sinkron, truncasi kecil akan menghapus riwayat perangkat lain.
+const maxPayments = 1000;
 
+/// Riwayat bayar per-workspace + sinkron cloud (P1-6): riwayat ikut
+/// payload tagihan di server. Cap buat [maxBills] ditegakkan layar;
+/// store tidak memotong daftar supaya entitas perangkat lain tidak
+/// terhapus truncasi lokal.
 Future<List<PaymentEntry>> loadPayments() async {
-  final prefs = await SharedPreferences.getInstance();
-  final raw = prefs.getString(_kPayments);
-  if (raw == null || raw.isEmpty) return [];
-  try {
-    final list = jsonDecode(raw) as List;
-    final out = <PaymentEntry>[];
-    for (final e in list) {
-      final p = PaymentEntry.tryParse(e);
-      if (p != null) out.add(p);
-      if (out.length >= maxPayments) break;
-    }
-    return out;
-  } catch (_) {
-    return [];
-  }
+  final raw = await EntitySync.readPaymentsRaw();
+  return [
+    for (final e in raw) PaymentEntry.tryParse(e),
+  ].whereType<PaymentEntry>().toList();
 }
 
-Future<void> savePayments(List<PaymentEntry> entries) async {
-  final capped = entries.take(maxPayments).toList();
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.setString(
-    _kPayments,
-    jsonEncode([for (final e in capped) e.toJson()]),
-  );
-}
-
-const _kBills = 'recurring_bills';
+Future<void> savePayments(
+  List<PaymentEntry> entries, {
+  bool baseline = false,
+}) =>
+    EntitySync.writePaymentsRaw(
+      [for (final e in entries.take(maxPayments)) e.toJson()],
+      baseline: baseline,
+    );
 
 Future<List<RecurringBill>> loadBills() async {
-  final prefs = await SharedPreferences.getInstance();
-  final raw = prefs.getString(_kBills);
-  if (raw == null || raw.isEmpty) return [];
-  try {
-    final list = jsonDecode(raw) as List;
-    final out = <RecurringBill>[];
-    for (final e in list) {
-      final b = RecurringBill.tryParse(e);
-      if (b != null) out.add(b);
-      if (out.length >= maxBills) break;
-    }
-    return out;
-  } catch (_) {
-    return [];
-  }
+  final raw = await EntitySync.readRaw(EntityKind.bills);
+  return [
+    for (final e in raw) RecurringBill.tryParse(e),
+  ].whereType<RecurringBill>().toList();
 }
 
-Future<void> saveBills(List<RecurringBill> bills) async {
-  final capped = bills.take(maxBills).toList();
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.setString(
-    _kBills,
-    jsonEncode([for (final b in capped) b.toJson()]),
-  );
-}
+Future<void> saveBills(
+  List<RecurringBill> bills, {
+  Set<String> baselineIds = const {},
+}) =>
+    EntitySync.writeRaw(
+      EntityKind.bills,
+      [for (final b in bills) b.toJson()],
+      baselineIds: baselineIds,
+    );
