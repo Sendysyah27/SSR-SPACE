@@ -611,7 +611,10 @@ class TxOutbox {
                   .from('transactions')
                   .update({'code': minted.toString()})
                   .eq('id', op.txId);
-            } catch (_) {}
+            } catch (e) {
+              // best-effort: kode TX menyusul via backfillMissingCodes.
+              debugPrint('[tx_outbox] mint code gagal: $e');
+            }
           }
         case TxOpKind.update:
           final rows = await client
