@@ -525,7 +525,9 @@ class ReportsScreenState extends State<ReportsScreen> {
     String plan = 'free';
     try {
       final orgId = await activeOrgId();
-      plan = orgId.isEmpty ? 'free' : await currentPlan(orgId);
+      plan = orgId.isEmpty
+          ? 'free'
+          : ((await planStatus(orgId))['plan'] ?? 'free').toString();
     } catch (_) {
       // Offline / org hilang: gagal jujur via snackbar, bukan diam.
       if (!mounted) return;

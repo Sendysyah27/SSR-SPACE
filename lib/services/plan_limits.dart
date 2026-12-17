@@ -3,6 +3,7 @@ import 'package:ssr_space/screens/lainnya/billing_screen.dart';
 import 'package:ssr_space/services/billing_service.dart';
 import 'package:ssr_space/services/month.dart';
 import 'package:ssr_space/services/supabase_config.dart';
+import 'package:ssr_space/utils/strings.dart';
 
 /// Kuota paket: Gratis dibatasi, Pro bebas (tanpa angka).
 class PlanLimits {
@@ -86,7 +87,7 @@ Future<Map<String, dynamic>?> quotaCheck(String orgId, String kind) async {
 Future<bool> canAutoTrackServer(String orgId) async {
   final q = await quotaCheck(orgId, 'auto');
   if (q != null) return q['allowed'] == true;
-  final plan = await currentPlan(orgId);
+  final plan = await _fallbackPlan(orgId);
   final used = await autoUsedThisMonth(orgId, currentMonth());
   return canAutoTrack(plan: plan, used: used);
 }
@@ -95,7 +96,7 @@ Future<bool> canAutoTrackServer(String orgId) async {
 Future<bool> canInviteServer(String orgId) async {
   final q = await quotaCheck(orgId, 'members');
   if (q != null) return q['allowed'] == true;
-  final plan = await currentPlan(orgId);
+  final plan = await _fallbackPlan(orgId);
   final members = await memberCount(orgId);
   return canInvite(plan: plan, members: members);
 }
@@ -109,7 +110,7 @@ Future<bool> canCreateWorkspaceServer({
   if (contextOrgId.isNotEmpty) {
     final q = await quotaCheck(contextOrgId, 'workspaces');
     if (q != null) return q['allowed'] == true;
-    final plan = await currentPlan(contextOrgId);
+    final plan = await _fallbackPlan(contextOrgId);
     return canCreateWorkspace(plan: plan, joined: joined);
   }
   return canCreateWorkspace(plan: 'free', joined: joined);
@@ -119,7 +120,7 @@ Future<bool> canCreateWorkspaceServer({
 Future<bool> canAddWalletServer(String orgId) async {
   final q = await quotaCheck(orgId, 'wallets');
   if (q != null) return q['allowed'] == true;
-  final plan = await currentPlan(orgId);
+  final plan = await _fallbackPlan(orgId);
   final used = await walletCount(orgId);
   return canAddWallet(plan: plan, used: used);
 }
@@ -128,19 +129,30 @@ Future<bool> canAddWalletServer(String orgId) async {
 Future<bool> canAddBudgetServer(String orgId) async {
   final q = await quotaCheck(orgId, 'budgets');
   if (q != null) return q['allowed'] == true;
-  final plan = await currentPlan(orgId);
+  final plan = await _fallbackPlan(orgId);
   final used = await budgetBucketsThisMonth(orgId, currentMonth());
   return canAddBudget(plan: plan, used: used);
 }
 
+/// Plan untuk fallback lokal saat check_quota tak menjawab: lewat
+/// plan_status agar Pro dari trial/VIP (entitlement user) ikut terbaca,
+/// bukan cuma kolom plan org. planStatus sendiri jatuh ke currentPlan
+/// bila RPC gagal, jadi perilaku lama tetap jadi lantai terakhir.
+Future<String> _fallbackPlan(String orgId) async {
+  final st = await planStatus(orgId);
+  return (st['plan'] ?? 'free').toString();
+}
+
 /// Beri tahu user ia mentok kuota Gratis, tawarkan ke Billing.
+/// Alasan gate diteruskan ke paywall (banner di atas) supaya tidak
+/// hilang tertutup halaman; teks ekornya lokal ID/EN via tr().
 Future<void> requirePro(BuildContext context, String reason) async {
   ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text('$reason Naik ke Pro untuk batas lebih longgar.')),
+    SnackBar(content: Text('$reason ${tr('bl_require_pro_suffix')}')),
   );
   await Navigator.push(
     context,
-    MaterialPageRoute(builder: (_) => const BillingScreen()),
+    MaterialPageRoute(builder: (_) => BillingScreen(reason: reason)),
   );
 }
 

@@ -1768,6 +1768,103 @@ exception when others then
   if sqlerrm not like '%permission denied%' then raise; end if;
 end $$;
 
+-- ===== T43: harga skema A + trial Pro 14 hari (migration_37) =====
+reset role;
+select t_assert(
+  (select price_idr from plan_pricing where plan_code = '6bulan') = 30000
+  and (select price_idr from plan_pricing where plan_code = '1tahun') = 49900
+  and (select price_idr from plan_pricing where plan_code = 'permanen') = 99000,
+  'T43 harga skema A 30rb/49.900/99rb');
+
+insert into auth.users (id) values
+  ('e1000000-0000-4000-8000-0000000000e1'),
+  ('e1000000-0000-4000-8000-0000000000e3')
+on conflict (id) do nothing;
+insert into organizations (id, name, created_by) values
+  ('e1000000-0000-4000-8000-0000000000e2', 'Org Trial',
+   'e1000000-0000-4000-8000-0000000000e1')
+on conflict (id) do nothing;
+insert into org_members (org_id, user_id, role) values
+  ('e1000000-0000-4000-8000-0000000000e2',
+   'e1000000-0000-4000-8000-0000000000e1', 'owner'),
+  ('e1000000-0000-4000-8000-0000000000e2',
+   'e1000000-0000-4000-8000-0000000000e3', 'member')
+on conflict do nothing;
+
+-- Anggota bukan owner: trial ditolak, jatah tidak hangus.
+set role authenticated;
+set test.user_id = 'e1000000-0000-4000-8000-0000000000e3';
+select t_assert(
+  (public.plan_status('e1000000-0000-4000-8000-0000000000e2')
+     ->>'trial_available')::boolean = false
+  and (public.plan_status('e1000000-0000-4000-8000-0000000000e2')
+     ->>'trial_used')::boolean = false,
+  'T43 bukan owner belum bisa trial, belum terpakai');
+do $$
+begin
+  perform public.start_pro_trial('e1000000-0000-4000-8000-0000000000e2');
+  raise exception 'ASSERT GAGAL: T43 bukan owner bisa mulai trial';
+exception when others then
+  if sqlerrm not like '%TRIAL_NOT_OWNER%' then raise; end if;
+end $$;
+
+-- Owner mulai trial: Pro terbuka, sisa 14 hari, double-tap idempoten.
+set test.user_id = 'e1000000-0000-4000-8000-0000000000e1';
+select t_assert(
+  (public.plan_status('e1000000-0000-4000-8000-0000000000e2')
+     ->>'trial_available')::boolean = true,
+  'T43 owner baru trial tersedia');
+select public.start_pro_trial('e1000000-0000-4000-8000-0000000000e2');
+select t_assert(
+  (public.plan_status('e1000000-0000-4000-8000-0000000000e2')
+     ->>'plan') = 'pro'
+  and (public.plan_status('e1000000-0000-4000-8000-0000000000e2')
+     ->>'source') = 'trial'
+  and (public.plan_status('e1000000-0000-4000-8000-0000000000e2')
+     ->>'trial_days_left')::int = 14
+  and public.org_plan('e1000000-0000-4000-8000-0000000000e2') = 'pro',
+  'T43 trial aktif Pro 14 hari');
+select t_assert(
+  (public.start_pro_trial('e1000000-0000-4000-8000-0000000000e2')
+     ->>'days_left')::int = 14,
+  'T43 double-tap trial idempoten');
+
+-- Trial habis: kembali Gratis, data utuh, ulang ditolak.
+reset role;
+update user_entitlements set expires_at = now() - interval '1 hour'
+where user_id = 'e1000000-0000-4000-8000-0000000000e1'
+  and source = 'trial';
+set role authenticated;
+set test.user_id = 'e1000000-0000-4000-8000-0000000000e1';
+select t_assert(
+  (public.plan_status('e1000000-0000-4000-8000-0000000000e2')
+     ->>'plan') = 'free'
+  and (public.plan_status('e1000000-0000-4000-8000-0000000000e2')
+     ->>'trial_used')::boolean = true
+  and (public.plan_status('e1000000-0000-4000-8000-0000000000e2')
+     ->>'trial_available')::boolean = false
+  and public.org_plan('e1000000-0000-4000-8000-0000000000e2') = 'free',
+  'T43 trial habis kembali Gratis');
+do $$
+begin
+  perform public.start_pro_trial('e1000000-0000-4000-8000-0000000000e2');
+  raise exception 'ASSERT GAGAL: T43 trial bisa diulang';
+exception when others then
+  if sqlerrm not like '%TRIAL_USED%' then raise; end if;
+end $$;
+
+-- Anon tak boleh execute start_pro_trial.
+set role anon;
+set test.user_id = '';
+do $$
+begin
+  perform public.start_pro_trial('e1000000-0000-4000-8000-0000000000e2');
+  raise exception 'ASSERT GAGAL: T43 anon bisa start_pro_trial';
+exception when others then
+  if sqlerrm not like '%permission denied%' then raise; end if;
+end $$;
+set role authenticated;
+
 -- ===== Selesai =====
 reset role;
 select t_assert(true, 'SELESAI semua tes lulus');

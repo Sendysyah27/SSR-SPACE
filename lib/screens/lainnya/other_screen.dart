@@ -63,10 +63,14 @@ class _OtherMeta {
   final String orgName;
   final String plan;
   final bool tracking;
+
+  /// Sisa hari trial Pro (>0 hanya bila Pro dari trial, migration_37).
+  final int trialDaysLeft;
   const _OtherMeta({
     required this.orgName,
     required this.plan,
     required this.tracking,
+    this.trialDaysLeft = 0,
   });
 }
 
@@ -114,9 +118,14 @@ class _OtherScreenState extends State<OtherScreen> {
     final tracking = p.getBool('track_master') ?? false;
     final orgId = p.getString('active_org_id') ?? '';
     var plan = '';
+    var trialDaysLeft = 0;
     if (orgId.isNotEmpty) {
       try {
-        plan = await currentPlan(orgId);
+        final st = await planStatus(orgId);
+        plan = (st['plan'] ?? '').toString();
+        if (st['source'] == 'trial') {
+          trialDaysLeft = (st['trialDaysLeft'] as num?)?.toInt() ?? 0;
+        }
       } catch (_) {
         plan = '';
       }
@@ -125,6 +134,7 @@ class _OtherScreenState extends State<OtherScreen> {
       orgName: orgName,
       plan: plan,
       tracking: tracking,
+      trialDaysLeft: trialDaysLeft,
     );
   }
 
@@ -470,6 +480,9 @@ class _OtherScreenState extends State<OtherScreen> {
           final meta = snap.data;
           final planLabel = meta == null || meta.plan.isEmpty
               ? '-'
+              : meta.trialDaysLeft > 0
+              ? tr('bl_trial_label')
+                    .replaceFirst('{n}', '${meta.trialDaysLeft}')
               : meta.plan == 'pro'
               ? tr('o_pro')
               : tr('o_free');

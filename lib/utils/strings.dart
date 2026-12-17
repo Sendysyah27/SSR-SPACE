@@ -1549,6 +1549,67 @@ const _t = <String, Map<String, String>>{
     'en': 'QRIS plans could not be loaded.',
   },
   'bl_qris_done': {'id': 'Selesai', 'en': 'Done'},
+  // Paywall skema A + trial 14 hari (P2-7, 2.88.11+331).
+  'bl_require_pro_suffix': {
+    'id': 'Naik ke Pro untuk batas lebih longgar.',
+    'en': 'Upgrade to Pro for roomier limits.',
+  },
+  'bl_per_month': {'id': '{p}/bulan', 'en': '{p}/month'},
+  'bl_save_pct': {'id': 'Hemat {n}%', 'en': 'Save {n}%'},
+  'bl_once': {'id': 'Sekali bayar', 'en': 'One-time payment'},
+  'bl_dur_6m': {'id': 'Pro 6 bulan', 'en': 'Pro for 6 months'},
+  'bl_dur_12m': {'id': 'Pro 1 tahun', 'en': 'Pro for 1 year'},
+  'bl_dur_perm': {'id': 'Pro permanen', 'en': 'Pro forever'},
+  'bl_price_fallback_note': {
+    'id': 'Harga di bawah harga resmi saat ini; koneksi ke server sedang gagal, jadi harga bisa berubah saat online. Nominal QRIS selalu mengikuti harga server.',
+    'en': 'Prices below are the current official prices; the server could not be reached, so they may change once you are online. The QRIS amount always follows the server price.',
+  },
+  'bl_trial_title': {
+    'id': 'Coba Pro gratis 14 hari',
+    'en': 'Try Pro free for 14 days',
+  },
+  'bl_trial_sub': {
+    'id': 'Semua fitur Pro terbuka penuh. Tanpa kartu, tanpa pembayaran otomatis. Sekali per akun.',
+    'en': 'Every Pro feature fully unlocked. No card, no auto-charge. Once per account.',
+  },
+  'bl_trial_cta': {'id': 'Mulai trial gratis', 'en': 'Start free trial'},
+  'bl_trial_confirm_t': {
+    'id': 'Mulai trial Pro 14 hari?',
+    'en': 'Start your 14-day Pro trial?',
+  },
+  'bl_trial_confirm_b': {
+    'id': 'Trial mulai sekarang dan berakhir {d}. Sesudah itu paket kembali ke Gratis dan semua data Anda tetap aman. Tidak ada pembayaran otomatis.',
+    'en': 'The trial starts now and ends {d}. After that your plan returns to Free and all your data stays safe. There is no auto-charge.',
+  },
+  'bl_trial_start': {'id': 'Mulai sekarang', 'en': 'Start now'},
+  'bl_trial_ok': {
+    'id': 'Trial Pro aktif. Sisa {n} hari, selamat mencoba!',
+    'en': 'Pro trial active. {n} days left, enjoy!',
+  },
+  'bl_trial_active': {
+    'id': 'Trial Pro aktif — sisa {n} hari (sampai {d}). Sesudah habis paket kembali ke Gratis, data tetap aman.',
+    'en': 'Pro trial active — {n} days left (until {d}). When it ends your plan returns to Free and your data stays safe.',
+  },
+  'bl_trial_label': {
+    'id': 'Trial Pro · sisa {n} hari',
+    'en': 'Pro trial · {n} days left',
+  },
+  'bl_trial_used': {
+    'id': 'Trial gratis sudah pernah dipakai akun ini, jadi tidak bisa diulang.',
+    'en': 'This account has already used its free trial, so it cannot be repeated.',
+  },
+  'bl_trial_not_owner': {
+    'id': 'Trial hanya bisa dimulai dari workspace milik Anda sendiri.',
+    'en': 'The trial can only be started from a workspace you own.',
+  },
+  'bl_trial_unavailable': {
+    'id': 'Trial belum tersedia di server. Coba lagi nanti.',
+    'en': 'The trial is not available on the server yet. Try again later.',
+  },
+  'bl_trial_fail': {
+    'id': 'Gagal memulai trial. Periksa koneksi lalu coba lagi.',
+    'en': 'Could not start the trial. Check your connection and try again.',
+  },
   'q_ai_exceeded': {
     'id': 'Batas AI Gratis (30/bln). Naik ke Pro.',
     'en': 'Free AI limit (30/mo). Upgrade to Pro.',

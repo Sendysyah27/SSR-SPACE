@@ -1,5 +1,19 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.11+331
+
+1. Harga Pro kini masuk akal: 6 bulan Rp30.000, 1 tahun Rp49.900 (sekitar Rp4.158/bulan, hemat 17%), dan permanen Rp99.000 sekali bayar. Yang sudah berlangganan masa aktifnya tidak berubah.
+2. Ada trial Pro gratis 14 hari, sekali per akun, tanpa kartu dan tanpa pembayaran otomatis. Mulai dari layar Paket, semua fitur Pro terbuka penuh selama trial.
+3. Layar Paket menjelaskan manfaat Pro apa adanya, termasuk batas paket Gratisnya. Kalau koneksi ke server gagal, harga tetap tampil dan aplikasinya bilang terus terang.
+4. Sisa hari trial tampil di layar Paket dan Profil. Sesudah trial habis paket kembali ke Gratis dan semua data tetap aman.
+
+## What's new in 2.88.11+331
+
+1. Pro pricing now makes sense: 6 months Rp30,000, 1 year Rp49,900 (about Rp4,158/month, save 17%), and lifetime Rp99,000 one-time. Existing subscribers keep their current expiry unchanged.
+2. There is now a free 14-day Pro trial, once per account, with no card and no auto-charge. Start it from the Plan screen and every Pro feature is fully unlocked during the trial.
+3. The Plan screen explains Pro benefits plainly, including the Free plan limits. If the server cannot be reached, prices still show and the app says so honestly.
+4. Trial days left show on the Plan screen and in Profile. When the trial ends your plan returns to Free and all your data stays safe.
+
 ## Yang baru di 2.88.10+330
 
 1. Cadangan sekarang benar-benar lengkap: selain dompet, transaksi, dan budget, file cadangan ikut membawa target nabung, utang-piutang, tagihan rutin beserta riwayat bayarnya, dan patungan. Ganti HP tidak lagi menghilangkan data itu.
