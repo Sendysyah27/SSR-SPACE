@@ -16,6 +16,7 @@ import 'package:ssr_space/services/share_intake.dart';
 import 'package:ssr_space/services/pin_link_verify.dart';
 import 'package:ssr_space/services/session_service.dart';
 import 'package:ssr_space/services/transaction_service.dart';
+import 'package:ssr_space/services/tx_outbox.dart';
 import 'package:ssr_space/services/guest_store.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
@@ -83,6 +84,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     // Pengumuman baru: notif sekali per id + segarkan badge hub (fail-silent).
     unawaited(_checkAnnouncements());
     netOnline.addListener(_onNetChanged);
+    // P0-2: antrean offline — flush saat start & saat online kembali;
+    // antrean bersih sesudah ada isi = muat ulang tab (data server baru).
+    TxOutbox.start();
+    TxOutbox.revision.addListener(_onOutboxChanged);
     // Probe kunci untuk ShareIntake (jalur hangat tak punya SessionService).
     ShareIntake.isLocked = () {
       final s = widget.session;
@@ -196,6 +201,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     netOnline.removeListener(_onNetChanged);
+    TxOutbox.revision.removeListener(_onOutboxChanged);
     ShareIntake.isLocked = () => false;
     ShareIntake.detachWarm();
     unawaited(RealtimeSync.stop());
@@ -205,7 +211,74 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   /// Internet kembali setelah offline: sinkron ulang semua tab.
   void _onNetChanged() {
-    if (mounted && netOnline.value) _reloadAll();
+    if (mounted && netOnline.value) {
+      unawaited(TxOutbox.flush());
+      _reloadAll();
+    }
+  }
+
+  int _outboxWas = 0;
+  void _onOutboxChanged() {
+    final now = TxOutbox.pendingCount + TxOutbox.failedCount;
+    if (_outboxWas > 0 && now == 0 && mounted) _reloadAll();
+    _outboxWas = now;
+  }
+
+  /// Dialog operasi gagal sinkron: coba lagi / buang per catatan.
+  /// Data tidak hilang diam-diam — keputusan selalu di user (P0-2).
+  Future<void> _showOutboxFailed() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => ValueListenableBuilder<int>(
+        valueListenable: TxOutbox.revision,
+        builder: (ctx, _, _) {
+          final failed = [
+            for (final o in TxOutbox.cached)
+              if (o.failed) o,
+          ];
+          return AlertDialog(
+            title: Text(tr('ob_failed_t')),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr('ob_failed_s')),
+                const SizedBox(height: 12),
+                for (final o in failed)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${o.kind.name} · ${o.payload['note'] ?? o.payload['category'] ?? o.txId.substring(0, 8)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => TxOutbox.discard(o.opId),
+                        child: Text(tr('ob_discard')),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(tr('close')),
+              ),
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  unawaited(TxOutbox.retryFailed());
+                },
+                child: Text(tr('ob_retry')),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   /// Langganan realtime org aktif; ledakan event → muat ulang semua tab.
@@ -517,6 +590,21 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     ? const SizedBox.shrink()
                     : _OfflineBar(onRetry: () => _reloadAll()),
               ),
+              ValueListenableBuilder<int>(
+                valueListenable: TxOutbox.revision,
+                builder: (context, _, _) {
+                  final failed = TxOutbox.failedCount;
+                  final pending = TxOutbox.pendingCount;
+                  if (failed == 0 && pending == 0) {
+                    return const SizedBox.shrink();
+                  }
+                  return _OutboxBar(
+                    failed: failed,
+                    pending: pending,
+                    onTap: failed > 0 ? _showOutboxFailed : null,
+                  );
+                },
+              ),
               Expanded(
                 child: ValueListenableBuilder<bool>(
                   valueListenable: maskAmounts,
@@ -721,6 +809,45 @@ class _QaSheetState extends State<_QaSheet>
 
 /// Strip offline global: data terakhir tersimpan + tombol muat ulang.
 /// Muncul bila panggilan jaringan gagal (tanpa plugin konektivitas).
+/// Banner antrean sinkron (P0-2): tenang saat menunggu, tegas saat
+/// gagal. Hilang sendiri saat antrean bersih.
+class _OutboxBar extends StatelessWidget {
+  final int failed;
+  final int pending;
+  final VoidCallback? onTap;
+  const _OutboxBar({required this.failed, required this.pending, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isFailed = failed > 0;
+    final color = isFailed
+        ? (theme.brightness == Brightness.dark
+            ? AppColors.destructiveTextD
+            : AppColors.destructiveTextL)
+        : theme.colorScheme.primary;
+    final text = isFailed
+        ? tr('ob_banner_failed').replaceFirst('{n}', '$failed')
+        : tr('ob_banner').replaceFirst('{n}', '$pending');
+    return Material(
+      color: color.withValues(alpha: 0.12),
+      child: InkWell(
+        onTap: onTap,
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Text(
+              text,
+              style: theme.textTheme.bodySmall?.copyWith(color: color),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _OfflineBar extends StatelessWidget {
   final VoidCallback onRetry;
 

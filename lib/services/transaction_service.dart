@@ -7,6 +7,8 @@ import 'package:ssr_space/services/month_figures.dart';
 import 'package:ssr_space/services/offline_cache.dart';
 import 'package:ssr_space/services/space_service.dart';
 import 'package:ssr_space/services/supabase_config.dart';
+import 'package:ssr_space/services/tx_outbox.dart';
+import 'package:uuid/uuid.dart';
 import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -100,18 +102,63 @@ const _txAggColumns = 'id,org_id,type,category,amount,date';
 /// Murni Dart — dasar infinite scroll, bisa di-test tanpa backend.
 bool txPageHasMore(int fetched, int limit) => fetched >= limit;
 
+/// Tempel antrean offline org ini ke daftar server (P0-2).
+Future<List<SaasTransaction>> _overlay(
+  String orgId,
+  List<SaasTransaction> server, {
+  String? month,
+  String? walletId,
+}) async {
+  await TxOutbox.load();
+  return applyOutboxOverlay(
+    server,
+    TxOutbox.opsForOrg(orgId),
+    month: month,
+    walletId: walletId,
+  );
+}
+
+/// Snapshot baris dari cache bulan ini/lalu (best-effort) untuk delta
+/// saldo/agregat operasi update/delete offline.
+Future<Map<String, dynamic>?> _cachedSnapshot(String orgId, String id) async {
+  final now = DateTime.now();
+  for (final back in [0, 1]) {
+    final d = DateTime(now.year, now.month - back);
+    final month =
+        '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}';
+    final cached = await readTxCache(orgId, month);
+    if (cached == null) continue;
+    for (final row in cached) {
+      if (row['id']?.toString() == id) return row;
+    }
+  }
+  return null;
+}
+
 class TransactionService {
   Future<List<SaasTransaction>> list(String orgId) async {
-    final rows = await SupabaseConfig.client
-        .from('transactions')
-        .select()
-        .eq('org_id', orgId)
-        .order('date', ascending: false)
-        .order('created_at', ascending: false)
-        .limit(100);
-    return List<Map<String, dynamic>>.from(rows)
-        .map(SaasTransaction.tryFromMap).whereType<SaasTransaction>()
-        .toList();
+    try {
+      final rows = await SupabaseConfig.client
+          .from('transactions')
+          .select()
+          .eq('org_id', orgId)
+          .order('date', ascending: false)
+          .order('created_at', ascending: false)
+          .limit(100);
+      return _overlay(
+        orgId,
+        List<Map<String, dynamic>>.from(rows)
+            .map(SaasTransaction.tryFromMap)
+            .whereType<SaasTransaction>()
+            .toList(),
+      );
+    } catch (e) {
+      if (!isNetworkError(e)) rethrow;
+      markOffline();
+      final pending = await _overlay(orgId, const []);
+      if (pending.isNotEmpty) return pending;
+      rethrow;
+    }
   }
 
   Future<List<SaasTransaction>> listMonth(String orgId, String month) async {
@@ -127,17 +174,32 @@ class TransactionService {
           .limit(200);
       markOnline();
       unawaited(writeTxCache(orgId, month, List<dynamic>.from(rows)));
-      return List<Map<String, dynamic>>.from(rows)
-          .map(SaasTransaction.tryFromMap).whereType<SaasTransaction>()
-          .toList();
+      return _overlay(
+        orgId,
+        List<Map<String, dynamic>>.from(rows)
+            .map(SaasTransaction.tryFromMap)
+            .whereType<SaasTransaction>()
+            .toList(),
+        month: month,
+      );
     } catch (e) {
       // Offline: sodorkan cache terakhir; tanpa cache = lempar asli.
       if (!isNetworkError(e)) rethrow;
       markOffline();
       final cached = await readTxCache(orgId, month);
       if (cached != null) {
-        return cached.map(SaasTransaction.tryFromMap).whereType<SaasTransaction>().toList();
+        return _overlay(
+          orgId,
+          cached
+              .map(SaasTransaction.tryFromMap)
+              .whereType<SaasTransaction>()
+              .toList(),
+          month: month,
+        );
       }
+      // Tanpa cache pun catatan offline bulan ini tetap tampil.
+      final pending = await _overlay(orgId, const [], month: month);
+      if (pending.isNotEmpty) return pending;
       rethrow;
     }
   }
@@ -148,17 +210,30 @@ class TransactionService {
     String orgId,
     String walletId,
   ) async {
-    final rows = await SupabaseConfig.client
-        .from('transactions')
-        .select()
-        .eq('org_id', orgId)
-        .or('wallet_id.eq.$walletId,to_wallet_id.eq.$walletId')
-        .order('date', ascending: false)
-        .order('created_at', ascending: false)
-        .limit(200);
-    return List<Map<String, dynamic>>.from(rows)
-        .map(SaasTransaction.tryFromMap).whereType<SaasTransaction>()
-        .toList();
+    try {
+      final rows = await SupabaseConfig.client
+          .from('transactions')
+          .select()
+          .eq('org_id', orgId)
+          .or('wallet_id.eq.$walletId,to_wallet_id.eq.$walletId')
+          .order('date', ascending: false)
+          .order('created_at', ascending: false)
+          .limit(200);
+      return _overlay(
+        orgId,
+        List<Map<String, dynamic>>.from(rows)
+            .map(SaasTransaction.tryFromMap)
+            .whereType<SaasTransaction>()
+            .toList(),
+        walletId: walletId,
+      );
+    } catch (e) {
+      if (!isNetworkError(e)) rethrow;
+      markOffline();
+      final pending = await _overlay(orgId, const [], walletId: walletId);
+      if (pending.isNotEmpty) return pending;
+      rethrow;
+    }
   }
 
   /// Satu halaman bulan berjalan (untuk infinite scroll).
@@ -202,9 +277,14 @@ class TransactionService {
       if (after == null) {
         unawaited(writeTxCache(orgId, month, List<dynamic>.from(rows)));
       }
-      return List<Map<String, dynamic>>.from(rows)
-          .map(SaasTransaction.tryFromMap).whereType<SaasTransaction>()
+      final page = List<Map<String, dynamic>>.from(rows)
+          .map(SaasTransaction.tryFromMap)
+          .whereType<SaasTransaction>()
           .toList();
+      if (after != null) return page;
+      final merged = await _overlay(orgId, page, month: month);
+      if (type == null || type.isEmpty) return merged;
+      return [for (final t in merged) if (t.type == type) t];
     } catch (e) {
       if (!isNetworkError(e)) rethrow;
       markOffline();
@@ -212,8 +292,16 @@ class TransactionService {
       // di pemanggil bila tanpa cache); halaman pertama pakai cache.
       if (after != null) return [];
       final cached = await readTxCache(orgId, month);
-      if (cached != null) {
-        return cached.map(SaasTransaction.tryFromMap).whereType<SaasTransaction>().toList();
+      final base = cached == null
+          ? const <SaasTransaction>[]
+          : cached
+              .map(SaasTransaction.tryFromMap)
+              .whereType<SaasTransaction>()
+              .toList();
+      final merged = await _overlay(orgId, base, month: month);
+      if (merged.isNotEmpty) {
+        if (type == null || type.isEmpty) return merged;
+        return [for (final t in merged) if (t.type == type) t];
       }
       rethrow;
     }
@@ -303,6 +391,29 @@ class TransactionService {
   /// (migration_18). [walletId] null = semua (transfer ikut bila salah
   /// satu kaki cocok, selaras filterByWallet). Melempar bila RPC tak ada
   /// atau gagal → pemanggil fallback listMonth + mixRowsFromTx.
+  /// Agregat server + delta antrean offline bulan ini (P0-2), supaya
+  /// hero Beranda ikut menghitung catatan yang belum tersinkron.
+  Future<({List<MonthMixRow> rows, int totalN})> _mixAdjusted(
+    String orgId,
+    String month,
+    ({List<MonthMixRow> rows, int totalN}) base, {
+    String? walletId,
+  }) async {
+    await TxOutbox.load();
+    final ops = TxOutbox.opsForOrg(orgId);
+    if (ops.isEmpty) return base;
+    final delta = pendingMixDelta(ops, month, walletId: walletId);
+    if (delta.rows.isEmpty && delta.totalDelta == 0) return base;
+    return (
+      rows: [
+        ...base.rows,
+        for (final r in delta.rows)
+          MonthMixRow(type: r.type, category: r.category, sum: r.sum),
+      ],
+      totalN: base.totalN + delta.totalDelta,
+    );
+  }
+
   Future<({List<MonthMixRow> rows, int totalN})> monthMix(
     String orgId,
     String month, {
@@ -323,16 +434,28 @@ class TransactionService {
       final m = res is Map ? Map<String, dynamic>.from(res) : null;
       if (m == null) {
         final cached = await readMixCache(orgId, month, walletId);
-        if (cached != null) return _mixFromMap(cached);
+        if (cached != null) {
+          return _mixAdjusted(orgId, month, _mixFromMap(cached), walletId: walletId);
+        }
         throw StateError('month_mix: respons RPC bukan Map');
       }
       unawaited(writeMixCache(orgId, month, walletId, m));
-      return _mixFromMap(m);
+      return _mixAdjusted(orgId, month, _mixFromMap(m), walletId: walletId);
     } catch (e) {
       if (!isNetworkError(e)) rethrow;
       markOffline();
       final cached = await readMixCache(orgId, month, walletId);
-      if (cached != null) return _mixFromMap(cached);
+      if (cached != null) {
+        return _mixAdjusted(orgId, month, _mixFromMap(cached), walletId: walletId);
+      }
+      // Tanpa cache: agregat dari antrean saja lebih jujur daripada error.
+      final only = await _mixAdjusted(
+        orgId,
+        month,
+        (rows: const <MonthMixRow>[], totalN: 0),
+        walletId: walletId,
+      );
+      if (only.rows.isNotEmpty) return only;
       rethrow;
     }
   }
@@ -352,14 +475,28 @@ class TransactionService {
 
   /// Satu transaksi by id (untuk sheet koreksi instan). Null bila tak ada.
   Future<SaasTransaction?> getById(String orgId, String id) async {
-    final row = await SupabaseConfig.client
-        .from('transactions')
-        .select()
-        .eq('org_id', orgId)
-        .eq('id', id)
-        .maybeSingle();
-    if (row == null) return null;
-    return SaasTransaction.fromMap(Map<String, dynamic>.from(row));
+    await TxOutbox.load();
+    SaasTransaction? pending;
+    for (final t in applyOutboxOverlay(const [], TxOutbox.opsForOrg(orgId))) {
+      if (t.id == id) pending = t;
+    }
+    try {
+      final row = await SupabaseConfig.client
+          .from('transactions')
+          .select()
+          .eq('org_id', orgId)
+          .eq('id', id)
+          .maybeSingle();
+      if (row == null) return pending;
+      final server = SaasTransaction.fromMap(Map<String, dynamic>.from(row));
+      final merged =
+          applyOutboxOverlay([server], TxOutbox.opsForOrg(orgId));
+      return merged.isEmpty ? null : merged.first;
+    } catch (e) {
+      if (!isNetworkError(e) || pending == null) rethrow;
+      markOffline();
+      return pending;
+    }
   }
 
   Future<String> mintCode(String orgId) async {
@@ -388,33 +525,50 @@ class TransactionService {
     String? sourceHash,
   }) async {
     if (amount <= 0) throw ArgumentError('amount harus > 0');
+    // Id dari client (uuid): retry sinkron memakai id yang sama,
+    // jadi insert yang sebenarnya sampai tidak pernah dobel (P0-2).
+    final clientId = const Uuid().v4();
+    final payload = txInsertPayload(
+      orgId: orgId,
+      type: type,
+      amount: amount,
+      walletId: walletId,
+      toWalletId: toWalletId,
+      category: category,
+      note: note,
+      code: code,
+      date: date,
+      createdAt: createdAt,
+      sourcePackage: sourcePackage,
+      sourceHash: sourceHash,
+      createdBy: SupabaseConfig.client.auth.currentUser?.id,
+    );
     Map<String, dynamic> row;
     try {
       row = await SupabaseConfig.client
           .from('transactions')
-          .insert(
-            txInsertPayload(
-              orgId: orgId,
-              type: type,
-              amount: amount,
-              walletId: walletId,
-              toWalletId: toWalletId,
-              category: category,
-              note: note,
-              code: code,
-              date: date,
-              createdAt: createdAt,
-              sourcePackage: sourcePackage,
-              sourceHash: sourceHash,
-              createdBy: SupabaseConfig.client.auth.currentUser?.id,
-            ),
-          )
+          .insert({...payload, 'id': clientId})
           .select('id')
           .single();
     } on PostgrestException catch (e) {
       // Mode bendahara: member ditolak RLS (bukan error teknis).
       if (e.code == '42501') throw SpaceException(tr('sp_only_treasurer'));
       rethrow;
+    } catch (e) {
+      if (!isNetworkError(e)) rethrow;
+      // Offline: masuk antrean persisten, tampil optimistic dengan
+      // chip menunggu sinkron; sinkron otomatis saat online.
+      markOffline();
+      payload['created_at'] ??= DateTime.now().toIso8601String();
+      await TxOutbox.enqueue(
+        TxOutbox.newOp(
+          kind: TxOpKind.create,
+          orgId: orgId,
+          txId: clientId,
+          payload: payload,
+        ),
+      );
+      return clientId;
     }
     final id = row['id'].toString();
     if (code != null) return id;
@@ -471,30 +625,69 @@ class TransactionService {
     String? createdAt,
   }) async {
     if (amount <= 0) throw ArgumentError('amount harus > 0');
+    final payload = txUpdatePayload(
+      type: type,
+      amount: amount,
+      walletId: walletId,
+      toWalletId: toWalletId,
+      category: category,
+      note: note,
+      date: date,
+      createdAt: createdAt,
+    );
+    await TxOutbox.load();
+    if (TxOutbox.hasOpFor(id)) {
+      // Belum tersinkron: gabungkan ke operasi antrean (create pending
+      // cukup diperbarui payload-nya, tanpa operasi kedua).
+      await TxOutbox.enqueue(
+        TxOutbox.newOp(
+          kind: TxOpKind.update,
+          orgId: orgId,
+          txId: id,
+          payload: payload,
+        ),
+      );
+      return;
+    }
     try {
       await SupabaseConfig.client
           .from('transactions')
-          .update(
-            txUpdatePayload(
-              type: type,
-              amount: amount,
-              walletId: walletId,
-              toWalletId: toWalletId,
-              category: category,
-              note: note,
-              date: date,
-              createdAt: createdAt,
-            ),
-          )
+          .update(payload)
           .eq('id', id)
           .eq('org_id', orgId);
     } on PostgrestException catch (e) {
       if (e.code == '42501') throw SpaceException(tr('sp_only_treasurer'));
       rethrow;
+    } catch (e) {
+      if (!isNetworkError(e)) rethrow;
+      markOffline();
+      await TxOutbox.enqueue(
+        TxOutbox.newOp(
+          kind: TxOpKind.update,
+          orgId: orgId,
+          txId: id,
+          payload: payload,
+          snapshot: await _cachedSnapshot(orgId, id),
+        ),
+      );
     }
   }
 
   Future<void> delete(String id, String orgId) async {
+    await TxOutbox.load();
+    if (TxOutbox.hasOpFor(id)) {
+      // Create pending + hapus = batal total; update pending + hapus
+      // = antre delete. Coalesce yang memutuskan.
+      await TxOutbox.enqueue(
+        TxOutbox.newOp(
+          kind: TxOpKind.delete,
+          orgId: orgId,
+          txId: id,
+          snapshot: await _cachedSnapshot(orgId, id),
+        ),
+      );
+      return;
+    }
     try {
       await SupabaseConfig.client
           .from('transactions')
@@ -504,6 +697,17 @@ class TransactionService {
     } on PostgrestException catch (e) {
       if (e.code == '42501') throw SpaceException(tr('sp_only_treasurer'));
       rethrow;
+    } catch (e) {
+      if (!isNetworkError(e)) rethrow;
+      markOffline();
+      await TxOutbox.enqueue(
+        TxOutbox.newOp(
+          kind: TxOpKind.delete,
+          orgId: orgId,
+          txId: id,
+          snapshot: await _cachedSnapshot(orgId, id),
+        ),
+      );
     }
   }
 }

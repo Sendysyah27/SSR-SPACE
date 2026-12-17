@@ -7,6 +7,7 @@ import 'package:ssr_space/services/wallet_brand.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/datetime.dart';
 import 'package:ssr_space/utils/mask.dart';
+import 'package:ssr_space/services/tx_outbox.dart';
 import 'package:ssr_space/services/tx_wallet_check.dart';
 import 'package:ssr_space/services/space_logic.dart';
 import 'package:ssr_space/services/supabase_config.dart';
@@ -292,9 +293,23 @@ class TxRow extends StatelessWidget {
         : (r.$2
               ? tr('sp_by_you')
               : tr('sp_by_member').replaceFirst('{s}', r.$1));
+    // P0-2: penanda jujur catatan belum tersinkron / gagal sinkron.
+    final syncChip = TxOutbox.failedTxIds.contains(tx.id)
+        ? StatusChip(
+            label: tr('ob_failed'),
+            tone: StatusTone.danger,
+            isSmall: poster,
+          )
+        : TxOutbox.pendingTxIds.contains(tx.id)
+            ? StatusChip(
+                label: tr('ob_pending'),
+                tone: StatusTone.accent,
+                isSmall: poster,
+              )
+            : null;
     if (poster) {
       // Varian poster: Otomatis + tanpa-dompet + pencatat (kategori teks).
-      final posterChips = <Widget>[];
+      final posterChips = <Widget>[if (syncChip != null) syncChip];
       if (tx.sourcePackage != null) {
         posterChips.add(
           StatusChip(
@@ -328,7 +343,7 @@ class TxRow extends StatelessWidget {
       return posterChips;
     }
     // Chip: otomatis, tanpa-dompet, kategori; pencatat hanya anggota lain.
-    final chips = <Widget>[];
+    final chips = <Widget>[if (syncChip != null) syncChip];
     if (tx.sourcePackage != null) {
       chips.add(
         StatusChip(

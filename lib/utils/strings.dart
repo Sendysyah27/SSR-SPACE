@@ -1895,6 +1895,23 @@ const _t = <String, Map<String, String>>{
   'mp_prev': {'id': 'Bulan lalu', 'en': 'Previous month'},
   'mp_next': {'id': 'Bulan depan', 'en': 'Next month'},
   'tx_auto': {'id': 'Otomatis', 'en': 'Auto'},
+  'ob_pending': {'id': 'Menunggu sinkron', 'en': 'Waiting to sync'},
+  'ob_failed': {'id': 'Gagal sinkron', 'en': 'Sync failed'},
+  'ob_banner': {
+    'id': '{n} catatan menunggu sinkron — tersimpan aman di HP, terkirim otomatis saat online.',
+    'en': '{n} entries waiting to sync — saved safely on this phone, sent automatically when online.',
+  },
+  'ob_banner_failed': {
+    'id': '{n} catatan gagal sinkron. Ketuk untuk coba lagi atau buang.',
+    'en': '{n} entries failed to sync. Tap to retry or discard.',
+  },
+  'ob_retry': {'id': 'Coba lagi', 'en': 'Retry'},
+  'ob_discard': {'id': 'Buang', 'en': 'Discard'},
+  'ob_failed_t': {'id': 'Gagal sinkron', 'en': 'Failed to sync'},
+  'ob_failed_s': {
+    'id': 'Catatan ini ditolak server (mis. dompet sudah dihapus). Data tidak hilang sampai Anda membuangnya sendiri.',
+    'en': 'The server rejected this entry (e.g. its wallet was deleted). Nothing is lost until you discard it yourself.',
+  },
   'tx_nowallet': {'id': 'Tanpa dompet', 'en': 'No wallet'},
   'tx_nowallet_banner': {
     'id': '{n} tanpa dompet · {a} tak masuk total aset',

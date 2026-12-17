@@ -197,7 +197,10 @@ class TransactionsScreenState extends State<TransactionsScreen> {
       );
       if (!mounted) return;
       setState(() {
-        items = [...items, ...t];
+        // Dedupe id: baris pending yang menyusup halaman pertama tidak
+        // boleh dobel saat halaman berikut datang (P0-2).
+        final seen = {for (final x in items) x.id};
+        items = [...items, ...t.where((x) => !seen.contains(x.id))];
         hasMore = txPageHasMore(t.length, txPageSize);
         loadingMore = false;
       });

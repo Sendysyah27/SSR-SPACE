@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.9+329
+
+1. Catat tanpa internet kini bisa: pemasukan, pengeluaran, transfer, edit, dan hapus saat offline tersimpan aman di HP dan terkirim otomatis begitu online lagi — tidak perlu catat ulang.
+2. Catatan yang belum terkirim tampil langsung di daftar dengan label "Menunggu sinkron", dan saldo serta total bulan ikut menghitungnya. Banner kecil mengabari berapa catatan yang menunggu, lalu hilang sendiri saat semua terkirim.
+3. Bila server menolak catatan (misalnya dompetnya sudah dihapus di perangkat lain), catatan ditandai "Gagal sinkron" dan tidak hilang — Anda yang memilih coba lagi atau buang. Pencatatan otomatis dari notifikasi juga melewati antrean yang sama.
+
+## What's new in 2.88.9+329
+
+1. You can now record without internet: income, expenses, transfers, edits, and deletes made offline are saved safely on your phone and sent automatically when you are back online — no re-entering.
+2. Entries that have not been sent yet appear right away with a "Waiting to sync" label, and balances plus monthly totals include them. A small banner shows how many entries are waiting and disappears once everything is sent.
+3. If the server rejects an entry (for example its wallet was deleted on another device), it is marked "Sync failed" and never silently lost — you choose to retry or discard it. Automatic recording from notifications uses the same queue.
+
 ## Yang baru di 2.88.8+328
 
 1. Mang AI ganti model: jalur 9router kini memakai model `sb/google/gemini-3.5-flash-lite` yang terukur jauh lebih cepat (sekitar 2 detik untuk chat pendek) menggantikan alias lama yang sering timeout. Kunci API Anda tetap sama, tidak perlu isi ulang.

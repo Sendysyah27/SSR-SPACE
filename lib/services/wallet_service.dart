@@ -1,6 +1,7 @@
 import 'package:ssr_space/services/space_service.dart';
 import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/services/pg_trigger_codes.dart';
+import 'package:ssr_space/services/tx_outbox.dart';
 import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/models/wallet_balance.dart';
 import 'package:ssr_space/utils/strings.dart';
@@ -98,9 +99,20 @@ class WalletService {
         .from('wallet_balance')
         .select()
         .eq('org_id', orgId);
-    return List<Map<String, dynamic>>.from(rows)
+    final base = List<Map<String, dynamic>>.from(rows)
         .map(WalletBalance.fromMap)
         .toList();
+    // P0-2: saldo ikut menghitung antrean offline (delta lokal).
+    await TxOutbox.load();
+    final delta = pendingWalletDelta(TxOutbox.opsForOrg(orgId));
+    if (delta.isEmpty) return base;
+    return [
+      for (final b in base)
+        WalletBalance(
+          walletId: b.walletId,
+          balance: b.balance + (delta[b.walletId] ?? 0),
+        ),
+    ];
   }
 }
 
