@@ -4,6 +4,7 @@ import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/utils/strings.dart';
+import 'package:ssr_space/widgets/brand_icon.dart';
 import 'package:ssr_space/widgets/tx_row.dart';
 
 Future<void> _pumpRow(WidgetTester tester, TxRow row) {
@@ -43,7 +44,7 @@ void main() {
       TxRow(tx: _tx(), poster: true, walletName: 'BCA', currentUserId: 'me'),
     );
     expect(find.text('Bensin Pertamax Fortuner'), findsOneWidget);
-    expect(find.text('BCA'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is BrandIcon && w.id == 'bca'), findsOneWidget);
     expect(find.textContaining('300.000'), findsOneWidget);
     expect(find.textContaining('Transportasi'), findsOneWidget);
     expect(find.textContaining('01:20'), findsOneWidget);
@@ -97,7 +98,7 @@ void main() {
         currentUserId: 'me',
       ),
     );
-    expect(find.text('DN'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is BrandIcon && w.id == 'dana'), findsOneWidget);
     expect(find.textContaining('100.000'), findsOneWidget);
     expect(find.textContaining('\u2212'), findsNothing);
   });
