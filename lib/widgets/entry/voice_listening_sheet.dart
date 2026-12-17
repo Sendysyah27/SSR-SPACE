@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:ssr_space/services/app_categories.dart';
 import 'package:ssr_space/services/offline_cache.dart';
 import 'package:ssr_space/services/quick_input_parse.dart';
+import 'package:ssr_space/services/voice_ai.dart';
 import 'package:ssr_space/services/voice_native.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
@@ -13,10 +16,12 @@ import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/entry/voice_draft_sheet.dart';
 
-/// Bottom sheet dengar suara gaya Ollo. Dibuka -> langsung mulai listening
-/// memakai [VoiceNative] + parser existing (tanpa ubah recognition/parsing).
-/// Stop & Proses -> parse -> kembalikan [VoiceDraft]; gagal -> pesan error +
-/// tombol Coba Lagi.
+/// Bottom sheet dengar suara hybrid (2.88.14+334): panggung animasi
+/// besar di tengah display — orb + waveform bereaksi level suara
+/// nyata (RMS recognizer) — caption live Bahasa Indonesia (locale
+/// id-ID dicoba DULU), rekaman WAV pendamping dikirim sekali ke
+/// model AI saat Stop & Proses untuk hasil akhir; AI gagal/offline
+/// -> hasil on-device. Draft membawa label sumber (AI/perangkat).
 Future<VoiceDraft?> showVoiceListeningSheet(BuildContext context) {
   return showModalBottomSheet<VoiceDraft?>(
     context: context,
@@ -28,7 +33,7 @@ Future<VoiceDraft?> showVoiceListeningSheet(BuildContext context) {
   );
 }
 
-enum _Phase { init, listening, error }
+enum _Phase { init, listening, processing, error }
 
 class _VoiceListeningSheet extends StatefulWidget {
   const _VoiceListeningSheet();
@@ -43,15 +48,22 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
   _Phase _phase = _Phase.init;
   String _errKey = '';
   final _caption = VoiceCaptionState();
-  // Diagnostik error terakhir (kode recognizer + fase + locale coba);
-  // _errOffline hanya petunjuk tampilan, BUKAN gerbang mulai.
   String _errCode = '';
   String _errPhase = '';
-  String _lastLocale = 'default';
+  String _lastLocale = 'id-ID';
   bool _errOffline = false;
   List<String> _walletNames = const [];
   bool _busy = false;
+  bool _cancelled = false;
+  bool _recording = false;
+  int _attempt = 0;
   late final AnimationController _pulse;
+
+  // Level suara untuk panggung animasi: riwayat 28 bar waveform.
+  static const _barCount = 28;
+  final List<double> _levels = List.filled(_barCount, 0.08);
+  double _level = 0.08;
+  bool _rmsSeen = false;
 
   @override
   void initState() {
@@ -66,6 +78,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
   @override
   void dispose() {
     _voice.stop();
+    if (_phase != _Phase.processing) _voice.cancelRecord();
     _pulse.dispose();
     super.dispose();
   }
@@ -100,50 +113,97 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
     _startListening();
   }
 
+  void _onRms(double rms) {
+    if (!mounted || _phase != _Phase.listening) return;
+    final v = normalizeVoiceRms(rms);
+    setState(() {
+      _rmsSeen = true;
+      // Haluskan: naik cepat, turun pelan (rasa gelombang nyata).
+      _level = v > _level ? v : _level * 0.72 + v * 0.28;
+      _levels.removeAt(0);
+      _levels.add(_level);
+    });
+  }
+
   Future<void> _startListening() async {
     if (!mounted) return;
     setState(() {
       _phase = _Phase.listening;
       _errKey = '';
       _caption.reset();
+      _attempt = 0;
+      _rmsSeen = false;
+      _level = 0.08;
+      for (var i = 0; i < _barCount; i++) {
+        _levels[i] = 0.08;
+      }
     });
-    var started = false;
-    for (final attempt in voiceLocaleAttempts('id-ID')) {
-      if (!mounted) break;
-      _lastLocale = attempt ?? 'default';
-      started = await _voice.start(
-        localeId: attempt,
-        onResult: (words, isFinal) {
-          if (mounted) setState(() => _caption.apply(words, isFinal));
-        },
-        onError: (code) {
-          if (mounted) _fail(voiceErrorKey(code), code: code, phase: 'dengar');
-        },
-        onStatus: (s) {
-          if (mounted && s == 'done' && _caption.displayText.trim().isEmpty) {
-            _fail('vc_hear', phase: 'dengar');
-          }
-        },
-      );
-      if (started) break;
+    await _startAttempt();
+  }
+
+  Future<void> _startAttempt() async {
+    final attempts = voiceLocaleAttempts('id-ID');
+    if (!mounted || _attempt >= attempts.length) return;
+    final locale = attempts[_attempt];
+    _lastLocale = locale ?? 'default';
+    final started = await _voice.start(
+      localeId: locale,
+      onResult: (words, isFinal) {
+        if (mounted) setState(() => _caption.apply(words, isFinal));
+      },
+      onRms: _onRms,
+      onError: (code) {
+        if (!mounted || _phase != _Phase.listening) return;
+        // Bahasa tak tersedia sebelum ada caption: coba locale
+        // berikutnya otomatis, jangan langsung error ke user.
+        if (voiceShouldRetryLocale(
+          code,
+          hasCaption: _caption.displayText.trim().isNotEmpty,
+          attempt: _attempt,
+          totalAttempts: attempts.length,
+        )) {
+          _attempt++;
+          _startAttempt();
+          return;
+        }
+        _fail(voiceErrorKey(code), code: code, phase: 'dengar');
+      },
+      onStatus: (s) {
+        if (mounted &&
+            s == 'done' &&
+            _phase == _Phase.listening &&
+            _caption.displayText.trim().isEmpty) {
+          _fail('vc_hear', phase: 'dengar');
+        }
+      },
+    );
+    if (!mounted) return;
+    if (!started) {
+      if (_attempt < attempts.length - 1) {
+        _attempt++;
+        await _startAttempt();
+      } else if (_phase == _Phase.listening) {
+        _fail('vc_error', phase: 'start');
+      }
+      return;
     }
-    if (!started && mounted && _phase == _Phase.listening) {
-      _fail('vc_error', phase: 'start');
+    // Rekaman pendamping untuk AI: mulai sesudah recognizer jalan.
+    // Gagal/bisu = tetap lanjut on-device, bukan error.
+    if (!_recording) {
+      _recording = await _voice.startRecord();
     }
   }
 
-  // Fase diagnostik eksplisit dari titik gagal (init/izin/start/dengar/
-  // stop), BUKAN nama _phase UI — supaya baris diagnostik tak menipu.
   void _fail(String key, {String? code, required String phase}) {
     if (!mounted) return;
     _voice.stop();
+    _voice.cancelRecord();
+    _recording = false;
     setState(() {
       _errCode = code ?? key;
       _errPhase = phase;
       _phase = _Phase.error;
       _errKey = key;
-      // best-effort: petunjuk diagnostik saja (koneksi kemungkinan
-      // penyebab bila start gagal saat flag pasif offline), bukan gate.
       _errOffline = !netOnline.value;
     });
   }
@@ -151,50 +211,218 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
   Future<void> _onStop() async {
     if (_busy) return;
     _busy = true;
+    setState(() => _phase = _Phase.processing);
     final heard = await waitForVoiceFinal(
       stop: () => _voice.stop(),
       caption: _caption,
     );
-    if (!mounted) {
+    // Rekaman: ambil, baca, hapus file apa pun hasilnya.
+    List<int>? wavBytes;
+    var peak = 0;
+    if (_recording) {
+      _recording = false;
+      final rec = await _voice.stopRecord();
+      if (rec != null) {
+        peak = rec.peak;
+        try {
+          wavBytes = await File(rec.path).readAsBytes();
+        } catch (_) {
+          wavBytes = null;
+        }
+        try {
+          await File(rec.path).delete();
+        } catch (_) {}
+      }
+    }
+    if (!mounted || _cancelled) {
       _busy = false;
       return;
     }
     if (_phase == _Phase.error) {
-      // Error recognizer tiba selama grace: jangan tetap pop draft.
       _busy = false;
       return;
     }
-    final text = normalizeSpoken(heard);
-    final q = text.isEmpty
-        ? null
-        : parseQuickInput(
-            text,
-            categories: appCategories.value,
-            wallets: _walletNames,
-          );
+    // AI hasil akhir: hanya bila rekaman ada isinya (bukan bisu
+    // karena mic konflik). Gagal apa pun -> fallback on-device.
+    VoiceAiResult? ai;
+    var aiRaw = '';
+    if (wavBytes != null && peak > 600) {
+      ai = await aiVoiceParse(
+        wavBytes: wavBytes,
+        categories: appCategories.value,
+        wallets: _walletNames,
+        onRawText: (t) => aiRaw = t,
+      );
+    }
+    if (!mounted || _cancelled) {
+      _busy = false;
+      return;
+    }
+    final chosen =
+        chooseVoiceResult(
+          ai: ai,
+          heard: heard,
+          categories: appCategories.value,
+          wallets: _walletNames,
+        ) ??
+        chooseVoiceFallback(
+          aiTranscript: extractVoiceTranscript(aiRaw),
+          heard: heard,
+          categories: appCategories.value,
+          wallets: _walletNames,
+        );
     _busy = false;
     if (!mounted) return;
-    if (q == null) {
-      // Tak terurai -> tampilkan error + tombol jadi "Coba Lagi".
+    if (chosen == null) {
       _fail('voice_err_empty', phase: 'stop');
       return;
     }
-    final title = q.note.isNotEmpty ? q.note : (q.category ?? '');
-    Navigator.of(context).pop(VoiceDraft(
-      amount: q.amount,
-      type: q.type == 'in' ? 'in' : 'out',
-      category: q.category,
-      walletName: q.walletName,
-      title: title,
-      dateTime: DateTime.now(),
-    ));
+    final q = chosen.q;
+    Navigator.of(context).pop(
+      VoiceDraft(
+        amount: q.amount,
+        type: q.type == 'in' ? 'in' : 'out',
+        category: q.category,
+        walletName: q.walletName,
+        title: chosen.title,
+        source: chosen.source,
+        dateTime: DateTime.now(),
+      ),
+    );
+  }
+
+  void _onClose() {
+    _cancelled = true;
+    if (_phase != _Phase.processing) _voice.cancelRecord();
+    Navigator.of(context).pop();
+  }
+
+  Widget _stage(ColorScheme scheme, bool reduced) {
+    // Level efektif: RMS nyata bila ada; selain itu denyut halus
+    // existing. Reduce-motion = tenang/statis.
+    return AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, _) {
+        final level = reduced
+            ? 0.18
+            : (_rmsSeen ? _level : 0.22 + _pulse.value * 0.18);
+        final micColor = scheme.primary;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 280,
+              height: 280,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  for (final (size, alpha, grow) in [
+                    (272.0, 0.07, 0.16),
+                    (222.0, 0.11, 0.12),
+                    (176.0, 0.16, 0.08),
+                  ])
+                    AnimatedScale(
+                      scale: 1 + level * grow,
+                      duration: SsrMotion.dur(
+                        context,
+                        const Duration(milliseconds: 90),
+                      ),
+                      child: Container(
+                        width: size,
+                        height: size,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: micColor.withValues(alpha: alpha),
+                        ),
+                      ),
+                    ),
+                  AnimatedScale(
+                    scale: 1 + level * 0.10,
+                    duration: SsrMotion.dur(
+                      context,
+                      const Duration(milliseconds: 90),
+                    ),
+                    child: Container(
+                      width: 140,
+                      height: 140,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            micColor.withValues(alpha: 0.95),
+                            micColor.withValues(alpha: 0.72),
+                          ],
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: _phase == _Phase.processing
+                          ? SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                                color: scheme.onPrimary,
+                              ),
+                            )
+                          : SsrIcon(
+                              AppIcons.voice,
+                              size: 60,
+                              color: scheme.onPrimary,
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 26),
+            // Waveform: bar mengikuti riwayat level suara nyata.
+            SizedBox(
+              height: 64,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < _barCount; i++) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    AnimatedContainer(
+                      duration: SsrMotion.dur(
+                        context,
+                        const Duration(milliseconds: 90),
+                      ),
+                      width: 5,
+                      height:
+                          6 +
+                          (reduced
+                                      ? 0.18
+                                      : (_rmsSeen
+                                            ? _levels[i]
+                                            : 0.22 + _pulse.value * 0.18))
+                                  .clamp(0.0, 1.0) *
+                              54,
+                      decoration: BoxDecoration(
+                        color: micColor.withValues(
+                          alpha: 0.45 + 0.55 * (i / _barCount),
+                        ),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final micColor = scheme.primary;
+    final reduced = SsrMotion.reduced(context);
+    final height = MediaQuery.sizeOf(context).height * 0.92;
     return Container(
+      height: height,
       decoration: BoxDecoration(
         color: DribTokens.cardOf(context),
         borderRadius: const BorderRadius.vertical(
@@ -203,7 +431,6 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
       ),
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         children: [
           Stack(
             alignment: Alignment.center,
@@ -213,14 +440,15 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                 height: 4,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(2),
-                  color: Theme.of(context).bottomSheetTheme.dragHandleColor ??
+                  color:
+                      Theme.of(context).bottomSheetTheme.dragHandleColor ??
                       scheme.outlineVariant,
                 ),
               ),
               Align(
                 alignment: Alignment.centerRight,
                 child: IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: _onClose,
                   icon: const Icon(Icons.close),
                 ),
               ),
@@ -228,37 +456,22 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
           ),
           const SizedBox(height: 4),
           Text(
-            tr('voice_listen_title'),
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
+            _phase == _Phase.processing
+                ? tr('voice_processing')
+                : tr('voice_listen_title'),
+            style: Theme.of(context).textTheme.titleLarge
                 ?.copyWith(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 20),
-          ScaleTransition(
-            scale: Tween(begin: 1.0, end: 1.06).animate(
-              CurvedAnimation(parent: _pulse, curve: Curves.easeInOut),
-            ),
-            child: Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: micColor.withValues(alpha: 0.15),
-              ),
-              alignment: Alignment.center,
-              child: SsrIcon(AppIcons.voice, size: 44, color: micColor),
-            ),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 6),
           Text(
             tr('voice_listen_hint'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
           ),
-          const SizedBox(height: 12),
-          // Caption live: tinggi minimum dicadangkan agar sheet tak
-          // melompat. Interim miring sekunder; final label w600.
+          // Panggung animasi: tengah display, ruang terbesar sheet.
+          Expanded(child: Center(child: _stage(scheme, reduced))),
+          // Caption live: satu teks terbaik saja (dulu dobel dengan
+          // preview). Tinggi minimum agar layout tak melompat.
           Container(
             constraints: const BoxConstraints(minHeight: 52),
             alignment: Alignment.center,
@@ -270,10 +483,11 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                     style: _caption.hasFinal
                         ? Theme.of(context).textTheme.labelLarge?.copyWith(
                             fontWeight: FontWeight.w600,
+                            fontSize: 17,
                             color: scheme.onSurface,
                           )
                         : TextStyle(
-                            fontSize: 15,
+                            fontSize: 16,
                             fontStyle: FontStyle.italic,
                             color: scheme.onSurfaceVariant,
                           ),
@@ -313,10 +527,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
               Text(
                 tr('vc_offline'),
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
             ],
           ],
@@ -336,9 +547,15 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                   ? _onStop
                   : (_phase == _Phase.error ? _prepare : null),
               child: Text(
-                _phase == _Phase.error ? tr('voice_retry') : tr('voice_stop'),
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                _phase == _Phase.error
+                    ? tr('voice_retry')
+                    : (_phase == _Phase.processing
+                          ? tr('voice_processing')
+                          : tr('voice_stop')),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -348,9 +565,8 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
   }
 }
 
-/// Uraian berjalan dari teks caption: nominal/kategori/dompet bila
-/// terurai parser; selain itu teks terdengar apa adanya (sekunder
-/// miring). Pratinjau saja — draft final tetap lewat Stop & Proses.
+/// Chip uraian berjalan (nominal/kategori/dompet) bila caption
+/// terurai parser. Teks caption TIDAK diulang di sini (dulu dobel).
 class _VoicePreview extends StatelessWidget {
   const _VoicePreview({required this.caption, required this.wallets});
 
@@ -359,7 +575,6 @@ class _VoicePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final running = normalizeSpoken(caption.displayText);
     if (running.isEmpty) return const SizedBox.shrink();
     final q = parseQuickInput(
@@ -367,20 +582,7 @@ class _VoicePreview extends StatelessWidget {
       categories: appCategories.value,
       wallets: wallets,
     );
-    if (q == null) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(
-          caption.displayText,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 13,
-            fontStyle: FontStyle.italic,
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-      );
-    }
+    if (q == null) return const SizedBox.shrink();
     final chips = <String>[
       amt(q.amount),
       if (q.category != null && q.category!.isNotEmpty) q.category!,

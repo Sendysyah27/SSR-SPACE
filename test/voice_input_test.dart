@@ -34,9 +34,53 @@ void main() {
     expect(voiceErrorKey('error_network_timeout'), 'vc_offline');
   });
 
-  test('urutan locale: default dulu, id sebagai retry', () {
+  test('urutan locale: Indonesia dulu, default cadangan terakhir', () {
     expect(voiceLocaleAttempts(null), [null]);
-    expect(voiceLocaleAttempts('id_ID'), [null, 'id_ID']);
+    expect(voiceLocaleAttempts('id-ID'), ['id-ID', 'id_ID', null]);
+  });
+
+  test('retry locale hanya bahasa ditolak sebelum ada caption', () {
+    expect(
+      voiceShouldRetryLocale('language_not_supported',
+          hasCaption: false, attempt: 0, totalAttempts: 3),
+      isTrue,
+    );
+    expect(
+      voiceShouldRetryLocale('language_unavailable',
+          hasCaption: false, attempt: 1, totalAttempts: 3),
+      isTrue,
+    );
+    // Sudah ada caption: jangan ulang dengar.
+    expect(
+      voiceShouldRetryLocale('language_not_supported',
+          hasCaption: true, attempt: 0, totalAttempts: 3),
+      isFalse,
+    );
+    // Percobaan terakhir: tak ada lagi cadangan.
+    expect(
+      voiceShouldRetryLocale('language_not_supported',
+          hasCaption: false, attempt: 2, totalAttempts: 3),
+      isFalse,
+    );
+    // Error lain bukan urusan bahasa.
+    expect(
+      voiceShouldRetryLocale('no_match',
+          hasCaption: false, attempt: 0, totalAttempts: 3),
+      isFalse,
+    );
+    expect(
+      voiceShouldRetryLocale('network',
+          hasCaption: false, attempt: 0, totalAttempts: 3),
+      isFalse,
+    );
+  });
+
+  test('RMS dipetakan ke level animasi 0..1', () {
+    expect(normalizeVoiceRms(-2), 0);
+    expect(normalizeVoiceRms(10), 1);
+    expect(normalizeVoiceRms(4), closeTo(0.5, 0.001));
+    expect(normalizeVoiceRms(-20), 0);
+    expect(normalizeVoiceRms(99), 1);
   });
 
   test('format diagnostik mic', () {

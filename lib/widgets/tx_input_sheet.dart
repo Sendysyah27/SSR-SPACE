@@ -487,16 +487,28 @@ class _TxInputSheetState extends State<TxInputSheet> {
       }
     }
 
-    // Default sistem dulu; id-ID sebagai retry (locale eksplisit
-    // yang tak terinstall bisa menggagalkan start).
+    // Indonesia DULU (2.88.14+334); bahasa ditolak recognizer
+    // sebelum ada teks -> coba locale berikutnya otomatis.
+    final attempts = voiceLocaleAttempts('id-ID');
     var started = false;
-    for (final attempt in voiceLocaleAttempts('id-ID')) {
-      if (!mounted) break;
-      started = await _voice.start(
-        localeId: attempt,
+    Future<void> startAttempt(int i) async {
+      if (!mounted || session != _voiceSession || i >= attempts.length) {
+        return;
+      }
+      final ok = await _voice.start(
+        localeId: attempts[i],
         onResult: onVoiceResult,
         onError: (code) {
           if (!mounted || session != _voiceSession) return;
+          if (voiceShouldRetryLocale(
+            code,
+            hasCaption: quickC.text.trim().isNotEmpty,
+            attempt: i,
+            totalAttempts: attempts.length,
+          )) {
+            startAttempt(i + 1);
+            return;
+          }
           _voiceErr = code;
           setState(() {
             _listening = false;
@@ -515,8 +527,14 @@ class _TxInputSheetState extends State<TxInputSheet> {
           }
         },
       );
-      if (started) break;
+      if (ok) {
+        started = true;
+      } else if (i < attempts.length - 1) {
+        await startAttempt(i + 1);
+      }
     }
+
+    await startAttempt(0);
     if (!started && mounted) {
       final diag = formatMicDiagnostic(_voiceErr, null);
       // Petunjuk diagnostik saja (bukan gerbang): flag pasif offline

@@ -1480,6 +1480,135 @@ jobs:
               assert s.rstrip().endswith('}'), 'body MainActivity aneh'
               s = s.rstrip()[:-1] + '''
               private var voiceRecognizer: android.speech.SpeechRecognizer? = null
+              private var voiceRecorder: android.media.AudioRecord? = null
+              private var voiceRecordThread: Thread? = null
+              @Volatile private var voiceRecording = false
+              private var voiceRecordFile: java.io.File? = null
+              @Volatile private var voiceRecordPeak = 0
+              private var voiceLastRmsAt = 0L
+
+              // Rekaman WAV PCM 16kHz mono pendamping caption live
+              // (hybrid AI 2.88.14+334), maks 30 dtk di cache app.
+              // Mic konflik dgn recognizer = gagal/bisu, pemanggil
+              // jatuh ke on-device; tak pernah menggagalkan alur.
+              private fun writeWavHeader(out: java.io.OutputStream) {
+                  val rate = 16000
+                  val h = java.nio.ByteBuffer.allocate(44)
+                      .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                  h.put("RIFF".toByteArray()); h.putInt(36)
+                  h.put("WAVE".toByteArray()); h.put("fmt ".toByteArray())
+                  h.putInt(16); h.putShort(1); h.putShort(1)
+                  h.putInt(rate); h.putInt(rate * 2)
+                  h.putShort(2); h.putShort(16)
+                  h.put("data".toByteArray()); h.putInt(0)
+                  out.write(h.array())
+              }
+
+              private fun startVoiceRecording(): Boolean {
+                  return try {
+                      stopVoiceRecording(true)
+                      val rate = 16000
+                      val minBuf = android.media.AudioRecord.getMinBufferSize(
+                          rate,
+                          android.media.AudioFormat.CHANNEL_IN_MONO,
+                          android.media.AudioFormat.ENCODING_PCM_16BIT)
+                      if (minBuf <= 0) return false
+                      val rec = android.media.AudioRecord(
+                          android.media.MediaRecorder.AudioSource
+                              .VOICE_RECOGNITION,
+                          rate,
+                          android.media.AudioFormat.CHANNEL_IN_MONO,
+                          android.media.AudioFormat.ENCODING_PCM_16BIT,
+                          maxOf(minBuf, rate * 2))
+                      if (rec.state != android.media.AudioRecord
+                              .STATE_INITIALIZED) {
+                          rec.release(); return false
+                      }
+                      val f = java.io.File(cacheDir, "voice_tx.wav")
+                      val out = java.io.BufferedOutputStream(
+                          java.io.FileOutputStream(f))
+                      writeWavHeader(out)
+                      voiceRecorder = rec
+                      voiceRecordFile = f
+                      voiceRecordPeak = 0
+                      voiceRecording = true
+                      rec.startRecording()
+                      if (rec.recordingState != android.media.AudioRecord
+                              .RECORDSTATE_RECORDING) {
+                          voiceRecording = false
+                          try { rec.release() } catch (e: Exception) {}
+                          try { out.close() } catch (e: Exception) {}
+                          f.delete()
+                          return false
+                      }
+                      val t = Thread {
+                          val buf = ShortArray(1024)
+                          val bytes = ByteArray(2048)
+                          var samples = 0
+                          try {
+                              while (voiceRecording &&
+                                  samples < rate * 30) {
+                                  val n = rec.read(buf, 0, buf.size)
+                                  if (n <= 0) break
+                                  for (i in 0 until n) {
+                                      val v = buf[i].toInt()
+                                      val a = if (v < 0) -v else v
+                                      if (a > voiceRecordPeak) {
+                                          voiceRecordPeak = a
+                                      }
+                                      bytes[i * 2] = (v and 0xff).toByte()
+                                      bytes[i * 2 + 1] =
+                                          ((v shr 8) and 0xff).toByte()
+                                  }
+                                  out.write(bytes, 0, n * 2)
+                                  samples += n
+                              }
+                          } catch (e: Exception) {
+                          } finally {
+                              try { out.flush() } catch (e: Exception) {}
+                              try { out.close() } catch (e: Exception) {}
+                          }
+                      }
+                      voiceRecordThread = t
+                      t.start()
+                      true
+                  } catch (e: Exception) {
+                      false
+                  }
+              }
+
+              private fun stopVoiceRecording(
+                      delete: Boolean): Map<String, Any>? {
+                  val wasRecording = voiceRecording
+                  voiceRecording = false
+                  try { voiceRecordThread?.join(600) }
+                      catch (e: Exception) {}
+                  voiceRecordThread = null
+                  try { voiceRecorder?.stop() } catch (e: Exception) {}
+                  try { voiceRecorder?.release() } catch (e: Exception) {}
+                  voiceRecorder = null
+                  val f = voiceRecordFile
+                  voiceRecordFile = null
+                  if (f == null || !f.exists()) return null
+                  if (delete || !wasRecording || f.length() <= 44) {
+                      f.delete(); return null
+                  }
+                  try {
+                      val dataSize = (f.length() - 44).toInt()
+                      val raf = java.io.RandomAccessFile(f, "rw")
+                      val bb = java.nio.ByteBuffer.allocate(4)
+                          .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                      raf.seek(4); bb.putInt(36 + dataSize)
+                      raf.write(bb.array())
+                      raf.seek(40); bb.clear(); bb.putInt(dataSize)
+                      raf.write(bb.array())
+                      raf.close()
+                  } catch (e: Exception) {
+                      f.delete(); return null
+                  }
+                  return mapOf("path" to f.absolutePath,
+                      "peak" to voiceRecordPeak)
+              }
 
               // Cari service recognizer terbaik: Google dulu (mibrain
               // bawaan MIUI sering rusak walau terdaftar default),
@@ -1594,6 +1723,19 @@ jobs:
                                                   .ERROR_NETWORK_TIMEOUT -> "network"
                                               android.speech.SpeechRecognizer
                                                   .ERROR_NETWORK -> "network"
+                                              android.speech.SpeechRecognizer
+                                                  .ERROR_LANGUAGE_NOT_SUPPORTED ->
+                                                  "language_not_supported"
+                                              android.speech.SpeechRecognizer
+                                                  .ERROR_LANGUAGE_UNAVAILABLE ->
+                                                  "language_unavailable"
+                                              android.speech.SpeechRecognizer
+                                                  .ERROR_RECOGNIZER_BUSY ->
+                                                  "busy"
+                                              android.speech.SpeechRecognizer
+                                                  .ERROR_CLIENT -> "client"
+                                              android.speech.SpeechRecognizer
+                                                  .ERROR_AUDIO -> "audio"
                                               else -> "service"
                                           }
                                           ch.invokeMethod("onError", mapOf(
@@ -1610,7 +1752,14 @@ jobs:
                                               b: ByteArray?) {}
                                       override fun onEvent(t: Int,
                                               p: android.os.Bundle?) {}
-                                      override fun onRmsChanged(r: Float) {}
+                                      override fun onRmsChanged(r: Float) {
+                                          val now = System.currentTimeMillis()
+                                          if (now - voiceLastRmsAt >= 50) {
+                                              voiceLastRmsAt = now
+                                              ch.invokeMethod("onRms",
+                                                  mapOf("rms" to r.toDouble()))
+                                          }
+                                      }
                                   })
                                   val intent = android.content.Intent(
                                       android.speech.RecognizerIntent
@@ -1622,6 +1771,9 @@ jobs:
                                   if (locale != null) {
                                       intent.putExtra(android.speech
                                           .RecognizerIntent.EXTRA_LANGUAGE, locale)
+                                      intent.putExtra(android.speech
+                                          .RecognizerIntent
+                                          .EXTRA_LANGUAGE_PREFERENCE, locale)
                                   }
                                   intent.putExtra(android.speech.RecognizerIntent
                                       .EXTRA_PARTIAL_RESULTS, true)
@@ -1632,6 +1784,16 @@ jobs:
                               } catch (e: Exception) {
                                   result.success(false)
                               }
+                          }
+                          "startRecord" -> {
+                              result.success(startVoiceRecording())
+                          }
+                          "stopRecord" -> {
+                              result.success(stopVoiceRecording(false))
+                          }
+                          "cancelRecord" -> {
+                              stopVoiceRecording(true)
+                              result.success(true)
                           }
                           "stop" -> {
                               try {
@@ -1660,6 +1822,146 @@ jobs:
               assert s.rstrip().endswith('}'), 'body MainActivity aneh'
               s = s.rstrip()[:-1] + '''
               private android.speech.SpeechRecognizer voiceRecognizer;
+              private android.media.AudioRecord voiceRecorder;
+              private Thread voiceRecordThread;
+              private volatile boolean voiceRecording = false;
+              private java.io.File voiceRecordFile;
+              private volatile int voiceRecordPeak = 0;
+              private long voiceLastRmsAt = 0;
+
+              private void writeWavHeader(java.io.OutputStream out)
+                      throws Exception {
+                  int rate = 16000;
+                  java.nio.ByteBuffer h = java.nio.ByteBuffer.allocate(44)
+                      .order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                  h.put("RIFF".getBytes()); h.putInt(36);
+                  h.put("WAVE".getBytes()); h.put("fmt ".getBytes());
+                  h.putInt(16); h.putShort((short) 1);
+                  h.putShort((short) 1); h.putInt(rate);
+                  h.putInt(rate * 2); h.putShort((short) 2);
+                  h.putShort((short) 16); h.put("data".getBytes());
+                  h.putInt(0);
+                  out.write(h.array());
+              }
+
+              private boolean startVoiceRecording() {
+                  try {
+                      stopVoiceRecording(true);
+                      final int rate = 16000;
+                      int minBuf = android.media.AudioRecord
+                          .getMinBufferSize(rate,
+                              android.media.AudioFormat.CHANNEL_IN_MONO,
+                              android.media.AudioFormat.ENCODING_PCM_16BIT);
+                      if (minBuf <= 0) return false;
+                      final android.media.AudioRecord rec =
+                          new android.media.AudioRecord(
+                              android.media.MediaRecorder.AudioSource
+                                  .VOICE_RECOGNITION, rate,
+                              android.media.AudioFormat.CHANNEL_IN_MONO,
+                              android.media.AudioFormat.ENCODING_PCM_16BIT,
+                              Math.max(minBuf, rate * 2));
+                      if (rec.getState() != android.media.AudioRecord
+                              .STATE_INITIALIZED) {
+                          rec.release(); return false;
+                      }
+                      java.io.File f = new java.io.File(
+                          getCacheDir(), "voice_tx.wav");
+                      final java.io.BufferedOutputStream out =
+                          new java.io.BufferedOutputStream(
+                              new java.io.FileOutputStream(f));
+                      writeWavHeader(out);
+                      voiceRecorder = rec;
+                      voiceRecordFile = f;
+                      voiceRecordPeak = 0;
+                      voiceRecording = true;
+                      rec.startRecording();
+                      if (rec.getRecordingState() != android.media
+                              .AudioRecord.RECORDSTATE_RECORDING) {
+                          voiceRecording = false;
+                          try { rec.release(); } catch (Exception e) {}
+                          try { out.close(); } catch (Exception e) {}
+                          f.delete();
+                          return false;
+                      }
+                      Thread t = new Thread(() -> {
+                          short[] buf = new short[1024];
+                          byte[] bytes = new byte[2048];
+                          int samples = 0;
+                          try {
+                              while (voiceRecording && samples < rate * 30) {
+                                  int n = rec.read(buf, 0, buf.length);
+                                  if (n <= 0) break;
+                                  for (int i = 0; i < n; i++) {
+                                      int v = buf[i];
+                                      int a = v < 0 ? -v : v;
+                                      if (a > voiceRecordPeak) {
+                                          voiceRecordPeak = a;
+                                      }
+                                      bytes[i * 2] = (byte) (v & 0xff);
+                                      bytes[i * 2 + 1] =
+                                          (byte) ((v >> 8) & 0xff);
+                                  }
+                                  out.write(bytes, 0, n * 2);
+                                  samples += n;
+                              }
+                          } catch (Exception e) {
+                          } finally {
+                              try { out.flush(); } catch (Exception e) {}
+                              try { out.close(); } catch (Exception e) {}
+                          }
+                      });
+                      voiceRecordThread = t;
+                      t.start();
+                      return true;
+                  } catch (Exception e) {
+                      return false;
+                  }
+              }
+
+              private java.util.Map<String, Object> stopVoiceRecording(
+                      boolean delete) {
+                  boolean wasRecording = voiceRecording;
+                  voiceRecording = false;
+                  try {
+                      if (voiceRecordThread != null) {
+                          voiceRecordThread.join(600);
+                      }
+                  } catch (Exception e) {}
+                  voiceRecordThread = null;
+                  try {
+                      if (voiceRecorder != null) voiceRecorder.stop();
+                  } catch (Exception e) {}
+                  try {
+                      if (voiceRecorder != null) voiceRecorder.release();
+                  } catch (Exception e) {}
+                  voiceRecorder = null;
+                  java.io.File f = voiceRecordFile;
+                  voiceRecordFile = null;
+                  if (f == null || !f.exists()) return null;
+                  if (delete || !wasRecording || f.length() <= 44) {
+                      f.delete(); return null;
+                  }
+                  try {
+                      int dataSize = (int) (f.length() - 44);
+                      java.io.RandomAccessFile raf =
+                          new java.io.RandomAccessFile(f, "rw");
+                      java.nio.ByteBuffer bb = java.nio.ByteBuffer
+                          .allocate(4)
+                          .order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                      raf.seek(4); bb.putInt(36 + dataSize);
+                      raf.write(bb.array());
+                      raf.seek(40); bb.clear(); bb.putInt(dataSize);
+                      raf.write(bb.array());
+                      raf.close();
+                  } catch (Exception e) {
+                      f.delete(); return null;
+                  }
+                  java.util.Map<String, Object> m =
+                      new java.util.HashMap<>();
+                  m.put("path", f.getAbsolutePath());
+                  m.put("peak", voiceRecordPeak);
+                  return m;
+              }
 
               private android.content.ComponentName resolveVoiceComponent(
                       android.content.Context c) {
@@ -1793,6 +2095,24 @@ jobs:
                                               e == android.speech.SpeechRecognizer
                                                       .ERROR_NETWORK) {
                                           code = "network";
+                                      } else if (e == android.speech
+                                              .SpeechRecognizer
+                                              .ERROR_LANGUAGE_NOT_SUPPORTED) {
+                                          code = "language_not_supported";
+                                      } else if (e == android.speech
+                                              .SpeechRecognizer
+                                              .ERROR_LANGUAGE_UNAVAILABLE) {
+                                          code = "language_unavailable";
+                                      } else if (e == android.speech
+                                              .SpeechRecognizer
+                                              .ERROR_RECOGNIZER_BUSY) {
+                                          code = "busy";
+                                      } else if (e == android.speech
+                                              .SpeechRecognizer.ERROR_CLIENT) {
+                                          code = "client";
+                                      } else if (e == android.speech
+                                              .SpeechRecognizer.ERROR_AUDIO) {
+                                          code = "audio";
                                       }
                                       java.util.Map<String, Object> m =
                                               new java.util.HashMap<>();
@@ -1816,7 +2136,16 @@ jobs:
                                   @Override
                                   public void onEvent(int t, android.os.Bundle p) {}
                                   @Override
-                                  public void onRmsChanged(float r) {}
+                                  public void onRmsChanged(float r) {
+                                      long now = System.currentTimeMillis();
+                                      if (now - voiceLastRmsAt >= 50) {
+                                          voiceLastRmsAt = now;
+                                          java.util.Map<String, Object> m =
+                                              new java.util.HashMap<>();
+                                          m.put("rms", (double) r);
+                                          ch.invokeMethod("onRms", m);
+                                      }
+                                  }
                               });
                               android.content.Intent intent =
                                       new android.content.Intent(android.speech
@@ -1827,8 +2156,12 @@ jobs:
                                       .RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                               String locale = call.argument("locale");
                               if (locale != null) {
-                                  intent.putExtra(android.speech.RecognizerIntent
+                                  intent.putExtra(android.speech
+                                          .RecognizerIntent
                                           .EXTRA_LANGUAGE, locale);
+                                  intent.putExtra(android.speech
+                                          .RecognizerIntent
+                                          .EXTRA_LANGUAGE_PREFERENCE, locale);
                               }
                               intent.putExtra(android.speech.RecognizerIntent
                                       .EXTRA_PARTIAL_RESULTS, true);
@@ -1839,6 +2172,13 @@ jobs:
                           } catch (Exception e) {
                               result.success(false);
                           }
+                      } else if (call.method.equals("startRecord")) {
+                          result.success(startVoiceRecording());
+                      } else if (call.method.equals("stopRecord")) {
+                          result.success(stopVoiceRecording(false));
+                      } else if (call.method.equals("cancelRecord")) {
+                          stopVoiceRecording(true);
+                          result.success(true);
                       } else if (call.method.equals("stop")) {
                           try {
                               // Tanpa destroy: hasil final bisa

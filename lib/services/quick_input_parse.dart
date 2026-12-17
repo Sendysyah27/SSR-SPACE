@@ -52,8 +52,7 @@ double? _amountValue(String num, String? unit) {
         : n.replaceAll(',', '');
   } else if (hasDot) {
     final parts = n.split('.');
-    final thou =
-        parts.length > 1 && parts.skip(1).every((p) => p.length == 3);
+    final thou = parts.length > 1 && parts.skip(1).every((p) => p.length == 3);
     norm = thou ? n.replaceAll('.', '') : n;
   } else {
     norm = n;
@@ -236,7 +235,8 @@ String normalizeSpoken(String raw) => raw
 /// Kunci pesan untuk kode error recognizer (biar UI tak diam saat
 /// recognizer mati tanpa hasil): tak-terdengar -> coba lagi,
 /// izin -> pengaturan, sisanya -> generik.
-String voiceErrorKey(String code) {  final c = code.toLowerCase();
+String voiceErrorKey(String code) {
+  final c = code.toLowerCase();
   if (c.contains('no_match') ||
       c.contains('speech_timeout') ||
       c.contains('no_sound')) {
@@ -249,11 +249,42 @@ String voiceErrorKey(String code) {  final c = code.toLowerCase();
   return 'vc_error';
 }
 
-/// Urutan coba locale dengar: default sistem dulu (isolasi; locale
-/// eksplisit yang tak terinstall bisa menggagalkan start), lalu
-/// Indonesia bila ada sebagai retry. List berisi null dulu.
+/// Urutan coba locale dengar: Indonesia DULU (2.88.14+334 — dulu
+/// default sistem dulu dan loop berhenti di start pertama yang
+/// sukses, sehingga di HP berbahasa Inggris id-ID tak pernah
+/// dicoba dan omongan Indonesia ditebak recognizer Inggris).
+/// Varian underscore lalu default sistem sebagai cadangan terakhir
+/// bila bahasa Indonesia benar-benar tak tersedia di device.
 List<String?> voiceLocaleAttempts(String? indonesianLocale) =>
-    indonesianLocale == null ? [null] : [null, indonesianLocale];
+    indonesianLocale == null
+    ? [null]
+    : [indonesianLocale, indonesianLocale.replaceAll('-', '_'), null];
+
+/// Boleh coba locale berikutnya? Hanya bila recognizer menolak
+/// bahasanya (language_not_supported/language_unavailable) SEBELUM
+/// ada caption apa pun dan masih ada percobaan tersisa. Error lain
+/// (no_match, network, permission, ...) tetap jalur error biasa —
+/// mengganti bahasa tak menolong dan bisa mengulang dengar sia-sia.
+bool voiceShouldRetryLocale(
+  String code, {
+  required bool hasCaption,
+  required int attempt,
+  required int totalAttempts,
+}) {
+  if (hasCaption || attempt >= totalAttempts - 1) return false;
+  final c = code.toLowerCase();
+  return c.contains('language_not_supported') ||
+      c.contains('language_unavailable') ||
+      c.contains('language_not_available');
+}
+
+/// Petakan RMS recognizer (dB kasar, kira-kira -2..10) ke level
+/// animasi 0..1. Di luar rentang dijepit.
+double normalizeVoiceRms(double rms) {
+  final v = (rms + 2) / 12;
+  if (v.isNaN) return 0;
+  return v.clamp(0.0, 1.0);
+}
 
 /// Rincian diagnostik mic untuk pesan gagal (bukti, bukan untuk gaya).
 String formatMicDiagnostic(String? errorMsg, String? status) =>
@@ -306,4 +337,3 @@ Future<String> waitForVoiceFinal({
   if (grace > Duration.zero) await Future.delayed(grace);
   return caption.latestText;
 }
-

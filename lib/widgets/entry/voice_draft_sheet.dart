@@ -24,6 +24,11 @@ class VoiceDraft {
   final String note;
   final DateTime dateTime;
 
+  /// Sumber hasil urai suara: 'ai' (model AI) atau 'device'
+  /// (pengenal on-device). Ditampilkan di draft agar user tahu
+  /// jalur mana yang menghasilkan draft ini.
+  final String source;
+
   const VoiceDraft({
     required this.amount,
     required this.type,
@@ -32,6 +37,7 @@ class VoiceDraft {
     required this.title,
     this.note = '',
     required this.dateTime,
+    this.source = 'device',
   });
 }
 
@@ -265,6 +271,12 @@ class _VoiceDraftSheetState extends State<_VoiceDraftSheet> {
                       d.type == 'in' ? tr('tx_in') : tr('tx_out')),
                   _row(scheme, tr('voice_d_note'),
                       d.note.isEmpty ? '-' : d.note),
+                  _row(
+                      scheme,
+                      tr('voice_source'),
+                      d.source == 'ai'
+                          ? tr('voice_source_ai')
+                          : tr('voice_source_device')),
                 ],
               ),
             ),

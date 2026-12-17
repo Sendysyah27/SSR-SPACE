@@ -874,6 +874,10 @@ const _t = <String, Map<String, String>>{
     'en': 'Voice Input Language: Indonesian',
   },
   'voice_stop': {'id': 'Stop & Proses', 'en': 'Stop & Process'},
+  'voice_processing': {'id': 'Memproses suara...', 'en': 'Processing voice...'},
+  'voice_source': {'id': 'Sumber hasil', 'en': 'Result source'},
+  'voice_source_ai': {'id': 'AI', 'en': 'AI'},
+  'voice_source_device': {'id': 'Perangkat', 'en': 'Device'},
   'voice_retry': {'id': 'Coba Lagi', 'en': 'Try Again'},
   'voice_err_empty': {
     'id': 'Tidak terdengar jelas, coba lagi',

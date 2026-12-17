@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.14+334
+
+1. Asisten suara sekarang benar-benar mendengarkan Bahasa Indonesia. Sebelumnya HP berbahasa Inggris membuat omongan Indonesia salah tangkap; sekarang bahasa Indonesia dicoba lebih dulu di semua permukaan suara.
+2. Layar suara jadi panggung penuh: orb besar dan gelombang suara di tengah layar bergerak mengikuti keras-lembutnya suara Anda, dengan teks ucapan tampil langsung di bawahnya.
+3. Hasil akhir dibantu AI: rekaman singkat dikirim sekali saat Anda menekan Stop & Proses untuk diurai jadi nominal, kategori, dan dompet yang lebih akurat, lalu rekamannya dihapus. Bila AI tidak tersedia atau Anda offline, hasil pengenal suara perangkat tetap dipakai — dan draft menunjukkan sumber hasilnya, AI atau Perangkat.
+
+## What's new in 2.88.14+334
+
+1. The voice assistant now truly listens in Indonesian. English-language phones previously made it mishear Indonesian speech; Indonesian is now tried first on every voice surface.
+2. The voice screen is now a full stage: a large orb and sound wave in the center of the display move with how loud or soft you speak, with your words appearing live below.
+3. The final result is AI-assisted: a short recording is sent once when you tap Stop & Process to be parsed into a more accurate amount, category, and wallet, then the recording is deleted. If AI is unavailable or you are offline, the on-device recognizer result is used instead — and the draft shows its source, AI or Device.
+
 ## Yang baru di 2.88.13+333
 
 1. Layar kosong sekarang punya ilustrasi baru yang digambar khusus untuk tiap menu: Utang & Piutang, Langganan terdeteksi, Budget, Dompet, Laporan, Transaksi, Target nabung, Tagihan rutin, Patungan, dan Workspace. Gambarnya satu gaya, warna zamrud dan emas khas SSR SPACE.

@@ -2,12 +2,22 @@ import 'package:flutter/services.dart';
 
 // Voice input native: SpeechRecognizer Android langsung via channel
 // `ssr_space/voice` (tanpa plugin speech_to_text). Implementasi native
-// di-inject CI ke MainActivity. Semua gagal = false (tak pernah throw).
+// di-inject CI ke MainActivity. Semua gagal = false/null (tak throw).
 //
 // Protokol channel:
-//   Dart -> native: isAvailable, start{locale?}, stop.
-//   Native -> Dart: onResult{words, final}, onError{code}, onStatus{status}.
-// Kode error: no_match, speech_timeout, permission, busy, service.
+//   Dart -> native: isAvailable, start{locale?}, stop,
+//     startRecord, stopRecord, cancelRecord.
+//   Native -> Dart: onResult{words, final}, onError{code},
+//     onStatus{status}, onRms{rms} (level suara, throttle ~50ms).
+// Kode error: no_match, speech_timeout, permission, busy, service,
+//   network, language_not_supported, language_unavailable, client,
+//   audio.
+//
+// Rekaman (hybrid 2.88.14+334): AudioRecord WAV PCM 16kHz mono di
+// cache app, maks 30 dtk, untuk dikirim sekali ke model AI saat
+// Stop & Proses lalu dihapus pemanggil. Mic bisa konflik dengan
+// recognizer di sebagian OEM (rekaman bisu/gagal) — itu BUKAN
+// kegagalan alur; pemanggil jatuh ke hasil on-device.
 class VoiceNative {
   static const channelName = 'ssr_space/voice';
 
@@ -25,17 +35,20 @@ class VoiceNative {
     }
   }
 
-  /// Mulai dengar. [localeId] null = default sistem.
+  /// Mulai dengar. [localeId] null = default sistem. [onRms]
+  /// menerima level suara recognizer (dB kasar, kira-kira -2..10)
+  /// untuk animasi waveform; boleh tak pernah dipanggil di OEM
+  /// tertentu — UI wajib punya fallback denyut halus.
   Future<bool> start({
     required void Function(String words, bool finalResult) onResult,
     required void Function(String code) onError,
     required void Function(String status) onStatus,
+    void Function(double rms)? onRms,
     String? localeId,
   }) async {
     try {
       _ch.setMethodCallHandler((call) async {
-        final args =
-            Map<String, dynamic>.from((call.arguments as Map?) ?? {});
+        final args = Map<String, dynamic>.from((call.arguments as Map?) ?? {});
         switch (call.method) {
           case 'onResult':
             onResult('${args['words'] ?? ''}', args['final'] == true);
@@ -46,12 +59,12 @@ class VoiceNative {
             final s = '${args['status'] ?? ''}';
             if (s == 'done') _listening = false;
             onStatus(s);
+          case 'onRms':
+            final r = args['rms'];
+            if (r is num) onRms?.call(r.toDouble());
         }
       });
-      final ok = await _ch.invokeMethod<bool>(
-        'start',
-        {'locale': localeId},
-      );
+      final ok = await _ch.invokeMethod<bool>('start', {'locale': localeId});
       _listening = ok ?? false;
       return _listening;
     } catch (_) {
@@ -65,5 +78,37 @@ class VoiceNative {
       await _ch.invokeMethod('stop');
     } catch (_) {}
     _listening = false;
+  }
+
+  /// Mulai rekam WAV pendamping caption live. False = tak bisa
+  /// rekam (mic konflik/izin) — alur suara tetap jalan on-device.
+  Future<bool> startRecord() async {
+    try {
+      return await _ch.invokeMethod<bool>('startRecord') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Berhenti rekam; return path file WAV di cache + amplitudo
+  /// puncak (0..32767) untuk deteksi rekaman bisu. Null bila tak
+  /// ada rekaman. Pemanggil WAJIB menghapus file sesudah proses.
+  Future<({String path, int peak})?> stopRecord() async {
+    try {
+      final r = await _ch.invokeMapMethod<String, dynamic>('stopRecord');
+      final path = r?['path']?.toString() ?? '';
+      if (path.isEmpty) return null;
+      final peak = r?['peak'];
+      return (path: path, peak: peak is num ? peak.toInt() : 0);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Batal rekam + hapus file sementaranya (tutup sheet/batal).
+  Future<void> cancelRecord() async {
+    try {
+      await _ch.invokeMethod('cancelRecord');
+    } catch (_) {}
   }
 }
