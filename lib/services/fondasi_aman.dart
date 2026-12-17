@@ -1,4 +1,4 @@
-/// Logika murni fondasi aman (P0-1): rute AI tanpa kunci bawaan,
+// Logika murni fondasi aman (P0-1): rute AI tanpa kunci bawaan,
 /// min-version kill-switch, konfirmasi hapus akun. Tanpa I/O agar
 /// bisa diuji unit.
 

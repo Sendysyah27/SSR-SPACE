@@ -932,7 +932,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
   /// OpenCode lokal dihapus di 2.82.13+280.
   Future<void> _openProvider() async {
     final storedKey = await readNineKey();
-    const hasDefaultKey = false; // P0-1: tanpa kunci bawaan
     final baseUrl = await nineBaseUrl();
     final modelName = await nineModel();
     if (!mounted) return;
@@ -995,9 +994,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                         labelText: tr('ai_nine_key'),
                         hintText: hasKey
                             ? tr('ai_nine_key_hint')
-                            : (hasDefaultKey
-                                ? tr('ai_nine_key_default_hint')
-                                : null),
+                            : null,
                       ),
                     ),
                     const SizedBox(height: SsrSpace.sm),
@@ -1054,7 +1051,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
                           onPressed: () async {
                             if (pick == 'nine' &&
                                 !hasKey &&
-                                !hasDefaultKey &&
                                 keyC.text.trim().isEmpty) {
                               setSheet(() => err = tr('ai_nine_need_key'));
                               return;
