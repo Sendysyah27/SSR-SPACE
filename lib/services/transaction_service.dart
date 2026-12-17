@@ -145,7 +145,7 @@ class TransactionService {
           .order('date', ascending: false)
           .order('created_at', ascending: false)
           .limit(100);
-      return _overlay(
+      return await _overlay(
         orgId,
         List<Map<String, dynamic>>.from(rows)
             .map(SaasTransaction.tryFromMap)
@@ -174,7 +174,7 @@ class TransactionService {
           .limit(200);
       markOnline();
       unawaited(writeTxCache(orgId, month, List<dynamic>.from(rows)));
-      return _overlay(
+      return await _overlay(
         orgId,
         List<Map<String, dynamic>>.from(rows)
             .map(SaasTransaction.tryFromMap)
@@ -188,7 +188,7 @@ class TransactionService {
       markOffline();
       final cached = await readTxCache(orgId, month);
       if (cached != null) {
-        return _overlay(
+        return await _overlay(
           orgId,
           cached
               .map(SaasTransaction.tryFromMap)
@@ -219,7 +219,7 @@ class TransactionService {
           .order('date', ascending: false)
           .order('created_at', ascending: false)
           .limit(200);
-      return _overlay(
+      return await _overlay(
         orgId,
         List<Map<String, dynamic>>.from(rows)
             .map(SaasTransaction.tryFromMap)
@@ -435,18 +435,18 @@ class TransactionService {
       if (m == null) {
         final cached = await readMixCache(orgId, month, walletId);
         if (cached != null) {
-          return _mixAdjusted(orgId, month, _mixFromMap(cached), walletId: walletId);
+          return await _mixAdjusted(orgId, month, _mixFromMap(cached), walletId: walletId);
         }
         throw StateError('month_mix: respons RPC bukan Map');
       }
       unawaited(writeMixCache(orgId, month, walletId, m));
-      return _mixAdjusted(orgId, month, _mixFromMap(m), walletId: walletId);
+      return await _mixAdjusted(orgId, month, _mixFromMap(m), walletId: walletId);
     } catch (e) {
       if (!isNetworkError(e)) rethrow;
       markOffline();
       final cached = await readMixCache(orgId, month, walletId);
       if (cached != null) {
-        return _mixAdjusted(orgId, month, _mixFromMap(cached), walletId: walletId);
+        return await _mixAdjusted(orgId, month, _mixFromMap(cached), walletId: walletId);
       }
       // Tanpa cache: agregat dari antrean saja lebih jujur daripada error.
       final only = await _mixAdjusted(

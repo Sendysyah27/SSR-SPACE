@@ -627,7 +627,7 @@ class TxOutbox {
           if ((rows as List).isEmpty) {
             // Baris sudah tidak ada di server (dihapus perangkat lain):
             // konflik nyata, tandai gagal agar user yang memutuskan.
-            throw PostgrestException(
+            throw const PostgrestException(
               message: 'transaksi tidak ditemukan di server',
               code: 'TX_GONE',
             );
