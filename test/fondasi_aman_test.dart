@@ -53,6 +53,60 @@ void main() {
     });
   });
 
+  group('timeout chat (hotfix 327)', () {
+    test('satu percobaan maks 60 dtk, bukan gantung 2 menit', () {
+      expect(aiChatAttemptTimeout.inSeconds, 60);
+      expect(aiChatMaxAttempts, 2);
+    });
+    test('gagal cepat coba lagi sekali, gagal lambat tidak diulang', () {
+      expect(
+        shouldRetryAiChat(
+            code: 'server', detail: '', attempt: 0, elapsedSeconds: 3),
+        isTrue,
+      );
+      expect(
+        shouldRetryAiChat(
+            code: 'server', detail: '', attempt: 1, elapsedSeconds: 3),
+        isFalse,
+      );
+      // Timeout 60 dtk: JANGAN retry diam (kasus ±2 menit 17 Des).
+      expect(
+        shouldRetryAiChat(
+            code: 'timeout', detail: '', attempt: 0, elapsedSeconds: 60),
+        isFalse,
+      );
+      expect(
+        shouldRetryAiChat(
+            code: 'server', detail: 'AI_UPSTREAM', attempt: 0,
+            elapsedSeconds: 25),
+        isFalse,
+      );
+    });
+    test('kuota/sesi/kunci ditolak tidak diulang', () {
+      expect(
+        shouldRetryAiChat(
+            code: 'server',
+            detail: 'Kuota AI bulan ini habis',
+            attempt: 0,
+            elapsedSeconds: 1),
+        isFalse,
+      );
+      expect(
+        shouldRetryAiChat(
+            code: 'denied', detail: '', attempt: 0, elapsedSeconds: 1),
+        isFalse,
+      );
+      expect(
+        shouldRetryAiChat(
+            code: 'server',
+            detail: 'Sesi login berakhir',
+            attempt: 0,
+            elapsedSeconds: 1),
+        isFalse,
+      );
+    });
+  });
+
   test('privacy URL publik https', () {
     expect(privacyPolicyUrl, startsWith('https://pos-ssr.site/'));
   });

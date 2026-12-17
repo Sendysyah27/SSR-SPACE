@@ -8,6 +8,7 @@ import 'ai_key_store.dart';
 import 'ai_pii.dart';
 import 'ai_soul.dart';
 import 'firebase_ai_parser.dart';
+import 'fondasi_aman.dart';
 import 'supabase_config.dart';
 
 // Mang AI via SERVER (jalur default sejak 2.82.13+280): app memanggil
@@ -32,7 +33,7 @@ import 'supabase_config.dart';
 /// Nama provider untuk tracking.
 const serverProviderName = 'mang-ai-server';
 
-const _serverTimeout = Duration(seconds: 30);
+const _serverTimeout = aiChatAttemptTimeout;
 const _serverVisionTimeout = Duration(seconds: 120);
 
 String _snip(String s, [int max = 200]) =>
@@ -132,6 +133,13 @@ Future<({String text, String provider})> aiChatViaServer(
 
   final effectiveTimeout =
       timeout ?? (hasImage ? _serverVisionTimeout : _serverTimeout);
+  // Chat teks: satu coba lagi bila timeout/upstream sibuk (maks
+  // ~90 dtk total). Vision/struk (timeout eksplisit / bergambar)
+  // tetap satu percobaan panjang seperti sebelumnya.
+  final maxAttempts =
+      (timeout == null && !hasImage) ? aiChatMaxAttempts : 1;
+  for (var attempt = 0; attempt < maxAttempts; attempt++) {
+  final sw = Stopwatch()..start();
   try {
     final res = await SupabaseConfig.client.functions
         .invoke('mang-ai-chat', body: {
@@ -151,6 +159,15 @@ Future<({String text, String provider})> aiChatViaServer(
       }
     }
     throw const AiFailure('server', '[AI] response kosong');
+  } on AiFailure catch (e) {
+    if (shouldRetryAiChat(
+        code: e.code,
+        detail: e.detail ?? '',
+        attempt: attempt,
+        elapsedSeconds: sw.elapsed.inSeconds)) {
+      continue;
+    }
+    rethrow;
   } on FunctionException catch (e) {
     final detail = _fnDetail(e.details);
     final blob = '${e.details ?? ''} $detail';
@@ -162,12 +179,30 @@ Future<({String text, String provider})> aiChatViaServer(
     if (e.status == 401) {
       throw const AiFailure('denied', '[AI] Sesi login berakhir, masuk lagi.');
     }
+    if (e.status >= 500 &&
+        shouldRetryAiChat(
+            code: 'server',
+            detail: detail,
+            attempt: attempt,
+            elapsedSeconds: sw.elapsed.inSeconds)) {
+      continue;
+    }
     throw AiFailure('server',
         '[AI] ${_snip(detail.isNotEmpty ? detail : 'server error (${e.status})')}');
   } on TimeoutException {
+    if (shouldRetryAiChat(
+        code: 'timeout',
+        detail: '',
+        attempt: attempt,
+        elapsedSeconds: sw.elapsed.inSeconds)) {
+      continue;
+    }
     throw const AiFailure('timeout', '[AI] Timeout.');
   } catch (e) {
     if (e is AiFailure) rethrow;
     throw AiFailure('server', '[AI] ${_snip(e.toString())}');
   }
+  }
+  // Tak terjangkau (loop selalu return/throw), tapi compiler butuh.
+  throw const AiFailure('timeout', '[AI] Timeout.');
 }

@@ -2966,6 +2966,15 @@ const _t = <String, Map<String, String>>{
     'en': 'The server cannot be reached right now. Try again shortly.',
   },
   'ai_state_retry': {'id': 'Coba lagi', 'en': 'Retry'},
+  'ai_typing_1': {'id': 'Mang AI lagi mikir…', 'en': 'Mang AI is thinking…'},
+  'ai_typing_2': {
+    'id': 'Masih mikir, model lagi lambat…',
+    'en': 'Still thinking, the model is slow…'
+  },
+  'ai_typing_3': {
+    'id': 'Lama banget — sebentar lagi muncul hasil atau tombol coba lagi.',
+    'en': 'Taking very long — a result or retry button will appear shortly.'
+  },
   'ai_state_plan': {'id': 'Lihat Plan', 'en': 'View plans'},
   'ai_aset_title': {'id': 'Pengaturan Asisten', 'en': 'Assistant settings'},
   'ai_aset_data': {

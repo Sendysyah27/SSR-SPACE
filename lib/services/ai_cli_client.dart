@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import 'ai_key_store.dart';
-import 'fondasi_aman.dart';
 import 'ai_nine_client.dart';
 import 'ai_pii.dart';
 import 'ai_server_client.dart';
@@ -39,7 +38,7 @@ const cliProviderName = 'zen-http';
 /// Nama provider lokal untuk tracking (label riwayat lama saja).
 const localProviderName = 'opencode-lokal';
 
-const cliTimeout = Duration(seconds: 30);
+const cliTimeout = Duration(seconds: 60);
 
 /// Timeout khusus vision scan (gambar): output JSON bisa sangat panjang
 /// (puluhan item struk) + upload base64. 120 dtk memberi ruang untuk
@@ -56,10 +55,7 @@ const _aiChannel = MethodChannel('ssr_space/ai');
 /// Provider nine: ada API key 9router. Provider server: ada sesi
 /// Supabase. Provider zen: key Zen di native.
 Future<bool> aiHasKey() async {
-  final provider = resolveAiRoute(
-    storedProvider: await aiProviderId(),
-    hasOwnNineKey: (await readNineKey()) != null,
-  );
+  final provider = await aiEffectiveProviderId();
   if (provider == 'nine') return true;
   if (provider != 'zen') {
     try {
@@ -123,10 +119,7 @@ Future<({String text, String provider})> aiChatViaCli(
     );
   }
 
-  final provider = resolveAiRoute(
-    storedProvider: await aiProviderId(),
-    hasOwnNineKey: (await readNineKey()) != null,
-  );
+  final provider = await aiEffectiveProviderId();
   if (provider == 'nine') {
     return aiChatViaNine(
       prompt,

@@ -190,7 +190,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   String? _pendingMime;
   String _lastUserText = '';
   String _dataCtx = '';
-  String _providerId = 'nine';
+  String _providerId = 'server';
 
   /// Mode chat aktif: 'catat' (parser transaksi, perilaku asli) atau
   /// 'asisten' (analis ala Ollo, batch 281C).
@@ -309,7 +309,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAskData());
-    aiProviderId().then((v) {
+    aiEffectiveProviderId().then((v) {
       if (mounted) setState(() => _providerId = v);
     });
     // Flush antrean feedback yang tertunda (best-effort, senyap).
@@ -517,8 +517,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
     unawaited(_saveSession());
     _toBottom();
     // Riwayat sesi sebagai konteks (16 turn terakhir + digest lama).
+    // Riwayat TANPA pesan yang baru ditambah (prompt di bawah sudah
+    // memuatnya; duplikat = token + latensi percuma, hotfix 327).
     final history = [
-      for (final m in _items)
+      for (final m in _items.take(_items.length - 1))
         if (m.mode == _mode)
           (mine: m.mine, text: m.image != null ? '${m.text} [gambar]' : m.text),
     ];
@@ -536,7 +538,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
           dataContext: asisten
               ? (asistenCtx == null ? null : maskPii(asistenCtx))
               : (_dataCtx.isEmpty ? null : maskPii(_dataCtx)),
-          system: asisten ? '$aiAssistantSoul $aiAssistantVizHint' : null);
+          system: asisten ? '$aiAssistantSoul $aiAssistantVizHint' : null)
+          // Pagar terakhir UI: typing tidak pernah menggantung tanpa
+          // akhir walau jalur provider macet di luar timeout-nya.
+          .timeout(Duration(seconds: img == null ? 85 : 250));
       // Sukses -> catat pemakaian kuota AI (fail-silent, tanpa blokir UI).
       // Provider 9router lokal = tanpa RPC kuota.
       if (orgId.isNotEmpty && await aiShouldRecordUsage()) {
@@ -636,6 +641,24 @@ class _AiChatScreenState extends State<AiChatScreen> {
           ));
           if (asisten) _freshReply = _items.last;
         }
+        _sending = false;
+      });
+    } on TimeoutException {
+      if (!mounted) return;
+      final asistenErr = _mode == 'asisten';
+      unawaited(ErrorReporter.capture(
+          const AiFailure('timeout', '[AI] Timeout.'),
+          StackTrace.current,
+          context: 'ai_chat_timeout'));
+      setState(() {
+        _items.add(_ChatMsg(
+          mine: false,
+          text: asistenErr ? '' : tr('ai_err_timeout'),
+          isError: true,
+          mode: _mode,
+          stateKind: asistenErr ? 'jaringan' : null,
+          errorDetail: 'timeout',
+        ));
         _sending = false;
       });
     } on AiFailure catch (e) {
@@ -1102,7 +1125,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
     try {
       final orgId = await activeOrgId();
       if (orgId.isEmpty) return const [];
-      final ws = await WalletService().list(orgId);
+      final ws = await WalletService()
+          .list(orgId)
+          .timeout(const Duration(seconds: 5));
       return [for (final w in ws) w.name];
     } catch (_) {
       return const [];
@@ -2081,18 +2106,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
                       itemCount: visible.length + (_sending ? 1 : 0),
                       itemBuilder: (_, i) {
                         if (i >= visible.length) {
-                          if (_mode == 'asisten') {
-                            return const Align(
-                              alignment: Alignment.centerLeft,
-                              child: _TypingBubble(),
-                            );
-                          }
                           return const Align(
                             alignment: Alignment.centerLeft,
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
-                              child: _TypingDots(),
-                            ),
+                            child: _TypingBubble(),
                           );
                         }
                         final m = visible[i];
@@ -2567,8 +2583,37 @@ class _FeedbackRow extends StatelessWidget {
 /// Bubble pengetikan Mode Asisten (batch 285 tahap A): indikator
 /// mengetik di dalam balon chat (pola _TypingBubble Ollo) selama
 /// menunggu jawaban Asisten. Mode Catat tidak berubah.
-class _TypingBubble extends StatelessWidget {
+class _TypingBubble extends StatefulWidget {
   const _TypingBubble();
+
+  @override
+  State<_TypingBubble> createState() => _TypingBubbleState();
+}
+
+class _TypingBubbleState extends State<_TypingBubble> {
+  Timer? _t15;
+  Timer? _t40;
+  int _stage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Progres jujur: teks berubah mengikuti lamanya menunggu,
+    // bukan titik tiga diam tanpa kabar (hotfix 327).
+    _t15 = Timer(const Duration(seconds: 15), () {
+      if (mounted) setState(() => _stage = 1);
+    });
+    _t40 = Timer(const Duration(seconds: 40), () {
+      if (mounted) setState(() => _stage = 2);
+    });
+  }
+
+  @override
+  void dispose() {
+    _t15?.cancel();
+    _t40?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2588,7 +2633,23 @@ class _TypingBubble extends StatelessWidget {
         ),
         border: Border.all(color: DribTokens.borderOf(context)),
       ),
-      child: const _TypingDots(),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const _TypingDots(),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              tr(_stage == 0
+                  ? 'ai_typing_1'
+                  : _stage == 1
+                      ? 'ai_typing_2'
+                      : 'ai_typing_3'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

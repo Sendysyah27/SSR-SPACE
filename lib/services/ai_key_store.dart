@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fondasi_aman.dart';
+
 // Kunci API OpenCode Zen di Keystore/Keychain, bukan prefs.
 // Tanpa init; semua gagal = default aman (null = mode anonim).
 // Kunci tak pernah ditampilkan mentah di UI (hanya status ***).
@@ -364,9 +366,22 @@ Future<void> setAiProviderId(String v) async {
   }
 }
 
-/// True bila provider aktif = 9router (panggilan AI tidak lewat
+/// Provider EFEKTIF (hotfix 2.88.7+327): pilihan tersimpan lama
+/// 'nine' TANPA kunci 9router sendiri otomatis pindah ke 'server'
+/// (kunci bawaan sudah keluar dari app sejak P0-1); punya kunci
+/// sendiri tetap 'nine'; 'zen' tetap pilihan pengguna. Satu sumber
+/// untuk chip label, sheet provider, kuota, dan badge — sebelumnya
+/// chip/kuota membaca pilihan mentah sehingga tetap tampil
+/// '9router' padahal eksekusi sudah lewat server.
+Future<String> aiEffectiveProviderId() async => resolveAiRoute(
+      storedProvider: await aiProviderId(),
+      hasOwnNineKey: (await readNineKey()) != null,
+    );
+
+/// True bila provider efektif = 9router (panggilan AI tidak lewat
 /// server, jadi kuota AI plan & guard server tidak berlaku).
-Future<bool> aiIsLocalProvider() async => (await aiProviderId()) == 'nine';
+Future<bool> aiIsLocalProvider() async =>
+    (await aiEffectiveProviderId()) == 'nine';
 
 // Base URL opencode serve lokal (prefs biasa, bukan rahasia).
 const _kAiBaseUrl = 'ai_base_url';

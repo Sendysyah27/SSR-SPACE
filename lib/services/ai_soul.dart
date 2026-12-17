@@ -43,8 +43,10 @@ const aiMemoryCap = 20;
 
 /// Kapasitas ringkasan percakapan penting (Memori.md dalam app).
 const aiSummaryCap = 30;
-const aiHistoryTurns = 16;
-const aiHistoryChars = 400;
+// Dipangkas hotfix 327 (latensi): 10 turn x 300 char cukup untuk
+// konteks chat; sebelumnya 16x400 ikut terkirim tiap pesan.
+const aiHistoryTurns = 10;
+const aiHistoryChars = 300;
 
 /// Ringkasan bergulir lokal untuk pesan lama (tahap 281C-3):
 /// cuplikan ekstraktif deterministik (tanpa panggilan model) agar
@@ -268,15 +270,19 @@ String aiAssistantContextBlock(
   final buf = StringBuffer(
     'Kamu sedang dalam Mode Asisten (analis), bukan Mode Catat.',
   );
+  // Latensi (hotfix 327): asisten cukup fakta/ringkasan terbaru,
+  // bukan seluruh arsip (20 fakta + 30 ringkasan) tiap pesan.
   if (memory.isNotEmpty) {
     buf.write('\nFakta tentang user:');
-    for (final m in memory.take(aiMemoryCap)) {
+    for (final m in memory.take(10)) {
       buf.write('\n- $m');
     }
   }
   if (summaries.isNotEmpty) {
     buf.write('\nRingkasan percakapan penting:');
-    for (final s in summaries.take(aiSummaryCap)) {
+    final recent =
+        summaries.length <= 8 ? summaries : summaries.sublist(summaries.length - 8);
+    for (final s in recent) {
       buf.write('\n- $s');
     }
   }

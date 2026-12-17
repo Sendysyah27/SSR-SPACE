@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.7+327
+
+1. Mang AI tidak lagi menggantung: menunggu jawaban kini ada kabar progresnya, dan bila model terlalu lama Anda dapat kartu error + tombol Coba lagi — bukan titik tiga tanpa akhir.
+2. Jawaban lebih cepat diusahakan: konteks yang dikirim dipangkas dan percobaan ulang diam-diam yang menggandakan waktu tunggu dihapus.
+3. Pengguna lama yang providernya masih 9router tanpa kunci sendiri otomatis memakai Mang AI Server, dan label providernya kini benar. Punya kunci sendiri? Tetap dipakai.
+
+## What's new in 2.88.7+327
+
+1. Mang AI no longer hangs: waiting now shows honest progress, and if the model takes too long you get an error card with a Retry button — not endless typing dots.
+2. Faster answers: the context sent to the model is trimmed and silent retries that doubled the wait are gone.
+3. Existing users still on 9router without their own key now automatically use Mang AI Server, with the correct provider label. Have your own key? It still works.
+
 ## Yang baru di 2.88.6+326
 
 1. Fondasi aman: Mang AI bawaan kini lewat server dengan akun dan kuota Anda — aplikasi tidak lagi membawa kunci AI bersama. Kunci provider milik Anda sendiri tetap bisa dipakai.

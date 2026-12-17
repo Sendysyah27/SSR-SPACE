@@ -28,12 +28,13 @@ import 'ai_key_store.dart';
 import 'ai_pii.dart';
 import 'ai_soul.dart';
 import 'firebase_ai_parser.dart' show AiFailure;
+import 'fondasi_aman.dart';
 import 'nine_prompts.dart';
 
 /// Label provider untuk tracking riwayat/telemetri.
 const nineProviderName = '9router';
 
-const nineTimeout = Duration(seconds: 60);
+const nineTimeout = aiChatAttemptTimeout;
 const nineVisionTimeout = Duration(seconds: 120);
 
 String _snip(String s, [int max = 200]) =>
@@ -147,7 +148,19 @@ Future<({String text, String provider})> aiChatViaNine(
   // backend lambat) dicoba SEKALI lagi — combo fastest memang
   // failover antar-backend, percobaan kedua sering kena backend
   // sehat (bug Mang AI 2026-12-10). Kunci ditolak/login tidak diulang.
+  // Chat teks: retry diam hanya gagal cepat (shouldRetryAiChat).
+  // Receipt/vision: perilaku lama (satu retry) tidak diubah.
+  final chatText = !isReceipt && !hasImage;
+  bool canRetry(String code, String detail, int attempt, Stopwatch sw) =>
+      chatText
+          ? shouldRetryAiChat(
+              code: code,
+              detail: detail,
+              attempt: attempt,
+              elapsedSeconds: sw.elapsed.inSeconds)
+          : attempt == 0;
   for (var attempt = 0; attempt < 2; attempt++) {
+    final sw = Stopwatch()..start();
     try {
       final res = await http
           .post(
@@ -197,7 +210,7 @@ Future<({String text, String provider})> aiChatViaNine(
         if (first is Map) text = _choiceText(first);
       }
       if (text.trim().isEmpty) {
-        if (attempt == 0) continue; // kosong -> coba backend lain.
+        if (canRetry('server', 'kosong', attempt, sw)) continue;
         throw const AiFailure(
           'server',
           '[9router] AI tidak mengembalikan teks.',
@@ -212,19 +225,20 @@ Future<({String text, String provider})> aiChatViaNine(
     } on AiFailure catch (e) {
       // Kunci ditolak & limit tidak berubah oleh retry; selain itu
       // (body bukan JSON) percobaan kedua boleh dicoba.
-      if (e.code == 'denied' || attempt == 1) rethrow;
+      if (e.code == 'denied') rethrow;
+      if (!canRetry(e.code, e.detail ?? '', attempt, sw)) rethrow;
       continue;
     } on TimeoutException {
-      if (attempt == 0) continue;
+      if (canRetry('timeout', '', attempt, sw)) continue;
       throw const AiFailure('timeout', '[9router] Timeout.');
     } on http.ClientException catch (e) {
-      if (attempt == 0) continue;
+      if (canRetry('server', e.message, attempt, sw)) continue;
       throw AiFailure(
         'server',
         '[9router] Tidak bisa menghubungi $base (${_snip(e.message)}).',
       );
     } catch (e) {
-      if (attempt == 0) continue;
+      if (canRetry('server', e.toString(), attempt, sw)) continue;
       throw AiFailure('server', '[9router] ${_snip(e.toString())}');
     }
   }
