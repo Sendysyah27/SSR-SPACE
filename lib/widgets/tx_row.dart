@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:ssr_space/services/category_icons.dart';
 import 'package:ssr_space/services/category_meta.dart';
+import 'package:ssr_space/services/brand_icon.dart';
 import 'package:ssr_space/services/wallet_brand.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/datetime.dart';
@@ -14,6 +15,7 @@ import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
+import 'package:ssr_space/widgets/brand_icon.dart';
 import 'package:ssr_space/widgets/wallet_art.dart';
 import 'package:ssr_space/theme/category_emoji.dart';
 import 'package:ssr_space/theme/tokens.dart';
@@ -102,9 +104,31 @@ class TxRow extends StatelessWidget {
     return _kindLabel;
   }
 
-  /// Tile ikon kategori 44: meta kustom user menang bila ada, selain
-  /// itu pasangan pastel `catPastelFor` dengan ikon `svgForCategory`.
+  /// Brand terdeteksi dari catatan (bukan detail struk) lalu kategori.
+  String? get _brandId {
+    final n = tx.note;
+    return detectBrandIcon([
+      if (n != null && !isReceiptDetailNote(n)) n,
+      tx.category,
+    ]);
+  }
+
+  /// Tile ikon kategori 44: logo brand asli menang bila brand
+  /// terdeteksi dari catatan/kategori; selain itu meta kustom user,
+  /// lalu pasangan pastel `catPastelFor` dengan ikon `svgForCategory`.
   Widget _posterTile(BuildContext context) {
+    final brandId = _brandId;
+    if (brandId != null) {
+      return BrandIcon(
+        id: brandId,
+        size: 44,
+        fallback: DuoIcon(
+          iconForCategory(tx.category),
+          size: 22,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      );
+    }
     return ValueListenableBuilder<Map<String, CatMeta>>(
       valueListenable: categoryMeta,
       builder: (context, metas, _) {
@@ -412,6 +436,18 @@ class TxRow extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (_brandId != null) ...[
+                    BrandIcon(
+                      id: _brandId!,
+                      size: 40,
+                      fallback: DuoIcon(
+                        iconForCategory(tx.category),
+                        size: 20,
+                        color: amountColor,
+                      ),
+                    ),
+                    const SizedBox(width: GlassSpace.md),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

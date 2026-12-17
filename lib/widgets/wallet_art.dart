@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:ssr_space/services/brand_icon.dart';
 import 'package:ssr_space/services/wallet_brand.dart';
+import 'package:ssr_space/widgets/brand_icon.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 
@@ -22,14 +24,30 @@ class WalletArt extends StatelessWidget {
   final String type;
   final double size;
 
-  /// Nama dompet: bila cocok brand, tampil badge monogram warna brand.
+  /// Nama dompet: bila cocok brand, tampil logo brand asli
+  /// (fallback badge monogram lama bila aset gagal dimuat).
   final String? name;
 
-  const WalletArt(this.type, {super.key, this.size = 22, this.name});
+  /// Ukuran logo brand; null = sama dengan [size]. Tile dompet 46
+  /// meneruskan 40 agar logo mengisi tile, badge poster tetap kecil.
+  final double? brandSize;
+
+  const WalletArt(this.type,
+      {super.key, this.size = 22, this.name, this.brandSize});
 
   @override
   Widget build(BuildContext context) {
+    final brandId = detectBrandIcon([name]);
     final brand = brandForWallet(name);
+    if (brandId != null) {
+      return BrandIcon(
+        id: brandId,
+        size: brandSize ?? size,
+        fallback: brand != null
+            ? _BrandBadge(brand: brand, size: brandSize ?? size)
+            : const SizedBox.shrink(),
+      );
+    }
     if (brand != null) return _BrandBadge(brand: brand, size: size);
     final scheme = Theme.of(context).colorScheme;
     return SvgPicture.asset(

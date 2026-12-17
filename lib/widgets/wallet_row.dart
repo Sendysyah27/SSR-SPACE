@@ -62,7 +62,7 @@ class WalletRow extends StatelessWidget {
               color: pastel.bg,
               borderRadius: BorderRadius.circular(SsrRadius.tile),
             ),
-            child: Center(child: WalletArt(type, name: name)),
+            child: Center(child: WalletArt(type, name: name, brandSize: 40)),
           ),
           const SizedBox(width: SsrSpace.md),
           Expanded(

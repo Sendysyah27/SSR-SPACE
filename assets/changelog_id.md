@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.1+321
+
+1. Ikon brand asli kini tampil di transaksi dan dompet: 132 logo bank, e-wallet, minimarket, supermarket, restoran, kopi, marketplace, transport, tagihan, hiburan, retail, dan kesehatan Indonesia. Tulis nama merchant di catatan (mis. "Indomaret", "KFC", "Starbucks") dan ikonnya muncul sendiri di riwayat; dompet bernama bank/e-wallet juga memakai logo aslinya.
+2. Transaksi tanpa brand yang dikenali tampil persis seperti sebelumnya. Data dan catatan Anda tidak berubah.
+
+## What's new in 2.88.1+321
+
+1. Real brand icons now appear in transactions and wallets: 132 Indonesian bank, e-wallet, minimarket, supermarket, restaurant, coffee, marketplace, transport, bill, entertainment, retail, and health logos. Write a merchant name in the note (e.g. "Indomaret", "KFC", "Starbucks") and its icon shows up in your history; wallets named after a bank/e-wallet use its real logo too.
+2. Transactions without a recognized brand look exactly as before. Your data and records are unchanged.
+
+Versi terpasang: 2.88.1+321.
+
 ## Yang baru di 2.88.0+320
 
 1. Beranda kini menampilkan nominal di tengah dengan dua kartu Pemasukan dan Pengeluaran di bawahnya. Ketuk kartu tetap membuka rincian periode yang dipilih.

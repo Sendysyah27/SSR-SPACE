@@ -458,7 +458,7 @@ class _SummaryCard extends StatelessWidget {
                   color: walletTypePastel(type, context).bg,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Center(child: WalletArt(type, name: name)),
+                child: Center(child: WalletArt(type, name: name, brandSize: 40)),
               ),
               const SizedBox(width: SsrSpace.md),
               Expanded(
