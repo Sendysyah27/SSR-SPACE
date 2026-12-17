@@ -932,7 +932,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   /// OpenCode lokal dihapus di 2.82.13+280.
   Future<void> _openProvider() async {
     final storedKey = await readNineKey();
-    final hasDefaultKey = defaultNineApiKey.trim().isNotEmpty;
+    const hasDefaultKey = false; // P0-1: tanpa kunci bawaan
     final baseUrl = await nineBaseUrl();
     final modelName = await nineModel();
     if (!mounted) return;

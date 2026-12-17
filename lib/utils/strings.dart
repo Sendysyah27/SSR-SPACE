@@ -3231,6 +3231,45 @@ const _t = <String, Map<String, String>>{
     'id': 'Kirim teks saja (tanpa foto)',
     'en': 'Send text only (no photo)',
   },
+  'fu_title': {'id': 'Perbarui SSR SPACE', 'en': 'Update SSR SPACE'},
+  'fu_body': {
+    'id': 'Versi ini sudah tidak didukung demi keamanan data Anda. '
+        'Data Anda tetap aman di perangkat ini; unduh versi terbaru '
+        'untuk melanjutkan.',
+    'en': 'This version is no longer supported for your data safety. '
+        'Your data stays safe on this device; download the latest '
+        'version to continue.',
+  },
+  'fu_min': {'id': 'minimum', 'en': 'minimum'},
+  'fu_button': {'id': 'Unduh versi terbaru', 'en': 'Download latest version'},
+  'st_privacy': {'id': 'Kebijakan privasi', 'en': 'Privacy policy'},
+  'st_privacy_sub': {
+    'id': 'Data apa yang diproses dan hak Anda',
+    'en': 'What data is processed and your rights',
+  },
+  'st_delete_account': {'id': 'Hapus akun', 'en': 'Delete account'},
+  'st_delete_account_sub': {
+    'id': 'Hapus akun dan data Anda permanen',
+    'en': 'Permanently delete your account and data',
+  },
+  'da_title': {'id': 'Hapus akun permanen?', 'en': 'Delete account permanently?'},
+  'da_body': {
+    'id': 'Akun dan workspace milik Anda sendiri dihapus permanen dari '
+        'server dan tidak bisa dipulihkan. Workspace bersama tetap ada '
+        'untuk anggota lain. Ketik HAPUS untuk melanjutkan.',
+    'en': 'Your account and your own workspaces will be permanently '
+        'deleted from the server and cannot be restored. Shared '
+        'workspaces remain for other members. Type HAPUS to continue.',
+  },
+  'da_pin': {'id': 'PIN aplikasi Anda', 'en': 'Your app PIN'},
+  'da_confirm': {'id': 'Hapus permanen', 'en': 'Delete permanently'},
+  'da_cancel': {'id': 'Batal', 'en': 'Cancel'},
+  'da_wrong_pin': {'id': 'PIN salah.', 'en': 'Wrong PIN.'},
+  'da_failed': {
+    'id': 'Gagal menghapus akun. Coba lagi saat online.',
+    'en': 'Could not delete the account. Try again when online.',
+  },
+  'wl_privacy': {'id': 'Baca kebijakan privasi', 'en': 'Read the privacy policy'},
 };
 
 String tr(String key) => _t[key]?[localeCode.value] ?? _t[key]?['id'] ?? key;

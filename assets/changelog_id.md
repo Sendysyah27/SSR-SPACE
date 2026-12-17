@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.6+326
+
+1. Fondasi aman: Mang AI bawaan kini lewat server dengan akun dan kuota Anda — aplikasi tidak lagi membawa kunci AI bersama. Kunci provider milik Anda sendiri tetap bisa dipakai.
+2. Hapus akun tersedia di Pengaturan → Keamanan, dengan konfirmasi berlapis. Kebijakan privasi publik bisa dibaca dari Pengaturan dan layar sambutan.
+3. Aplikasi kini bisa memberi tahu bila versi terlalu lama demi keamanan data; data Anda tidak dihapus.
+
+## What's new in 2.88.6+326
+
+1. Safer foundation: built-in Mang AI now runs through the server with your account and quota — the app no longer carries a shared AI key. Your own provider key still works.
+2. Account deletion is available in Settings → Security with layered confirmation. The public privacy policy is linked from Settings and the welcome screen.
+3. The app can now flag versions that are too old for data safety; your data is never deleted by this check.
+
 ## Yang baru di 2.88.5+325
 
 1. Pengguna baru kini disambut satu layar ringkas dan bisa langsung "Mulai catat" tanpa daftar — catatan pertama tersimpan aman di HP ini dengan dompet Kas yang sudah siap.

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import 'ai_key_store.dart';
+import 'fondasi_aman.dart';
 import 'ai_nine_client.dart';
 import 'ai_pii.dart';
 import 'ai_server_client.dart';
@@ -55,8 +56,11 @@ const _aiChannel = MethodChannel('ssr_space/ai');
 /// Provider nine: ada API key 9router. Provider server: ada sesi
 /// Supabase. Provider zen: key Zen di native.
 Future<bool> aiHasKey() async {
-  final provider = await aiProviderId();
-  if (provider == 'nine') return (await effectiveNineKey()) != null;
+  final provider = resolveAiRoute(
+    storedProvider: await aiProviderId(),
+    hasOwnNineKey: (await readNineKey()) != null,
+  );
+  if (provider == 'nine') return true;
   if (provider != 'zen') {
     try {
       return SupabaseConfig.client.auth.currentSession != null;
@@ -119,7 +123,10 @@ Future<({String text, String provider})> aiChatViaCli(
     );
   }
 
-  final provider = await aiProviderId();
+  final provider = resolveAiRoute(
+    storedProvider: await aiProviderId(),
+    hasOwnNineKey: (await readNineKey()) != null,
+  );
   if (provider == 'nine') {
     return aiChatViaNine(
       prompt,

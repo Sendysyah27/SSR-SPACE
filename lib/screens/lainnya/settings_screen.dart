@@ -8,7 +8,11 @@ import 'package:ssr_space/services/plan_limits.dart';
 import 'package:ssr_space/services/ai_cli_client.dart';
 import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/services/biometric_auth.dart';
+import 'package:ssr_space/screens/auth/splash_screen.dart';
 import 'package:ssr_space/services/currency.dart';
+import 'package:ssr_space/services/delete_account_service.dart';
+import 'package:ssr_space/services/fondasi_aman.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:ssr_space/services/pin_link_verify.dart';
 import 'package:ssr_space/services/reminder_service.dart';
 import 'package:ssr_space/services/session_service.dart';
@@ -25,6 +29,7 @@ import 'package:ssr_space/utils/app_info.dart';
 import 'package:ssr_space/utils/datetime.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/labeled_section_card.dart';
+import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/theme/tokens.dart';
 import 'package:ssr_space/widgets/premium/premium_section_header.dart';
@@ -239,6 +244,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Container(key: _pinKey, child: const _PinCard()),
           const SizedBox(height: SsrSpace.md),
           const _BiometricCard(),
+          const SizedBox(height: SsrSpace.md),
+          const _PrivacyCard(),
+          const SizedBox(height: SsrSpace.md),
+          const _DeleteAccountCard(),
           const SizedBox(height: SsrSpace.md),
           const _VersionCard(),
         ],
@@ -1874,6 +1883,143 @@ class _NewPinFormState extends State<_NewPinForm> {
           onPressed: widget.onSave,
         ),
       ],
+    );
+  }
+}
+
+/// Tautan kebijakan privasi publik (P0-1).
+class _PrivacyCard extends StatelessWidget {
+  const _PrivacyCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return SectionCard(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.privacy_tip_outlined),
+        title: Text(tr('st_privacy')),
+        subtitle: Text(tr('st_privacy_sub')),
+        trailing: const Icon(Icons.open_in_new, size: 18),
+        onTap: () => launchUrl(
+          Uri.parse(privacyPolicyUrl),
+          mode: LaunchMode.externalApplication,
+        ),
+      ),
+    );
+  }
+}
+
+/// Hapus akun permanen (P0-1): konfirmasi ketik HAPUS + PIN bila ada.
+class _DeleteAccountCard extends StatelessWidget {
+  const _DeleteAccountCard();
+
+  Future<void> _confirm(BuildContext context) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!context.mounted) return;
+    final session = SessionService(prefs);
+    final needPin = session.hasPin;
+    final typeC = TextEditingController();
+    final pinC = TextEditingController();
+    var busy = false;
+    var err = '';
+    final done = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          title: Text(tr('da_title')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr('da_body')),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: typeC,
+                  autocorrect: false,
+                  decoration: const InputDecoration(hintText: 'HAPUS'),
+                  onChanged: (_) => setDlg(() {}),
+                ),
+                if (needPin) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: pinC,
+                    obscureText: true,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: tr('da_pin')),
+                  ),
+                ],
+                if (err.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(err,
+                      style: TextStyle(
+                          color: Theme.of(ctx).colorScheme.error)),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.pop(ctx, false),
+              child: Text(tr('da_cancel')),
+            ),
+            FilledButton(
+              onPressed: busy || !deleteConfirmValid(typeC.text)
+                  ? null
+                  : () async {
+                      setDlg(() {
+                        busy = true;
+                        err = '';
+                      });
+                      if (needPin && !await session.verifyPin(pinC.text)) {
+                        setDlg(() {
+                          busy = false;
+                          err = tr('da_wrong_pin');
+                        });
+                        return;
+                      }
+                      try {
+                        await deleteMyAccount();
+                        if (ctx.mounted) Navigator.pop(ctx, true);
+                      } catch (_) {
+                        setDlg(() {
+                          busy = false;
+                          err = tr('da_failed');
+                        });
+                      }
+                    },
+              child: Text(tr('da_confirm')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (done == true && context.mounted) {
+      final prefs2 = await SharedPreferences.getInstance();
+      if (!context.mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => SplashScreen(session: SessionService(prefs2)),
+        ),
+        (_) => false,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SectionCard(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(Icons.delete_forever_outlined, color: scheme.error),
+        title: Text(tr('st_delete_account'),
+            style: TextStyle(color: scheme.error)),
+        subtitle: Text(tr('st_delete_account_sub')),
+        onTap: () => _confirm(context),
+      ),
     );
   }
 }

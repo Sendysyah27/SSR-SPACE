@@ -1,7 +1,7 @@
 name: ssr_space
 description: SSR SPACE - Simple. Secure. Reliable. Your Finance Space. Pencatatan keuangan multi-dompet dengan workspace bersama dan auto-track notifikasi bank.
 publish_to: 'none'
-version: 2.88.5+325
+version: 2.88.6+326
 environment:
   sdk: '>=3.11.0 <4.0.0'
 dependencies:
@@ -63,6 +63,8 @@ dependencies:
   timezone: ^0.11.1
   intl: ^0.19.0
   supabase_flutter: ^2.5.0
+  # Buka tautan eksternal (kebijakan privasi, unduh update).
+  url_launcher: ^6.3.1
 # Pin implementasi Android shared_preferences ke versi terbukti (build 2.74):
 # 2.5.0 menambah registrar Pigeon yang di-strip R8 full-mode -> layar putih.
 # Keep-rule R8 di apk.yml tetap dipasang sebagai sabuk kedua.

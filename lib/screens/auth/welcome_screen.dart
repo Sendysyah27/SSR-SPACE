@@ -3,7 +3,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/screens/auth/auth_screen.dart';
 import 'package:ssr_space/screens/auth/feature_intro_screen.dart';
 import 'package:ssr_space/screens/guest/guest_home_screen.dart';
+import 'package:ssr_space/services/fondasi_aman.dart';
 import 'package:ssr_space/services/guest_store.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:ssr_space/services/session_service.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/strings.dart';
@@ -131,7 +133,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              Center(
+                child: TextButton(
+                  onPressed: () => launchUrl(
+                    Uri.parse(privacyPolicyUrl),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  child: Text(tr('wl_privacy')),
+                ),
+              ),
               PrimaryButton(
                 label: tr('wl_start'),
                 loading: _busy,

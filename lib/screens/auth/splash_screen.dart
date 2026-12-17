@@ -16,7 +16,9 @@ import 'package:ssr_space/screens/auth/set_password_screen.dart';
 import 'package:ssr_space/screens/shell/main_shell.dart';
 import 'package:ssr_space/screens/auth/welcome_screen.dart';
 import 'package:ssr_space/screens/guest/guest_home_screen.dart';
+import 'package:ssr_space/screens/auth/force_update_screen.dart';
 import 'package:ssr_space/services/guest_store.dart';
+import 'package:ssr_space/services/min_version_service.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:uuid/uuid.dart';
 import 'package:ssr_space/screens/auth/intro_consent_screen.dart';
@@ -70,6 +72,17 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _boot() async {
     setState(() => failed = false);
     try {
+      // P0-1 kill-switch: versi di bawah minimum server -> wajib
+      // update. Fail-open saat offline tanpa cache wajib.
+      final mv = await checkMinVersion();
+      if (!mounted) return;
+      if (mv.blocked) {
+        await _go(ForceUpdateScreen(
+          minVersionName: mv.minVersionName,
+          updateUrl: mv.updateUrl,
+        ));
+        return;
+      }
       await Future.delayed(const Duration(milliseconds: 300));
       if (!mounted) return;
       // Link awal (mis. ketukan email lupa-password): tukar dulu sebelum

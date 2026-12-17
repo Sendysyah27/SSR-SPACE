@@ -190,11 +190,10 @@ Future<String?> effectiveNineKey() async {
       boundBase: p.getString(_kNineKeyBase),
       storedBasePref: p.getString(_kNineBase) ?? '',
       effectiveBase: await nineBaseUrl(),
-      defaultKey: defaultNineApiKey,
+      defaultKey: '',
     );
   } catch (_) {
-    final d = defaultNineApiKey.trim();
-    return d.isEmpty ? null : d;
+    return null;
   }
 }
 
@@ -240,11 +239,9 @@ const _kNineModel = 'ai_nine_model';
 const defaultNineBaseUrl = 'https://router.pos-ssr.site';
 const defaultNineModel = 'fastest';
 
-/// Default API key 9router publik untuk pengguna publik. Diisi CI dari
-/// GitHub Secret SSR_NINE_DEFAULT_KEY (--dart-define); TIDAK PERNAH
-/// ditulis di repo (aturan AGENTS.md §7.4). Kosong = tanpa default.
-const defaultNineApiKey =
-    String.fromEnvironment('SSR_NINE_DEFAULT_KEY', defaultValue: '');
+/// P0-1 (2.88.6+326): kunci AI bawaan bersama DIHAPUS dari app.
+/// Jalur bawaan = server (EF mang-ai-chat, JWT + kuota). 9router
+/// hanya untuk kunci milik pengguna sendiri.
 
 /// Murni: normalisasi base 9router. Klien selalu menambah `/v1/...`
 /// sendiri (`ai_nine_client`), jadi base TIDAK boleh berakhiran `/v1`
@@ -351,9 +348,9 @@ Future<String> aiProviderId() async {
     if (v == 'nine') return 'nine';
     if (v == 'zen') return 'zen';
     if (v == 'server') return 'server';
-    return 'nine';
+    return 'server';
   } catch (_) {
-    return 'nine';
+    return 'server';
   }
 }
 
