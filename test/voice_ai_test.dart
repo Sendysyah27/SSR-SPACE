@@ -107,7 +107,7 @@ void main() {
   });
 
   test('JSON rusak tapi transkrip AI ada: parse lokal, sumber ai', () {
-    final raw = '{"transcript":"gaji 5 juta masuk BCA","amount":';
+    const raw = '{"transcript":"gaji 5 juta masuk BCA","amount":';
     final chosen = chooseVoiceFallback(
       aiTranscript: extractVoiceTranscript(raw),
       heard: 'Morgan Lewis',
