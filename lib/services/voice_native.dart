@@ -109,6 +109,8 @@ class VoiceNative {
   Future<void> cancelRecord() async {
     try {
       await _ch.invokeMethod('cancelRecord');
-    } catch (_) {}
+    } catch (_) {
+      // best-effort: batal rekam gagal tak boleh mengganggu tutup sheet
+    }
   }
 }

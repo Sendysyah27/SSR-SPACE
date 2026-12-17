@@ -231,7 +231,9 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
         }
         try {
           await File(rec.path).delete();
-        } catch (_) {}
+        } catch (_) {
+          // best-effort: file cache dibersihkan sistem bila gagal hapus
+        }
       }
     }
     if (!mounted || _cancelled) {
