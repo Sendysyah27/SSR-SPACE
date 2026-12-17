@@ -113,7 +113,7 @@ const brandIconKeywords = <String, String>{
   'circle k': 'circle-k',
   'mcdonald': 'mcdonalds',
   'pizzahut': 'pizza-hut',
-  'domino's': 'dominos',
+  'domino\'s': 'dominos',
   'marugame': 'marugame',
   'bakmi gm': 'bakmi-gm',
   'richeese': 'richeese',
