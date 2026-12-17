@@ -2114,7 +2114,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                       itemCount: visible.length + (_sending ? 1 : 0),
                       itemBuilder: (_, i) {
                         if (i >= visible.length) {
-                          return const Align(
+                          return Align(
                             alignment: Alignment.centerLeft,
                             child: _TypingBubble(
                               tryingOther: _tryingOtherModel),
