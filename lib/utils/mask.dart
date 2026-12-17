@@ -23,3 +23,9 @@ Future<void> setMaskAmounts(bool value) async {
 /// mode menyala. Default IDR identik dengan rp().
 String amt(num value) =>
     maskAmounts.value ? CurrencyService.placeholder() : CurrencyService.format(value);
+
+/// Versi ringkas [amt] untuk sumbu/label grafik; ikut tersamar saat
+/// privacy mode menyala.
+String amtCompact(num value) => maskAmounts.value
+    ? CurrencyService.placeholder()
+    : CurrencyService.formatCompact(value);

@@ -196,3 +196,17 @@ Color metaSlotColor(BuildContext context, int index) {
   }
   return (bg: const Color(0xFFD6E7FF), fg: const Color(0xFF2E6BE6));
 }
+
+/// Pasangan warna tile kategori sadar tema: terang = pastel
+/// [catPastelFor] apa adanya; gelap = tint gelap dari warna ikon +
+/// ikon diterangkan, supaya tile menyatu dengan permukaan gelap
+/// (bukan "lubang terang" pastel di layar hitam).
+({Color bg, Color fg}) catTileFor(BuildContext context, String? category) {
+  final p = catPastelFor(category);
+  if (Theme.of(context).brightness != Brightness.dark) return p;
+  final hsl = HSLColor.fromColor(p.fg);
+  final fg = hsl
+      .withLightness((hsl.lightness + 0.22).clamp(0.0, 0.80))
+      .toColor();
+  return (bg: p.fg.withValues(alpha: 0.20), fg: fg);
+}

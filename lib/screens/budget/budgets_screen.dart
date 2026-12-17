@@ -859,7 +859,7 @@ class _BudgetCard extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: catPastelFor(b.category).bg,
+                  color: catTileFor(context, b.category).bg,
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: Center(
@@ -868,7 +868,7 @@ class _BudgetCard extends StatelessWidget {
                     width: 18,
                     height: 18,
                     colorFilter: ColorFilter.mode(
-                      catPastelFor(b.category).fg,
+                      catTileFor(context, b.category).fg,
                       BlendMode.srcIn,
                     ),
                   ),

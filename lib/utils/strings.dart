@@ -32,6 +32,11 @@ const _t = <String, Map<String, String>>{
   },
   // Beranda
   'beranda_recent': {'id': 'Transaksi terbaru', 'en': 'Recent transactions'},
+  'beranda_chart_out': {'id': 'Pengeluaran', 'en': 'Spending'},
+  'beranda_chart_hint': {
+    'id': 'Ketuk batang untuk lihat nominal',
+    'en': 'Tap a bar to see the amount',
+  },
   'beranda_empty_t': {
     'id': 'Belum ada transaksi bulan ini',
     'en': 'No transactions this month yet',

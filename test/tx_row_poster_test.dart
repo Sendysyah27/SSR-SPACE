@@ -22,6 +22,8 @@ SaasTransaction _tx({
   String? category = 'Transportasi',
   String? note = 'Bensin Pertamax Fortuner',
   String? createdAt = '2026-12-16T01:20:00',
+  String? createdBy,
+  String? walletId = 'w1',
 }) {
   return SaasTransaction(
     id: 't1',
@@ -32,6 +34,8 @@ SaasTransaction _tx({
     note: note,
     createdAt: createdAt,
     date: '2026-12-16',
+    createdBy: createdBy,
+    walletId: walletId,
   );
 }
 
@@ -113,7 +117,10 @@ void main() {
   testWidgets('poster: tx tanpa dompet tetap tampilkan chip peringatan', (
     tester,
   ) async {
-    await _pumpRow(tester, TxRow(tx: _tx(), poster: true, currentUserId: 'me'));
+    await _pumpRow(
+      tester,
+      TxRow(tx: _tx(walletId: null), poster: true, currentUserId: 'me'),
+    );
     expect(find.text(tr('tx_nowallet')), findsOneWidget);
   });
 
@@ -126,5 +133,93 @@ void main() {
     );
     expect(find.text('BCA'), findsNothing);
     expect(find.textContaining('300.000'), findsWidgets);
+  });
+
+  testWidgets('poster: logo tile sama dengan dompet tidak dobel', (tester) async {
+    await _pumpRow(
+      tester,
+      TxRow(
+        tx: _tx(note: 'Otomatis dari myBCA', category: 'Lainnya'),
+        poster: true,
+        walletName: 'BCA',
+        currentUserId: 'me',
+      ),
+    );
+    expect(
+      find.byWidgetPredicate((w) => w is BrandIcon && w.id == 'bca'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('poster: badge dompet beda brand tetap tampil', (tester) async {
+    await _pumpRow(
+      tester,
+      TxRow(
+        tx: _tx(note: 'Belanja Indomaret', category: 'Belanja'),
+        poster: true,
+        walletName: 'BCA',
+        currentUserId: 'me',
+      ),
+    );
+    expect(
+      find.byWidgetPredicate((w) => w is BrandIcon && w.id == 'indomaret'),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate((w) => w is BrandIcon && w.id == 'bca'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('poster: chip Kamu tidak tampil, anggota lain tampil',
+      (tester) async {
+    await _pumpRow(
+      tester,
+      TxRow(tx: _tx(createdBy: 'me'), poster: true, currentUserId: 'me'),
+    );
+    expect(find.text(tr('sp_by_you')), findsNothing);
+    await _pumpRow(
+      tester,
+      TxRow(
+        tx: _tx(createdBy: 'anggota-lain-1234'),
+        poster: true,
+        currentUserId: 'me',
+      ),
+    );
+    expect(find.textContaining('Anggota'), findsWidgets);
+  });
+
+  testWidgets('default: tile selalu ada, alignment judul konsisten',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: Column(
+            children: [
+              TxRow(
+                tx: _tx(note: 'Otomatis dari myBCA', category: 'Lainnya'),
+                currentUserId: 'me',
+              ),
+              TxRow(
+                tx: _tx(note: 'Belanja sayur', category: 'Belanja'),
+                currentUserId: 'me',
+              ),
+              TxRow(
+                tx: _tx(note: null, category: null),
+                currentUserId: 'me',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final titles = find.textContaining(tr('tx_out'));
+    expect(titles, findsNWidgets(3));
+    final dx = [
+      for (var i = 0; i < 3; i++) tester.getTopLeft(titles.at(i)).dx,
+    ];
+    expect(dx[1], dx[0]);
+    expect(dx[2], dx[0]);
   });
 }

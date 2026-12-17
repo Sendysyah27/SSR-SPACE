@@ -1,5 +1,21 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.2+322
+
+1. Beranda lebih ramping: pengguna yang belum pernah menyusun dashboard kini melihat 6 kartu inti (status budget, jatah harian, kekayaan bersih, peringatan pace, target, pengingat tagihan); kartu lain bisa ditampilkan lagi lewat tombol Susun. Susunan yang sudah Anda atur sendiri tidak berubah. Transaksi terbaru di Beranda dibatasi 10 baris dengan tombol Lihat semua.
+2. Grafik pengeluaran Beranda kini punya sumbu nilai ringkas (mis. Rp 4,2 jt), batang periode berjalan disorot, dan ketuk batang untuk melihat nominalnya.
+3. Daftar transaksi lebih rapi: logo bank/e-wallet tidak lagi muncul dua kali dalam satu baris, setiap baris selalu punya ikon di kiri (brand, kategori, atau arah) sehingga teks sejajar, chip "Kamu" tidak lagi memenuhi baris (pencatat hanya tampil bila anggota lain), dan tile kategori di mode gelap menyatu dengan latar.
+4. Data dan catatan Anda tidak berubah.
+
+## What's new in 2.88.2+322
+
+1. A leaner Home: if you have never arranged the dashboard, you now see 6 core cards (budget status, daily allowance, net worth, pace warning, goals, bill reminders); the rest can be shown again via Arrange. Your own arrangement is untouched. Recent transactions on Home are capped at 10 rows with a See all button.
+2. The Home spending chart now has a compact value axis (e.g. Rp 4,2 jt), highlights the current period bar, and tapping a bar shows its amount.
+3. Tidier transaction lists: a bank/e-wallet logo no longer appears twice in one row, every row always has a left icon (brand, category, or direction) so text stays aligned, the "You" chip no longer fills every row (the recorder shows only for other members), and category tiles blend into dark mode.
+4. Your data and records are unchanged.
+
+Versi terpasang: 2.88.2+322.
+
 ## Yang baru di 2.88.1+321
 
 1. Ikon brand asli kini tampil di transaksi dan dompet: 132 logo bank, e-wallet, minimarket, supermarket, restoran, kopi, marketplace, transport, tagihan, hiburan, retail, dan kesehatan Indonesia. Tulis nama merchant di catatan (mis. "Indomaret", "KFC", "Starbucks") dan ikonnya muncul sendiri di riwayat; dompet bernama bank/e-wallet juga memakai logo aslinya.

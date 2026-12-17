@@ -259,7 +259,15 @@ double monthlyLimitFactor(HomePeriod p) {
 class PeriodBar {
   final String label;
   final double value;
-  const PeriodBar({required this.label, required this.value});
+
+  /// True bila bucket ini memuat hari/jam berjalan (periode aktif
+  /// yang sedang berjalan) — grafik menyorot batang ini.
+  final bool isCurrent;
+  const PeriodBar({
+    required this.label,
+    required this.value,
+    this.isCurrent = false,
+  });
 }
 
 /// Bucket belanja (out, non-tabungan — pemanggil menyaring) per periode.
@@ -271,6 +279,7 @@ List<PeriodBar> periodBars({
   required List<WeeklyTx> txs,
   required HomePeriod period,
   required String Function(String) tr,
+  DateTime? now,
 }) {
   List<PeriodBar> build(
     int count,
@@ -285,9 +294,11 @@ List<PeriodBar> periodBars({
       if (i < 0 || i >= count) continue;
       sums[i] += t.amount;
     }
+    final at = now ?? DateTime.now();
+    final cur = period.containsToday(at) ? index(at) : -1;
     return [
       for (var i = 0; i < count; i++)
-        PeriodBar(label: label(i), value: sums[i]),
+        PeriodBar(label: label(i), value: sums[i], isCurrent: i == cur),
     ];
   }
 

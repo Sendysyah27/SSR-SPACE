@@ -324,6 +324,8 @@ class BerandaScreenState extends State<BerandaScreen> {
   /// Bucket insight per periode (dari baris rentang futs[10], bukan
   /// dari items 100 baris — lihat _load).
   List<PeriodBar> periodBarsData = const [];
+  int? _selectedBar;
+  HomePeriod? _selectedBarPeriod;
 
   /// True bila baris rentang mentok limit 500 (angka hero batas bawah).
   bool figTruncated = false;
@@ -561,10 +563,15 @@ class BerandaScreenState extends State<BerandaScreen> {
       final prefs = await SharedPreferences.getInstance();
       if (!alive()) return;
       try {
-        dashOrder = parseDashboardOrder(
-          prefs.getStringList('dashboard_order'),
+        final rawDashOrder = prefs.getStringList('dashboard_order');
+        final rawDashHidden = prefs.getStringList('dashboard_hidden');
+        dashOrder = parseDashboardOrder(rawDashOrder);
+        // Belum pernah atur = default ramping 6 kartu inti; yang sudah
+        // menyusun sendiri tidak di-reset.
+        dashHidden = resolveDashboardHidden(
+          rawOrder: rawDashOrder,
+          rawHidden: rawDashHidden,
         );
-        dashHidden = (prefs.getStringList('dashboard_hidden') ?? []).toSet();
       } catch (_) {}
       final orgId = prefs.getString('active_org_id') ?? '';
       if (orgId.isEmpty) {
@@ -1606,28 +1613,57 @@ class BerandaScreenState extends State<BerandaScreen> {
     );
   }
 
-  /// Kartu bucket insight per periode (batch pill 2.83.1+303): batang
-  /// belanja per jam (Hari), per hari (Minggu), per minggu (Bulan),
-  /// per bulan (Tahun), otomatis (Kalender). Selalu tampil supaya
-  /// ganti pill langsung kelihatan — kosong = teks jujur, bukan hilang.
+  /// Kartu grafik pengeluaran per periode: batang berlebar maks,
+  /// sumbu nilai ringkas + gridline, batang berjalan disorot penuh
+  /// (lainnya redup), ketuk batang untuk nominalnya. Kosong = teks
+  /// jujur. Data hanya pengeluaran non-tabungan (penyaringan di
+  /// pemanggil) — judul kartu menyatakannya eksplisit.
   Widget _periodBarsCard() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final bars = periodBarsData;
     final total = bars.fold<double>(0, (s, b) => s + b.value);
     final max = bars.fold<double>(0, (m, b) => b.value > m ? b.value : m);
-    // Label sumbu: semua bila <=12 batang, kalau tidak tiap ke-n.
     final step = bars.length <= 12 ? 1 : (bars.length / 8).ceil();
+    final sel = (_selectedBar != null &&
+            _selectedBar! < bars.length &&
+            _selectedBarPeriod == _period())
+        ? _selectedBar
+        : null;
+    final curIdx = bars.indexWhere((b) => b.isCurrent);
+    final focus = sel ?? (curIdx >= 0 ? curIdx : null);
+    final axisStyle = theme.textTheme.labelSmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
     return DribCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  _periodLabel(),
-                  style: theme.textTheme.titleSmall,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${tr('beranda_chart_out')} \u00b7 ${_periodLabel()}',
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      focus != null
+                          ? '${bars[focus].label} \u00b7 ${amt(bars[focus].value)}'
+                          : tr('beranda_chart_hint'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontFeatures: const [
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Text(
@@ -1648,50 +1684,111 @@ class BerandaScreenState extends State<BerandaScreen> {
             )
           else ...[
             SizedBox(
-              height: 96,
+              height: 112,
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final b in bars)
-                    Expanded(
-                      child: Padding(
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 2),
-                        child: Align(
-                          alignment: Alignment.bottomCenter,
-                          child: FractionallySizedBox(
-                            heightFactor:
-                                b.value <= 0 ? 0.02 : b.value / max,
+                  SizedBox(
+                    width: 64,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(amtCompact(max), style: axisStyle),
+                        Text(amtCompact(max / 2), style: axisStyle),
+                        Text(amtCompact(0), style: axisStyle),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        // Gridline di maks / tengah / dasar.
+                        for (final f in const [0.0, 0.5, 1.0])
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: f * 108,
                             child: Container(
-                              decoration: BoxDecoration(
-                                color: scheme.primary,
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(3),
-                                ),
-                              ),
+                              height: 1,
+                              color: scheme.outlineVariant
+                                  .withValues(alpha: 0.5),
                             ),
                           ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            for (var i = 0; i < bars.length; i++)
+                              Expanded(
+                                child: Semantics(
+                                  button: true,
+                                  label:
+                                      '${bars[i].label}: ${amt(bars[i].value)}',
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () => setState(() {
+                                      _selectedBar = i;
+                                      _selectedBarPeriod = _period();
+                                    }),
+                                    child: Align(
+                                      alignment: Alignment.bottomCenter,
+                                      child: Container(
+                                        width: 28,
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 28,
+                                        ),
+                                        height: bars[i].value <= 0
+                                            ? 3
+                                            : 4 + 104 * (bars[i].value / max),
+                                        decoration: BoxDecoration(
+                                          color: bars[i].value <= 0
+                                              ? scheme.primary
+                                                  .withValues(alpha: 0.18)
+                                              : (i == focus
+                                                  ? scheme.primary
+                                                  : scheme.primary
+                                                      .withValues(alpha: 0.35)),
+                                          borderRadius:
+                                              const BorderRadius.vertical(
+                                            top: Radius.circular(4),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.only(left: 72),
+              child: Row(
+                children: [
+                  for (var i = 0; i < bars.length; i++)
+                    Expanded(
+                      child: Text(
+                        i % step == 0 ? bars[i].label : '',
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: i == focus
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant,
+                          fontWeight:
+                              i == focus ? FontWeight.w700 : FontWeight.w400,
                         ),
                       ),
                     ),
                 ],
               ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                for (var i = 0; i < bars.length; i++)
-                  Expanded(
-                    child: Text(
-                      i % step == 0 ? bars[i].label : '',
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-              ],
             ),
           ],
         ],
@@ -1979,29 +2076,55 @@ class BerandaScreenState extends State<BerandaScreen> {
             ),
           )
         else
-          for (final b in buckets.take(7)) ...[
-            DayHeader(
-              dateKey: b.key,
-              count: b.items.length,
-              net: dayNet(b.items),
-            ),
-            for (var i = 0; i < b.items.take(5).length; i++) ...[
-              DribCard(
-                padding: EdgeInsets.zero,
-                child: TxRow(
-                  tx: b.items[i],
-                  poster: true,
-                  walletName: walletNameById[b.items[i].walletId],
-                  onTap: () => _openTxDetail(b.items[i]),
-                ),
-              ),
-              if (i < b.items.take(5).length - 1)
-                const SizedBox(height: SsrSpace.sm),
-            ],
-            const SizedBox(height: SsrSpace.md),
-          ],
+          ..._recentSection(buckets),
       ],
     );
+  }
+
+  /// Transaksi terakhir Beranda: maks 10 baris total lintas hari
+  /// (bukan 7 hari x 5), sisanya lewat tombol Lihat semua ke tab
+  /// Transaksi periode ini.
+  List<Widget> _recentSection(List<DayBucket> buckets) {
+    const cap = 10;
+    var shown = 0;
+    final total = buckets.fold<int>(0, (s, b) => s + b.items.length);
+    final rows = <Widget>[];
+    for (final b in buckets) {
+      if (shown >= cap) break;
+      final take = b.items.take(cap - shown).toList();
+      rows.add(
+        DayHeader(dateKey: b.key, count: b.items.length, net: dayNet(b.items)),
+      );
+      for (var i = 0; i < take.length; i++) {
+        rows.add(
+          DribCard(
+            padding: EdgeInsets.zero,
+            child: TxRow(
+              tx: take[i],
+              poster: true,
+              walletName: walletNameById[take[i].walletId],
+              onTap: () => _openTxDetail(take[i]),
+            ),
+          ),
+        );
+        if (i < take.length - 1) {
+          rows.add(const SizedBox(height: SsrSpace.sm));
+        }
+      }
+      rows.add(const SizedBox(height: SsrSpace.md));
+      shown += take.length;
+    }
+    if (total > shown) {
+      rows.add(
+        Center(
+          child: TextButton(
+            onPressed: _openMonthTx,
+            child: Text(tr('r_see_all')),
+          ),
+        ),
+      );
+    }
+    return rows;
   }
 
   /// Hero Paper Ledger: satu permukaan terangkat, nominal sebagai fokus.

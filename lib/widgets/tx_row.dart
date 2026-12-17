@@ -113,27 +113,41 @@ class TxRow extends StatelessWidget {
     ]);
   }
 
-  /// Tile ikon kategori 44: logo brand asli menang bila brand
-  /// terdeteksi dari catatan/kategori; selain itu meta kustom user,
-  /// lalu pasangan pastel `catPastelFor` dengan ikon `svgForCategory`.
-  Widget _posterTile(BuildContext context) {
+  /// Tile ikon kategori: logo brand asli menang bila brand terdeteksi
+  /// dari catatan/kategori; selain itu meta kustom user, lalu tile
+  /// kategori sadar tema `catTileFor` dengan ikon `svgForCategory`.
+  /// Kategori kosong = tile arah (masuk/keluar/transfer) bertint
+  /// warna nominal, supaya SETIAP baris selalu punya tile seukuran.
+  Widget _tile(BuildContext context, double size) {
     final brandId = _brandId;
     if (brandId != null) {
       return BrandIcon(
         id: brandId,
-        size: 44,
+        size: size,
         fallback: DuoIcon(
           iconForCategory(tx.category),
-          size: 22,
+          size: size / 2,
           color: Theme.of(context).colorScheme.primary,
         ),
+      );
+    }
+    final cat = tx.category?.trim() ?? '';
+    if (cat.isEmpty) {
+      final c = _amountColor(context);
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: c.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(SsrRadius.tile),
+        ),
+        child: Center(child: DuoIcon(_directionIcon, size: size / 2, color: c)),
       );
     }
     return ValueListenableBuilder<Map<String, CatMeta>>(
       valueListenable: categoryMeta,
       builder: (context, metas, _) {
-        final cat = tx.category;
-        final meta = cat == null ? null : metas[cat];
+        final meta = metas[cat];
         final Color bg;
         final Color fg;
         final String svg;
@@ -142,14 +156,14 @@ class TxRow extends StatelessWidget {
           bg = fg.withValues(alpha: 0.14);
           svg = svgForMetaIcon(meta.icon);
         } else {
-          final p = catPastelFor(cat);
-          bg = p.bg;
-          fg = p.fg;
+          final t = catTileFor(context, cat);
+          bg = t.bg;
+          fg = t.fg;
           svg = svgForCategory(cat);
         }
         return Container(
-          width: 44,
-          height: 44,
+          width: size,
+          height: size,
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(SsrRadius.tile),
@@ -157,11 +171,11 @@ class TxRow extends StatelessWidget {
           child: Center(
             child: SvgPicture.asset(
               svg,
-              width: 22,
-              height: 22,
+              width: size / 2,
+              height: size / 2,
               colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),
               errorBuilder: (_, _, _) =>
-                  DuoIcon(iconForCategory(cat), size: 22, color: fg),
+                  DuoIcon(iconForCategory(cat), size: size / 2, color: fg),
             ),
           ),
         );
@@ -177,7 +191,13 @@ class TxRow extends StatelessWidget {
     final title = _posterTitle;
     final cat = tx.category?.trim() ?? '';
     final showCat = cat.isNotEmpty && cat != title;
-    final brand = walletName == null ? null : brandForWallet(walletName);
+    // Dedup: badge dompet tidak tampil bila brand-nya sama dengan
+    // logo tile besar (BCA jangan muncul dua kali sebaris). Badge
+    // tetap tampil bila brand dompet beda dari tile.
+    final walletBrandId = detectBrandIcon([walletName]);
+    final brand = (walletName == null || walletBrandId == _brandId)
+        ? null
+        : brandForWallet(walletName);
     final time = txTime(tx.createdAt);
     final chips = _chips(myId, poster: true);
     return Padding(
@@ -191,7 +211,7 @@ class TxRow extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _posterTile(context),
+              _tile(context, 44),
               const SizedBox(width: GlassSpace.md),
               Expanded(
                 child: Column(
@@ -294,18 +314,20 @@ class TxRow extends StatelessWidget {
           ),
         );
       }
-      if (byLabel != null) {
+      // Chip pencatat hanya bila anggota LAIN: "Kamu" di workspace
+      // pribadi tidak membedakan apa pun, cuma kebisingan tiap baris.
+      if (byLabel != null && !r!.$2) {
         posterChips.add(
           StatusChip(
             label: byLabel,
-            tone: r!.$2 ? StatusTone.accent : StatusTone.neutral,
+            tone: StatusTone.neutral,
             isSmall: true,
           ),
         );
       }
       return posterChips;
     }
-    // Show max 3 chips: auto, wallet, category (creator shown only if others present)
+    // Chip: otomatis, tanpa-dompet, kategori; pencatat hanya anggota lain.
     final chips = <Widget>[];
     if (tx.sourcePackage != null) {
       chips.add(
@@ -328,13 +350,8 @@ class TxRow extends StatelessWidget {
         ),
       );
     }
-    if (byLabel != null && chips.length >= 2) {
-      chips.add(
-        StatusChip(
-          label: byLabel,
-          tone: r!.$2 ? StatusTone.accent : StatusTone.neutral,
-        ),
-      );
+    if (byLabel != null && !r!.$2) {
+      chips.add(StatusChip(label: byLabel, tone: StatusTone.neutral));
     }
     return chips;
   }
@@ -436,18 +453,10 @@ class TxRow extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (_brandId != null) ...[
-                    BrandIcon(
-                      id: _brandId!,
-                      size: 40,
-                      fallback: DuoIcon(
-                        iconForCategory(tx.category),
-                        size: 20,
-                        color: amountColor,
-                      ),
-                    ),
-                    const SizedBox(width: GlassSpace.md),
-                  ],
+                  // Tile selalu ada (brand/kategori/arah) supaya
+                  // alignment antar baris tidak loncat.
+                  _tile(context, 40),
+                  const SizedBox(width: GlassSpace.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

@@ -1166,7 +1166,7 @@ class _RecapRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final pastel = catPastelFor(name);
+    final pastel = catTileFor(context, name);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(13),

@@ -241,6 +241,21 @@ void main() {
       expect(bars[9].label, '9');
     });
 
+    test('isCurrent: bucket berjalan ditandai, periode lampau tidak', () {
+      final p = resolveHomePeriod('month', now: d(2026, 12, 16));
+      final bars =
+          periodBars(txs: const [], period: p, tr: tr, now: d(2026, 12, 16));
+      expect(bars.where((b) => b.isCurrent).length, 1);
+      expect(bars[2].isCurrent, isTrue);
+      final past = periodBars(
+        txs: const [],
+        period: p.previous,
+        tr: tr,
+        now: d(2026, 12, 16),
+      );
+      expect(past.any((b) => b.isCurrent), isFalse);
+    });
+
     test('week: 7 bucket harian Senin-Minggu', () {
       final p = resolveHomePeriod('week', now: d(2026, 12, 2));
       final bars = periodBars(

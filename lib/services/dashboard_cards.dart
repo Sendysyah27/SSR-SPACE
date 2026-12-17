@@ -26,6 +26,46 @@ const kDashboardDefault = [
   'reminder',
 ];
 
+/// Kartu yang tampil secara default untuk pengguna yang BELUM PERNAH
+/// mengatur dashboard (prefs order+hidden sama-sama kosong): inti
+/// keuangan saja — status budget, jatah harian, kekayaan bersih,
+/// banner pace (hanya muncul saat waspada), target/dana darurat, dan
+/// pengingat tagihan. Sisanya (fitur/utang/streak/health/nudge/
+/// insight/level/calm) opt-in lewat mode Susun. Pengguna yang sudah
+/// pernah menyusun/menyembunyikan kartu tidak di-reset: prefs mereka
+/// tetap dihormati persis.
+const kDashboardDefaultVisible = [
+  'budget',
+  'allowance',
+  'networth',
+  'pace',
+  'dream',
+  'reminder',
+];
+
+/// Set kartu tersembunyi default (belum pernah atur): semua di luar
+/// [kDashboardDefaultVisible].
+Set<String> defaultDashboardHidden() => {
+      for (final id in kDashboardDefault)
+        if (!kDashboardDefaultVisible.contains(id)) id,
+    };
+
+/// Selesaikan set tersembunyi dari prefs mentah. Belum pernah atur
+/// (order DAN hidden sama-sama null) = default ramping; selain itu
+/// hidden tersimpan dihormati apa adanya (id asing dibuang).
+Set<String> resolveDashboardHidden({
+  required List<String>? rawOrder,
+  required List<String>? rawHidden,
+}) {
+  if (rawOrder == null && rawHidden == null) {
+    return defaultDashboardHidden();
+  }
+  return {
+    for (final id in rawHidden ?? const <String>[])
+      if (kDashboardDefault.contains(id)) id,
+  };
+}
+
 /// Parse toleran: rusak/kosong/asing jatuh ke default (fail-open).
 /// Id default yang belum ada di simpanan lama dilengkapi di belakang
 /// (kartu baru otomatis tampil; hidden tetap dihormati pemanggil).

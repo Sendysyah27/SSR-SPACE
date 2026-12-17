@@ -101,6 +101,31 @@ class CurrencyService {
     return f.format(v);
   }
 
+  /// Format ringkas untuk sumbu/label grafik: IDR "Rp 850 rb",
+  /// "Rp 4,2 jt", "Rp 1,3 M"; non-IDR simbol + K/M. Nilai < 1000
+  /// tampil penuh.
+  static String formatCompact(num idrAmount) {
+    final code = currencyCode.value;
+    final v = convert(idrAmount);
+    final abs = v.abs();
+    String trim(double x) {
+      final s = x.toStringAsFixed(1);
+      return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
+    }
+
+    if (code == 'IDR') {
+      String idNum(double x) => trim(x).replaceAll('.', ',');
+      if (abs >= 1e9) return 'Rp ${idNum(v / 1e9)} M';
+      if (abs >= 1e6) return 'Rp ${idNum(v / 1e6)} jt';
+      if (abs >= 1e3) return 'Rp ${idNum(v / 1e3)} rb';
+      return format(idrAmount);
+    }
+    final symbol = kCurrencySymbols[code] ?? '';
+    if (abs >= 1e6) return '$symbol${trim(v / 1e6)}M';
+    if (abs >= 1e3) return '$symbol${trim(v / 1e3)}K';
+    return format(idrAmount);
+  }
+
   static String placeholder() {
     final symbol = kCurrencySymbols[currencyCode.value] ?? 'Rp';
     return '$symbol ••••••';

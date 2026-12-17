@@ -169,4 +169,39 @@ void main() {
     expect(isYesterdayYmd('2025-12-31', DateTime(2026, 1, 1, 8)), isTrue);
     expect(isYesterdayYmd('2026-02-27', DateTime(2026, 3, 1, 8)), isFalse);
   });
+
+  test('default ramping: 6 kartu inti tampil, sisanya opt-in', () {
+    expect(kDashboardDefaultVisible, [
+      'budget',
+      'allowance',
+      'networth',
+      'pace',
+      'dream',
+      'reminder',
+    ]);
+    final hidden = defaultDashboardHidden();
+    expect(hidden.length, 8);
+    expect(hidden, containsAll(['fitur', 'utang', 'streak', 'health',
+      'nudge', 'insight', 'level', 'calm']));
+    for (final id in kDashboardDefaultVisible) {
+      expect(hidden.contains(id), isFalse, reason: id);
+    }
+  });
+
+  test('resolveDashboardHidden: belum atur = ramping, sudah atur dihormati', () {
+    expect(
+      resolveDashboardHidden(rawOrder: null, rawHidden: null),
+      defaultDashboardHidden(),
+    );
+    // Sudah pernah menyusun (order tersimpan) tanpa menyembunyikan:
+    // tidak di-reset ke default ramping.
+    expect(
+      resolveDashboardHidden(rawOrder: kDashboardDefault, rawHidden: []),
+      isEmpty,
+    );
+    expect(
+      resolveDashboardHidden(rawOrder: null, rawHidden: ['fitur', 'asing']),
+      {'fitur'},
+    );
+  });
 }
