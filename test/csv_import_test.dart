@@ -213,4 +213,80 @@ void main() {
     expect(p.rows.length, 10000);
     expect(p.errors.any((e) => e.message.contains('10.000')), true);
   });
+
+  test('header umum keterangan/jumlah + tanggal berjam', () {
+    final pv = parseCsvPreview(
+      'tanggal,keterangan,jumlah,jenis\n'
+      '2026-12-01T10:30:00,Kopi,15000,keluar\n'
+      '02/12/26,Gaji,5000000,masuk\n',
+    );
+    expect(pv.errors, isEmpty);
+    expect(pv.rows.length, 2);
+    expect(pv.rows[0].date, '2026-12-01');
+    expect(pv.rows[0].note, 'Kopi');
+    expect(pv.rows[1].date, '2026-12-02');
+    expect(pv.rows[1].type, 'in');
+  });
+
+  test('baris rusak tidak menggagalkan baris valid', () {
+    final pv = parseCsvPreview(
+      'tanggal,nominal,jenis,catatan\n'
+      '2026-12-01,15000,keluar,Kopi\n'
+      'bukan-tanggal,15000,keluar,Rusak\n'
+      '2026-12-02,abc,keluar,Rusak juga\n'
+      '2026-12-03,20000,keluar,Teh\n',
+    );
+    expect(pv.rows.length, 2);
+    expect(pv.errors.length, 2);
+  });
+
+  test('dedup: sudah ada + dobel di file dilewati', () {
+    final pv = parseCsvPreview(
+      'tanggal,nominal,jenis,dompet,kategori,catatan\n'
+      '2026-12-01,15000,keluar,Kas,Makan,Kopi\n'
+      '2026-12-01,15000,keluar,Kas,Makan,Kopi\n'
+      '2026-12-02,20000,keluar,Kas,Makan,Teh\n',
+    );
+    String keyOf(CsvImportRow r) => csvTxFingerprint(
+          date: r.date,
+          type: r.type,
+          amount: r.amount,
+          walletKey: 'w-kas',
+          category: r.category,
+          note: r.note,
+        );
+    final existing = {
+      csvTxFingerprint(
+        date: '2026-12-02',
+        type: 'out',
+        amount: 20000,
+        walletKey: 'w-kas',
+        category: 'Makan',
+        note: 'Teh',
+      ),
+    };
+    final res = dedupCsvRows(pv.rows, existing, keyOf);
+    expect(res.fresh.length, 1);
+    expect(res.duplicates.length, 2);
+  });
+
+  test('fingerprint normalisasi huruf/spasi', () {
+    final a = csvTxFingerprint(
+      date: '2026-12-01',
+      type: 'OUT',
+      amount: 15000.4,
+      walletKey: ' W1 ',
+      category: ' Makan ',
+      note: 'Kopi ',
+    );
+    final b = csvTxFingerprint(
+      date: '2026-12-01',
+      type: 'out',
+      amount: 15000,
+      walletKey: 'w1',
+      category: 'makan',
+      note: 'kopi',
+    );
+    expect(a, b);
+  });
 }

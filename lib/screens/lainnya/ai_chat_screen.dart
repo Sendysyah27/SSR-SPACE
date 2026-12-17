@@ -49,7 +49,6 @@ import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
-import 'package:ssr_space/widgets/tx_type_selector.dart';
 import 'package:ssr_space/widgets/tx_input_sheet.dart';
 import 'package:ssr_space/widgets/typewriter_text.dart';
 import 'package:ssr_space/widgets/ai_viz_card.dart';
@@ -773,6 +772,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
     );
     if (!mounted) return;
     try {
+      final prov = await aiEffectiveProviderId();
+      if (mounted) setState(() => _providerId = prov);
+    } catch (e) {
+      // best-effort: label chip tetap nilai lama.
+      debugPrint('refresh provider label gagal: ');
+    }
+    try {
       final choice = await aiDataChoice();
       _dataCtx = choice == true ? await buildAiDataContext() : '';
     } catch (_) {}
@@ -954,177 +960,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
     if (id == 'zen') return tr('ai_prov_zen');
     if (id == 'server') return tr('ai_prov_server');
     return tr('ai_prov_nine');
-  }
-
-  /// Pilih provider AI: 9router (default sejak 2.83.0+296; sejak
-  /// 2.83.1+306 default-nya router publik router.pos-ssr.site + key
-  /// default publik — isi key sendiri hanya bila pakai router lain),
-  /// Mang AI Server (gratis, kuota per plan), atau Zen API. Jalur
-  /// OpenCode lokal dihapus di 2.82.13+280.
-  Future<void> _openProvider() async {
-    final storedKey = await readNineKey();
-    final baseUrl = await nineBaseUrl();
-    final modelName = await nineModel();
-    if (!mounted) return;
-    final baseC = TextEditingController(text: baseUrl);
-    final modelC = TextEditingController(text: modelName);
-    final keyC = TextEditingController();
-    var hasKey = storedKey != null;
-    var pick = _providerId;
-    if (pick != 'nine' && pick != 'zen' && pick != 'server') pick = 'nine';
-    var err = '';
-    await showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => SafeArea(
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: SsrSpace.md,
-              right: SsrSpace.md,
-              top: SsrSpace.md,
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + SsrSpace.md,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    tr('ai_prov_t'),
-                    style: Theme.of(ctx).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: SsrSpace.sm),
-                  SsrSegmented<String>(
-                    expand: true,
-                    segments: [
-                      ('nine', tr('ai_prov_nine_short')),
-                      ('server', tr('ai_prov_server_short')),
-                      ('zen', tr('ai_prov_zen_short')),
-                    ],
-                    selected: pick,
-                    onChanged: (s) => setSheet(() {
-                      pick = s;
-                      err = '';
-                    }),
-                  ),
-                  if (pick == 'nine') ...[
-                    const SizedBox(height: SsrSpace.sm),
-                    Text(
-                      tr('ai_nine_hint'),
-                      style: Theme.of(ctx).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: SsrSpace.sm),
-                    TextField(
-                      controller: keyC,
-                      obscureText: true,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      decoration: InputDecoration(
-                        labelText: tr('ai_nine_key'),
-                        hintText: hasKey
-                            ? tr('ai_nine_key_hint')
-                            : null,
-                      ),
-                    ),
-                    const SizedBox(height: SsrSpace.sm),
-                    TextField(
-                      controller: baseC,
-                      keyboardType: TextInputType.url,
-                      autocorrect: false,
-                      decoration: InputDecoration(
-                        labelText: tr('ai_nine_base'),
-                        hintText: defaultNineBaseUrl,
-                      ),
-                    ),
-                    const SizedBox(height: SsrSpace.sm),
-                    TextField(
-                      controller: modelC,
-                      autocorrect: false,
-                      decoration: InputDecoration(
-                        labelText: tr('ai_nine_model'),
-                        hintText: defaultNineModel,
-                      ),
-                    ),
-                    if (hasKey)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          icon: const Icon(Icons.delete_outline, size: 18),
-                          label: Text(tr('ai_nine_clear')),
-                          onPressed: () async {
-                            await clearNineKey();
-                            if (!ctx.mounted) return;
-                            setSheet(() {
-                              hasKey = false;
-                              err = '';
-                            });
-                          },
-                        ),
-                      ),
-                  ],
-                  if (err.isNotEmpty) ...[
-                    const SizedBox(height: SsrSpace.xs),
-                    Text(
-                      err,
-                      style: TextStyle(
-                        color: Theme.of(ctx).colorScheme.error,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: SsrSpace.sm),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: () async {
-                            if (pick == 'nine' &&
-                                !hasKey &&
-                                keyC.text.trim().isEmpty) {
-                              setSheet(() => err = tr('ai_nine_need_key'));
-                              return;
-                            }
-                            await setAiProviderId(pick);
-                            if (pick == 'nine') {
-                              // Base + model disimpan DULU: writeNineKey
-                              // mengikat kunci ke base yang aktif saat
-                              // disimpan (lihat ai_key_store.dart).
-                              await setNineBaseUrl(
-                                baseC.text.trim().isEmpty
-                                    ? defaultNineBaseUrl
-                                    : baseC.text.trim(),
-                              );
-                              await setNineModel(
-                                modelC.text.trim().isEmpty
-                                    ? defaultNineModel
-                                    : modelC.text.trim(),
-                              );
-                              if (keyC.text.trim().isNotEmpty) {
-                                await writeNineKey(keyC.text);
-                              }
-                            }
-                            if (mounted) {
-                              setState(() => _providerId = pick);
-                            }
-                            if (ctx.mounted) Navigator.pop(ctx);
-                          },
-                          child: Text(tr('ai_prov_save')),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    baseC.dispose();
-    modelC.dispose();
-    keyC.dispose();
   }
 
   /// Nama-nama dompet workspace aktif, untuk validasi aksi AI.
@@ -2274,7 +2109,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ActionChip(
+                  // Chip status provider: label saja. Pengaturan
+                  // 9router/provider hanya di Pengaturan Mang AI
+                  // (ikon gear di header), bukan di chat.
+                  Chip(
                     label: Text(_providerLabel(_providerId)),
                     avatar: Icon(Icons.smart_toy_outlined,
                         size: 16, color: DribTokens.primaryOf(context)),
@@ -2288,7 +2126,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
                       fontWeight: FontWeight.w700,
                       color: DribTokens.primaryOf(context),
                     ),
-                    onPressed: _sending ? null : _openProvider,
                   ),
                   const SizedBox(height: 4),
                   Row(

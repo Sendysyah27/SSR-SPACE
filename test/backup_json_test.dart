@@ -53,7 +53,7 @@ void main() {
       budgets: const [],
     );
     expect(b['app'], 'ssr-space');
-    expect(b['format'], 1);
+    expect(b['format'], 2);
     expect(jsonEncode(b), isNotNull);
   });
 
@@ -112,5 +112,121 @@ void main() {
     );
     expect(plan.ready.length, 1);
     expect(plan.capped, isTrue);
+  });
+
+  test('format 2 round-trip data lokal utuh', () {
+    final b = buildBackup(
+      orgId: 'o1',
+      orgName: 'Rumah',
+      wallets: const [
+        {'id': 'w1', 'name': 'Kas', 'type': 'cash'},
+      ],
+      txs: const [],
+      budgets: const [],
+      goals: const [
+        {'id': 'g1', 'name': 'Motor', 'target': 1000000},
+      ],
+      debts: const [
+        {'id': 'd1', 'kind': 'debt', 'name': 'Budi', 'total': 50000},
+      ],
+      bills: const [
+        {'id': 'b1', 'label': 'Listrik', 'amount': 200000},
+      ],
+      billPayments: const [
+        {'billId': 'b1', 'date': '2026-12-01', 'amount': 200000},
+      ],
+      splits: const [
+        {'id': 's1', 'title': 'Makan', 'total': 90000},
+      ],
+    );
+    final p = parseBackup(jsonDecode(jsonEncode(b)));
+    expect(p.format, 2);
+    expect(p.goals.single['id'], 'g1');
+    expect(p.debts.single['id'], 'd1');
+    expect(p.bills.single['id'], 'b1');
+    expect(p.billPayments.single['billId'], 'b1');
+    expect(p.splits.single['id'], 's1');
+    expect(p.localCount, 4);
+  });
+
+  test('backup lama format 1 tetap terbaca, lokal kosong', () {
+    final p = parseBackup(sample());
+    expect(p.format, 1);
+    expect(p.localCount, 0);
+    expect(p.txs.length, 5);
+  });
+
+  test('format lebih baru ditolak jujur', () {
+    expect(
+      () => parseBackup({
+        'app': 'ssr-space',
+        'format': 3,
+        'org': {'id': 'o'},
+        'wallets': [],
+        'transactions': [],
+        'budgets': [],
+      }),
+      throwsA(
+        isA<BackupInvalid>().having((e) => e.reason, 'reason', 'bad-version'),
+      ),
+    );
+  });
+
+  test('merge lokal idempoten: restore dua kali tidak dobel', () {
+    final incoming = [
+      {'id': 'g1'},
+      {'id': 'g2'},
+    ];
+    final first = mergeLocalById(
+      existing: const <Map<String, dynamic>>[],
+      incoming: incoming,
+      idOf: (e) => e['id'] as String,
+      max: 20,
+    );
+    expect(first.added, 2);
+    final second = mergeLocalById(
+      existing: first.merged,
+      incoming: incoming,
+      idOf: (e) => e['id'] as String,
+      max: 20,
+    );
+    expect(second.added, 0);
+    expect(second.duplicates, 2);
+    expect(second.merged.length, 2);
+  });
+
+  test('merge lokal hormati cap + hitung kelebihan', () {
+    final r = mergeLocalById(
+      existing: const [
+        {'id': 'a'},
+      ],
+      incoming: const [
+        {'id': 'b'},
+        {'id': 'c'},
+      ],
+      idOf: (e) => e['id'] as String,
+      max: 2,
+    );
+    expect(r.added, 1);
+    expect(r.overCap, 1);
+    expect(r.merged.length, 2);
+  });
+
+  test('plan pertahankan backup_id + cappedCount eksplisit', () {
+    final p = parseBackup(sample());
+    final plan = planRestore(
+      backupWallets: p.wallets,
+      backupTxs: p.txs,
+      liveWallets: [
+        {'id': 'a', 'name': 'Kas'},
+        {'id': 'b', 'name': 'DANA'},
+      ],
+      cap: 1,
+    );
+    expect(plan.ready.single['backup_id'], 't1');
+    // 1 baris valid kedua tidak ikut cap; baris rusak sesudahnya
+    // ikut terhitung tidak-ikut (tidak diproses sama sekali).
+    expect(plan.cappedCount, 4);
+    expect(restoreTxCap, 20000);
   });
 }

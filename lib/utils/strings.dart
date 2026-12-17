@@ -2083,6 +2083,19 @@ const _t = <String, Map<String, String>>{
     'id': 'Pilih workspace dan buat minimal 1 dompet dulu, baru bisa impor.',
     'en': 'Pick a workspace and create at least 1 wallet first, then import.',
   },
+  'imp_pick_file': {'id': 'Pilih file CSV', 'en': 'Pick CSV file'},
+  'imp_file_fail': {
+    'id': 'File tidak terbaca. Coba file CSV lain.',
+    'en': 'File could not be read. Try another CSV file.',
+  },
+  'imp_summary': {
+    'id': '{v} baris valid • {e} bermasalah • {d} duplikat (dilewati)',
+    'en': '{v} valid rows • {e} problem rows • {d} duplicates (skipped)',
+  },
+  'imp_dup_skipped': {
+    'id': '{n} baris duplikat dilewati (sudah ada).',
+    'en': '{n} duplicate rows skipped (already exist).',
+  },
   // Tentang
   'ab_about': {'id': 'Tentang SSR SPACE', 'en': 'About SSR SPACE'},
   'ab_changelog': {'id': 'Catatan perubahan', 'en': 'Changelog'},
@@ -2548,13 +2561,21 @@ const _t = <String, Map<String, String>>{
   },
   'bx_backup_t': {'id': 'Cadangkan', 'en': 'Back up'},
   'bx_backup_s': {
-    'id': 'Simpan dompet, transaksi, dan budget workspace aktif ke satu file JSON.',
-    'en': 'Save the active workspace wallets, transactions, and budgets to one JSON file.',
+    'id': 'Simpan dompet, transaksi, budget, target, utang, tagihan, dan patungan ke satu file JSON.',
+    'en': 'Save wallets, transactions, budgets, goals, debts, bills, and splits to one JSON file.',
   },
   'bx_backup_btn': {'id': 'Buat cadangan', 'en': 'Make backup'},
   'bx_backup_ok': {
-    'id': 'Cadangan {n} transaksi tersimpan + dibagikan.',
-    'en': 'Backup of {n} transactions saved + shared.',
+    'id': 'Cadangan {n} transaksi + {l} data lokal tersimpan + dibagikan.',
+    'en': 'Backup of {n} transactions + {l} local items saved + shared.',
+  },
+  'bx_backup_leftout': {
+    'id': 'Catatan: {n} transaksi terlama tidak ikut (batas 20.000 per backup).',
+    'en': 'Note: {n} oldest transactions left out (20,000 per backup limit).',
+  },
+  'bx_progress': {
+    'id': '{d} dari {t} transaksi…',
+    'en': '{d} of {t} transactions…',
   },
   'bx_backup_capped': {
     'id': 'Catatan: mencapai batas {n} transaksi per backup.',
@@ -2566,8 +2587,8 @@ const _t = <String, Map<String, String>>{
   },
   'bx_restore_t': {'id': 'Pulihkan', 'en': 'Restore'},
   'bx_restore_s': {
-    'id': 'Tempel isi file cadangan JSON. Dompet dicocokkan per nama (hilang = dibuat), transaksi dikode-ulang.',
-    'en': 'Paste a JSON backup file content. Wallets match by name (missing = created), transactions get fresh codes.',
+    'id': 'Tempel isi file cadangan JSON. Dompet dicocokkan per nama (hilang = dibuat). Memulihkan file yang sama dua kali tidak menggandakan data.',
+    'en': 'Paste a JSON backup file content. Wallets match by name (missing = created). Restoring the same file twice does not duplicate data.',
   },
   'bx_restore_btn': {'id': 'Tempel JSON', 'en': 'Paste JSON'},
   'bx_paste_t': {'id': 'Tempel cadangan', 'en': 'Paste backup'},
@@ -2577,17 +2598,17 @@ const _t = <String, Map<String, String>>{
     'en': 'File unreadable or not an SSR SPACE backup.',
   },
   'bx_preview': {
-    'id': '{t} transaksi siap • {w} dompet baru • {s} dilewati.',
-    'en': '{t} transactions ready • {w} new wallets • {s} skipped.',
+    'id': '{t} transaksi siap • {w} dompet baru • {b} budget • {l} data lokal • {s} dilewati.',
+    'en': '{t} transactions ready • {w} new wallets • {b} budgets • {l} local items • {s} skipped.',
   },
   'bx_capped': {
-    'id': 'Dibatasi 2000 transaksi pertama.',
-    'en': 'Limited to the first 2000 transactions.',
+    'id': '{n} transaksi tidak ikut (batas 20.000 per pulihkan).',
+    'en': '{n} transactions left out (20,000 per restore limit).',
   },
   'bx_confirm': {'id': 'Pulihkan sekarang', 'en': 'Restore now'},
   'bx_result': {
-    'id': 'Selesai: {o} masuk, {s} dilewati, {f} gagal, {w} dompet dibuat.',
-    'en': 'Done: {o} added, {s} skipped, {f} failed, {w} wallets created.',
+    'id': 'Selesai: {o} transaksi masuk, {d} sudah ada, {s} dilewati, {f} gagal, {w} dompet dibuat, {b} budget, {l} data lokal pulih.',
+    'en': 'Done: {o} transactions added, {d} already existed, {s} skipped, {f} failed, {w} wallets created, {b} budgets, {l} local items restored.',
   },
   'bx_restore_fail': {
     'id': 'Pulihkan gagal. Cek internet lalu coba lagi.',
@@ -2619,8 +2640,8 @@ const _t = <String, Map<String, String>>{
     'en': 'Wrong password or corrupted file.'
   },
   'bx_enc_ok': {
-    'id': 'Cadangan terenkripsi {n} transaksi dibagikan.',
-    'en': 'Encrypted backup of {n} transactions shared.',
+    'id': 'Cadangan terenkripsi {n} transaksi + {l} data lokal dibagikan.',
+    'en': 'Encrypted backup of {n} transactions + {l} local items shared.',
   },
   // Batch 10: notifikasi lokal alert budget
   'ba_n_warn_t': {'id': 'Budget hampir habis', 'en': 'Budget almost spent'},
@@ -2923,6 +2944,14 @@ const _t = <String, Map<String, String>>{
     'en': 'Password stored encrypted, only sent to your local server.',
   },
   'ai_prov_save': {'id': 'Simpan', 'en': 'Save'},
+  'ai_prov_saved': {
+    'id': 'Pengaturan provider tersimpan.',
+    'en': 'Provider settings saved.',
+  },
+  'ai_prov_save_fail': {
+    'id': 'Gagal menyimpan. Coba lagi.',
+    'en': 'Could not save. Try again.',
+  },
   'ai_prov_clear': {'id': 'Hapus password', 'en': 'Delete password'},
   'mode_title': {'id': 'Mode Input', 'en': 'Input Mode'},
   'mode_live': {'id': 'Input Live', 'en': 'Live Input'},

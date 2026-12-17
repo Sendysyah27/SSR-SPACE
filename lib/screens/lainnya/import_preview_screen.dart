@@ -1,7 +1,11 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/services/app_categories.dart';
 import 'package:ssr_space/services/csv_import_logic.dart';
+import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/services/transaction_service.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
@@ -70,8 +74,9 @@ String _walletNameOf(List<Wallet> wallets, String? id, String fallback) {
   return fallback;
 }
 
-/// Layar Impor CSV (paste teks, tanpa file picker): tempel, pratinjau
-/// pemetaan + 5 baris pertama, pilih dompet fallback, tulis via service.
+/// Layar Impor CSV: pilih file .csv atau tempel teks, pratinjau
+/// pemetaan + baris valid/bermasalah/duplikat, pilih dompet fallback,
+/// tulis via service (baris duplikat dilewati).
 class ImportPreviewScreen extends StatefulWidget {
   const ImportPreviewScreen({super.key});
 
@@ -88,6 +93,13 @@ class _ImportPreviewState extends State<ImportPreviewScreen> {
   CsvImportPreview? _preview;
   Map<String, String?>? _mapping;
   bool _importing = false;
+  bool _picking = false;
+  String? _fileName;
+
+  /// Baris yang akan dilewati karena duplikat (sudah ada / dobel di
+  /// file). Dihitung saat pratinjau; null = belum dicek (offline).
+  int? _dupCount;
+  Set<int> _dupLines = const {};
 
   @override
   void initState() {
@@ -127,7 +139,95 @@ class _ImportPreviewState extends State<ImportPreviewScreen> {
     setState(() {
       _preview = parseCsvPreview(_text.text);
       _mapping = importHeaderMapping(_text.text);
+      _dupCount = null;
+      _dupLines = const {};
     });
+    _checkDuplicates();
+  }
+
+  /// Pilih file .csv dari penyimpanan, isi ke kolom teks, langsung
+  /// pratinjau. Batal = diam; gagal baca = pesan jujur.
+  Future<void> _pickFile() async {
+    if (_importing || _picking) return;
+    setState(() => _picking = true);
+    try {
+      final res = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['csv', 'txt'],
+        withData: true,
+      );
+      final file = (res == null || res.files.isEmpty) ? null : res.files.first;
+      if (file == null) return; // batal
+      final bytes = file.bytes;
+      if (bytes == null) throw StateError('bytes kosong');
+      // BOM UTF-8 dibuang; latin1 fallback bila bukan UTF-8 sah.
+      var text = utf8.decode(bytes, allowMalformed: true);
+      if (text.startsWith('\uFEFF')) text = text.substring(1);
+      if (!mounted) return;
+      setState(() {
+        _fileName = file.name;
+        _text.text = text;
+      });
+      _onPreview();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('imp_file_fail'))),
+      );
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  String _rowKey(CsvImportRow r) => csvTxFingerprint(
+        date: r.date,
+        type: r.type,
+        amount: r.amount,
+        walletKey: _walletFor(r) ?? '',
+        category: _catFor(r) ?? '',
+        note: r.note,
+      );
+
+  /// Cek duplikat terhadap transaksi live di rentang tanggal file.
+  /// Gagal (offline) = dupCount tetap null, impor tetap bisa jalan
+  /// dan pratinjau jujur bilang belum dicek.
+  Future<void> _checkDuplicates() async {
+    final pv = _preview;
+    if (pv == null || pv.rows.isEmpty || _orgId.isEmpty) return;
+    final dates = [for (final r in pv.rows) r.date]..sort();
+    final end = DateTime.tryParse(dates.last)?.add(const Duration(days: 1));
+    if (end == null) return;
+    final endYmd = '${end.year.toString().padLeft(4, '0')}-'
+        '${end.month.toString().padLeft(2, '0')}-'
+        '${end.day.toString().padLeft(2, '0')}';
+    try {
+      final rows = await SupabaseConfig.client
+          .from('transactions')
+          .select('type,amount,date,wallet_id,category,note')
+          .eq('org_id', _orgId)
+          .gte('date', dates.first)
+          .lt('date', endYmd)
+          .limit(20000);
+      final existing = <String>{
+        for (final r in List<Map<String, dynamic>>.from(rows))
+          csvTxFingerprint(
+            date: (r['date'] ?? '').toString(),
+            type: (r['type'] ?? '').toString(),
+            amount: (r['amount'] as num?)?.toDouble() ?? 0,
+            walletKey: (r['wallet_id'] ?? '').toString(),
+            category: (r['category'] ?? '').toString(),
+            note: (r['note'] ?? '').toString(),
+          ),
+      };
+      if (!mounted || !identical(_preview, pv)) return;
+      final res = dedupCsvRows(pv.rows, existing, _rowKey);
+      setState(() {
+        _dupCount = res.duplicates.length;
+        _dupLines = {for (final r in res.duplicates) r.lineNo};
+      });
+    } catch (_) {
+      // best-effort: pratinjau tetap tampil, dup belum dicek.
+    }
   }
 
   String? _walletFor(CsvImportRow r) =>
@@ -151,7 +251,15 @@ class _ImportPreviewState extends State<ImportPreviewScreen> {
     setState(() => _importing = true);
     var ok = 0;
     var fail = 0;
+    var dupSkipped = 0;
     for (final r in pv.rows) {
+      // Duplikat terkonfirmasi pratinjau dilewati, bukan ditulis.
+      // Tanpa cek (offline) tidak ada yang dilewati diam-diam:
+      // dua pembelian identik di hari sama bisa sah.
+      if (_dupLines.contains(r.lineNo)) {
+        dupSkipped++;
+        continue;
+      }
       try {
         final wid = _walletFor(r);
         if (wid == null) {
@@ -189,6 +297,10 @@ class _ImportPreviewState extends State<ImportPreviewScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(tr('imp_done').replaceFirst('{n}', '$ok')),
+            if (dupSkipped > 0) ...[
+              const SizedBox(height: SsrSpace.sm),
+              Text(tr('imp_dup_skipped').replaceFirst('{n}', '$dupSkipped')),
+            ],
             if (fail > 0) ...[
               const SizedBox(height: SsrSpace.sm),
               Text(tr('imp_errors').replaceFirst('{n}', '$fail')),
@@ -219,7 +331,10 @@ class _ImportPreviewState extends State<ImportPreviewScreen> {
           _PasteCard(
             controller: _text,
             importing: _importing,
+            picking: _picking,
+            fileName: _fileName,
             onPreview: _onPreview,
+            onPickFile: _pickFile,
           ),
           if (_importing)
             const Padding(
@@ -233,6 +348,19 @@ class _ImportPreviewState extends State<ImportPreviewScreen> {
             _ErrorsCard(errors: pv.errors),
           ] else ...[
             _MappingCard(mapping: _mapping ?? const {}),
+            Padding(
+              padding: const EdgeInsets.only(bottom: SsrSpace.md),
+              child: Text(
+                tr('imp_summary')
+                    .replaceFirst('{v}', '${pv.rows.length}')
+                    .replaceFirst('{e}', '${pv.errors.length}')
+                    .replaceFirst(
+                      '{d}',
+                      _dupCount == null ? '?' : '$_dupCount',
+                    ),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
             _RowsCard(
               rows: pv.rows,
               wallets: _wallets,
@@ -261,12 +389,18 @@ class _ImportPreviewState extends State<ImportPreviewScreen> {
 class _PasteCard extends StatelessWidget {
   final TextEditingController controller;
   final bool importing;
+  final bool picking;
+  final String? fileName;
   final VoidCallback onPreview;
+  final VoidCallback onPickFile;
 
   const _PasteCard({
     required this.controller,
     required this.importing,
+    required this.picking,
+    required this.fileName,
     required this.onPreview,
+    required this.onPickFile,
   });
 
   @override
@@ -283,6 +417,14 @@ class _PasteCard extends StatelessWidget {
           decoration: const InputDecoration(hintText: _kCsvHint),
         ),
         const SizedBox(height: SsrSpace.md),
+        PrimaryButton(
+          label: fileName == null
+              ? tr('imp_pick_file')
+              : '${tr('imp_pick_file')}: $fileName',
+          loading: picking,
+          onPressed: importing || picking ? null : onPickFile,
+        ),
+        const SizedBox(height: SsrSpace.sm),
         PrimaryButton(
           label: tr('imp_preview'),
           onPressed: importing ? null : onPreview,

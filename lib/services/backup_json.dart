@@ -1,6 +1,10 @@
-/// Backup JSON penuh + rencana restore (Batch 9 Sprint). Murni Dart.
-/// Format file: {app:'ssr-space', format:1, exportedAt, org:{id,name},
-/// wallets:[{id,name,type}], transactions:[row], budgets:[{...}]}.
+/// Backup JSON penuh + rencana restore. Murni Dart.
+/// Format 2 (2.88.10+330): {app:'ssr-space', format:2, exportedAt,
+/// org:{id,name}, wallets, transactions, budgets,
+/// local:{goals, debts, bills, billPayments, splits}}.
+/// Format 1 (lama, tanpa local) tetap bisa di-restore. App lama
+/// menolak format 2 dengan BackupInvalid('bad-version') — gagal
+/// jujur, bukan korup diam-diam.
 class BackupInvalid implements Exception {
   /// bad-root | bad-app | bad-version
   final String reason;
@@ -9,13 +13,21 @@ class BackupInvalid implements Exception {
   String toString() => 'BackupInvalid($reason)';
 }
 
-/// Maks transaksi per restore (lindungi kuota/egress/waktu).
-const restoreTxCap = 2000;
+/// Format backup yang ditulis versi ini.
+const backupFormat = 2;
 
-/// Maks transaksi per export backup JSON. DISAMAKAN dengan restoreTxCap
-/// (fix #10): dulu export 3000 vs restore 2000, sehingga backup tak bisa
-/// di-restore utuh karena dipotong diam-diam.
+/// Maks transaksi per backup/restore. Naik dari 2.000 (P1-6): ekspor
+/// dan restore berchunk dengan progres, jadi batas ini hanya rem
+/// memori HP lemah. Bila tercapai, UI menyebut eksplisit berapa yang
+/// tidak ikut — tidak pernah potong diam-diam.
+const restoreTxCap = 20000;
+
+/// Maks transaksi per export backup JSON = cap restore, agar backup
+/// selalu bisa di-restore utuh.
 const backupExportTxCap = restoreTxCap;
+
+/// Ukuran chunk ambil/kirim transaksi (progres per chunk).
+const backupChunkSize = 500;
 
 Map<String, dynamic> buildBackup({
   required String orgId,
@@ -23,31 +35,85 @@ Map<String, dynamic> buildBackup({
   required List<Map<String, dynamic>> wallets,
   required List<Map<String, dynamic>> txs,
   required List<Map<String, dynamic>> budgets,
+  List<Map<String, dynamic>> goals = const [],
+  List<Map<String, dynamic>> debts = const [],
+  List<Map<String, dynamic>> bills = const [],
+  List<Map<String, dynamic>> billPayments = const [],
+  List<Map<String, dynamic>> splits = const [],
   DateTime? now,
 }) =>
     {
       'app': 'ssr-space',
-      'format': 1,
+      'format': backupFormat,
       'exportedAt': (now ?? DateTime.now()).toUtc().toIso8601String(),
       'org': {'id': orgId, 'name': orgName},
       'wallets': wallets,
       'transactions': txs,
       'budgets': budgets,
+      'local': {
+        'goals': goals,
+        'debts': debts,
+        'bills': bills,
+        'billPayments': billPayments,
+        'splits': splits,
+      },
     };
 
 class ParsedBackup {
+  final int format;
   final String orgId;
   final String orgName;
   final List<Map<String, dynamic>> wallets;
   final List<Map<String, dynamic>> txs;
   final List<Map<String, dynamic>> budgets;
+
+  /// Data lokal satu HP (format 2; format 1 = kosong semua):
+  /// target nabung, utang-piutang, tagihan rutin + riwayat bayar,
+  /// patungan. Bentuk = toJson masing-masing store prefs.
+  final List<Map<String, dynamic>> goals;
+  final List<Map<String, dynamic>> debts;
+  final List<Map<String, dynamic>> bills;
+  final List<Map<String, dynamic>> billPayments;
+  final List<Map<String, dynamic>> splits;
+
+  /// Total transaksi di server saat ekspor bila melebihi cap
+  /// (0 = tidak diketahui / tidak terpotong). Diisi fetchBackup,
+  /// bukan dari file.
+  final int txTotalOnServer;
+
   const ParsedBackup({
+    this.format = backupFormat,
     required this.orgId,
     required this.orgName,
     required this.wallets,
     required this.txs,
     required this.budgets,
+    this.goals = const [],
+    this.debts = const [],
+    this.bills = const [],
+    this.billPayments = const [],
+    this.splits = const [],
+    this.txTotalOnServer = 0,
   });
+
+  /// Jumlah entitas lokal yang ikut backup ini.
+  int get localCount =>
+      goals.length + debts.length + bills.length + splits.length;
+
+  /// Rakit ulang jadi map file backup format 2.
+  Map<String, dynamic> toBackupMap({DateTime? now}) => buildBackup(
+        orgId: orgId,
+        orgName: orgName,
+        wallets: wallets,
+        txs: txs,
+        budgets: budgets,
+        goals: goals,
+        debts: debts,
+        bills: bills,
+        billPayments: billPayments,
+        splits: splits,
+        now: now,
+      );
 }
 
 List<Map<String, dynamic>> _mapList(dynamic v) {
@@ -58,20 +124,97 @@ List<Map<String, dynamic>> _mapList(dynamic v) {
   ];
 }
 
+/// Daftar lokal toleran: absen/rusak = kosong (format 1 tak punya).
+List<Map<String, dynamic>> _localList(dynamic local, String key) {
+  if (local is! Map) return const [];
+  final v = local[key];
+  if (v is! List) return const [];
+  return [
+    for (final r in v)
+      if (r is Map) Map<String, dynamic>.from(r),
+  ];
+}
+
 /// Validasi ketat: root/app/format salah → lempar (fail-closed).
+/// Format 1 dan 2 diterima; format lebih baru ditolak jujur.
 ParsedBackup parseBackup(dynamic raw) {
   if (raw is! Map) throw const BackupInvalid('bad-root');
   final m = Map<String, dynamic>.from(raw);
   if (m['app'] != 'ssr-space') throw const BackupInvalid('bad-app');
-  if (m['format'] != 1) throw const BackupInvalid('bad-version');
+  final format = m['format'];
+  if (format != 1 && format != 2) {
+    throw const BackupInvalid('bad-version');
+  }
   final org = m['org'];
   if (org is! Map) throw const BackupInvalid('bad-root');
+  final local = m['local'];
   return ParsedBackup(
+    format: format as int,
     orgId: (org['id'] ?? '').toString(),
     orgName: (org['name'] ?? '').toString(),
     wallets: _mapList(m['wallets']),
     txs: _mapList(m['transactions']),
     budgets: _mapList(m['budgets']),
+    goals: _localList(local, 'goals'),
+    debts: _localList(local, 'debts'),
+    bills: _localList(local, 'bills'),
+    billPayments: _localList(local, 'billPayments'),
+    splits: _localList(local, 'splits'),
+  );
+}
+
+/// Hasil gabung entitas lokal saat restore.
+class LocalMergeResult<T> {
+  final List<T> merged;
+  final int added;
+
+  /// Sudah ada (id sama) — restore ulang tidak menggandakan.
+  final int duplicates;
+
+  /// Tidak muat batas store (maks per jenis).
+  final int overCap;
+  const LocalMergeResult({
+    required this.merged,
+    required this.added,
+    required this.duplicates,
+    required this.overCap,
+  });
+}
+
+/// Gabung [incoming] ke [existing] per id stabil: yang sudah ada
+/// dipertahankan apa adanya (tidak ditimpa), yang baru ditambah
+/// sampai [max]. Idempoten: restore file yang sama dua kali =
+/// added 0 pada kali kedua.
+LocalMergeResult<T> mergeLocalById<T>({
+  required List<T> existing,
+  required List<T> incoming,
+  required String Function(T) idOf,
+  required int max,
+}) {
+  final seen = {for (final e in existing) idOf(e)};
+  final merged = [...existing];
+  var added = 0;
+  var duplicates = 0;
+  var overCap = 0;
+  for (final item in incoming) {
+    final id = idOf(item);
+    if (id.isEmpty || seen.contains(id)) {
+      duplicates++;
+      continue;
+    }
+    if (merged.length >= max) {
+      overCap++;
+      continue;
+    }
+    seen.add(id);
+    merged.add(item);
+    added++;
+  }
+  return LocalMergeResult(
+    merged: merged,
+    added: added,
+    duplicates: duplicates,
+    overCap: overCap,
   );
 }
 
@@ -85,27 +228,34 @@ class RestorePlan {
   /// Nama dompet hilang -> type (untuk dibuat). Key = nama asli.
   final Map<String, String> missingWallets;
 
-  /// Baris tx siap insert: {type, amount, wallet_name, to_wallet_name,
-  /// category, note, date, created_at}. to_wallet_name '' = tak ada.
+  /// Baris tx siap insert: {backup_id, type, amount, wallet_name,
+  /// to_wallet_name, category, note, date, created_at}.
+  /// to_wallet_name '' = tak ada. backup_id = id transaksi asal
+  /// (untuk dedup restore ulang; '' bila tak ada).
   final List<Map<String, dynamic>> ready;
 
   /// Baris dilewati (jenis/nominal tak valid, dompet tak dikenal,
   /// transfer tanpa tujuan).
   final int skipped;
 
-  /// True bila daftar dipotong cap.
-  final bool capped;
+  /// Berapa baris tidak ikut karena cap (0 = utuh).
+  final int cappedCount;
+
+  bool get capped => cappedCount > 0;
+
   const RestorePlan({
     required this.walletMap,
     required this.missingWallets,
     required this.ready,
     required this.skipped,
-    required this.capped,
+    required this.cappedCount,
   });
 }
 
 /// Susun rencana: cocokkan dompet per nama, strip field server
-/// (id/code/source/hash/created_by/org), buang baris rusak, potong cap.
+/// (code/source/hash/created_by/org), buang baris rusak, potong cap
+/// dengan hitungan eksplisit. Id transaksi asal dipertahankan di
+/// `backup_id` supaya restore ulang tidak menggandakan.
 RestorePlan planRestore({
   required List<Map<String, dynamic>> backupWallets,
   required List<Map<String, dynamic>> backupTxs,
@@ -139,8 +289,12 @@ RestorePlan planRestore({
   String? nameOf(String backupId) => backupName[backupId];
   final ready = <Map<String, dynamic>>[];
   var skipped = 0;
+  var cappedCount = 0;
   for (final t in backupTxs) {
-    if (ready.length >= cap) break;
+    if (ready.length >= cap) {
+      cappedCount++;
+      continue;
+    }
     final type = (t['type'] ?? '').toString();
     if (type != 'in' && type != 'out' && type != 'transfer') {
       skipped++;
@@ -166,6 +320,7 @@ RestorePlan planRestore({
       toName = tn;
     }
     ready.add({
+      'backup_id': (t['id'] ?? '').toString(),
       'type': type,
       'amount': amount,
       'wallet_name': wname,
@@ -181,6 +336,6 @@ RestorePlan planRestore({
     missingWallets: missingWallets,
     ready: ready,
     skipped: skipped,
-    capped: backupTxs.length > ready.length + skipped,
+    cappedCount: cappedCount,
   );
 }

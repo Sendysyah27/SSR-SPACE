@@ -17,10 +17,10 @@ import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
 
-/// Cadangan JSON penuh + pulihkan (Batch 9 Sprint).
-/// CSV lama tetap; JSON satu file utuh yang bisa dipulihkan:
-/// dompet dicocokkan per nama (hilang = dibuat), transaksi dikode-ulang
-/// server tanpa hash auto, cap 2000 baris. Butuh internet (tulis Supabase).
+/// Cadangan JSON penuh + pulihkan (format 2 sejak 2.88.10+330).
+/// Satu file utuh: dompet, transaksi (berchunk, cap 20.000), budget,
+/// plus data lokal HP (target, utang, tagihan, patungan). Restore
+/// ulang tidak menggandakan. Butuh internet untuk bagian server.
 class BackupScreen extends StatefulWidget {
   const BackupScreen({super.key});
   @override
@@ -38,6 +38,9 @@ class _BackupScreenState extends State<BackupScreen> {
   RestoreResult? result;
   String? err;
 
+  /// Progres ambil/kirim transaksi (done,total); null = tak jalan.
+  (int, int)? progress;
+
   Future<void> _backup() async {
     if (backingUp) return;
     setState(() {
@@ -49,14 +52,14 @@ class _BackupScreenState extends State<BackupScreen> {
       final orgId = await activeOrgId();
       if (orgId.isEmpty) throw StateError('org kosong');
       final orgName = await activeOrgName();
-      final b = await fetchBackup(orgId, orgName);
-      final content = jsonEncode(buildBackup(
-        orgId: b.orgId,
-        orgName: b.orgName,
-        wallets: b.wallets,
-        txs: b.txs,
-        budgets: b.budgets,
-      ));
+      final b = await fetchBackup(
+        orgId,
+        orgName,
+        onProgress: (done, total) {
+          if (mounted) setState(() => progress = (done, total));
+        },
+      );
+      final content = jsonEncode(b.toBackupMap());
       final now = DateTime.now();
       final name =
           'ssr-space-backup-${now.year.toString().padLeft(4, '0')}'
@@ -76,13 +79,17 @@ class _BackupScreenState extends State<BackupScreen> {
         await Share.shareXFiles([XFile(f.path)], text: tr('bx_share'));
       }
       if (!mounted) return;
-      // Fix #10: jujur bila backup menyentuh cap (dulu dipotong diam-diam).
-      final cappedNote = b.txs.length >= backupExportTxCap
-          ? ' ${tr('bx_backup_capped').replaceFirst('{n}', '$backupExportTxCap')}'
+      // Jujur bila terpotong cap: sebut berapa yang tidak ikut.
+      final leftOut = b.txTotalOnServer > b.txs.length
+          ? b.txTotalOnServer - b.txs.length
+          : 0;
+      final cappedNote = leftOut > 0
+          ? ' ${tr('bx_backup_leftout').replaceFirst('{n}', '$leftOut')}'
           : '';
       setState(() {
         backupMsg = tr('bx_backup_ok')
-                .replaceFirst('{n}', '${b.txs.length}') +
+                .replaceFirst('{n}', '${b.txs.length}')
+                .replaceFirst('{l}', '${b.localCount}') +
             cappedNote;
       });
     } catch (e, st) {
@@ -90,7 +97,12 @@ class _BackupScreenState extends State<BackupScreen> {
       if (!mounted) return;
       setState(() => err = tr('bx_backup_fail'));
     } finally {
-      if (mounted) setState(() => backingUp = false);
+      if (mounted) {
+        setState(() {
+          backingUp = false;
+          progress = null;
+        });
+      }
     }
   }
 
@@ -169,14 +181,14 @@ class _BackupScreenState extends State<BackupScreen> {
       final orgId = await activeOrgId();
       if (orgId.isEmpty) throw StateError('org kosong');
       final orgName = await activeOrgName();
-      final b = await fetchBackup(orgId, orgName);
-      final content = jsonEncode(buildBackup(
-        orgId: b.orgId,
-        orgName: b.orgName,
-        wallets: b.wallets,
-        txs: b.txs,
-        budgets: b.budgets,
-      ));
+      final b = await fetchBackup(
+        orgId,
+        orgName,
+        onProgress: (done, total) {
+          if (mounted) setState(() => progress = (done, total));
+        },
+      );
+      final content = jsonEncode(b.toBackupMap());
       final payload = await encryptBackup(content, pass);
       final now = DateTime.now();
       final name =
@@ -188,9 +200,16 @@ class _BackupScreenState extends State<BackupScreen> {
       await tmp.writeAsString(payload);
       await Share.shareXFiles([XFile(tmp.path)], text: tr('bx_share'));
       if (!mounted) return;
+      final leftOut = b.txTotalOnServer > b.txs.length
+          ? b.txTotalOnServer - b.txs.length
+          : 0;
       setState(() {
-        backupMsg =
-            tr('bx_enc_ok').replaceFirst('{n}', '${b.txs.length}');
+        backupMsg = tr('bx_enc_ok')
+                .replaceFirst('{n}', '${b.txs.length}')
+                .replaceFirst('{l}', '${b.localCount}') +
+            (leftOut > 0
+                ? ' ${tr('bx_backup_leftout').replaceFirst('{n}', '$leftOut')}'
+                : '');
       });
     } catch (e, st) {
       ErrorReporter.capture(e, st, context: 'backup-enc');
@@ -201,7 +220,12 @@ class _BackupScreenState extends State<BackupScreen> {
       try {
         await tmp?.delete();
       } catch (_) {}
-      if (mounted) setState(() => backingUpEnc = false);
+      if (mounted) {
+        setState(() {
+          backingUpEnc = false;
+          progress = null;
+        });
+      }
     }
   }
 
@@ -297,7 +321,13 @@ class _BackupScreenState extends State<BackupScreen> {
     try {
       final orgId = await activeOrgId();
       if (orgId.isEmpty) throw StateError('org kosong');
-      final r = await restoreBackup(orgId, b);
+      final r = await restoreBackup(
+        orgId,
+        b,
+        onProgress: (done, total) {
+          if (mounted) setState(() => progress = (done, total));
+        },
+      );
       if (!mounted) return;
       setState(() => result = r);
     } catch (e, st) {
@@ -305,7 +335,12 @@ class _BackupScreenState extends State<BackupScreen> {
       if (!mounted) return;
       setState(() => err = tr('bx_restore_fail'));
     } finally {
-      if (mounted) setState(() => restoring = false);
+      if (mounted) {
+        setState(() {
+          restoring = false;
+          progress = null;
+        });
+      }
     }
   }
 
@@ -352,6 +387,21 @@ class _BackupScreenState extends State<BackupScreen> {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: SsrSpace.xs),
+                if (progress != null) ...[
+                  const SizedBox(height: SsrSpace.sm),
+                  LinearProgressIndicator(
+                    value: progress!.$2 > 0
+                        ? (progress!.$1 / progress!.$2).clamp(0.0, 1.0)
+                        : null,
+                  ),
+                  const SizedBox(height: SsrSpace.xs),
+                  Text(
+                    tr('bx_progress')
+                        .replaceFirst('{d}', '${progress!.$1}')
+                        .replaceFirst('{t}', '${progress!.$2}'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
                 PrimaryButton(
                   label: tr('bx_enc_btn'),
                   loading: backingUpEnc,
@@ -388,13 +438,31 @@ class _BackupScreenState extends State<BackupScreen> {
                         .replaceFirst('{t}', '${plan!.ready.length}')
                         .replaceFirst(
                             '{w}', '${plan!.missingWallets.length}')
-                        .replaceFirst('{s}', '${plan!.skipped}'),
+                        .replaceFirst('{s}', '${plan!.skipped}')
+                        .replaceFirst('{l}', '${preview!.localCount}')
+                        .replaceFirst('{b}', '${preview!.budgets.length}'),
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   if (plan!.capped) ...[
                     const SizedBox(height: SsrSpace.xs),
                     Text(
-                      tr('bx_capped'),
+                      tr('bx_capped')
+                          .replaceFirst('{n}', '${plan!.cappedCount}'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                  if (progress != null) ...[
+                    const SizedBox(height: SsrSpace.sm),
+                    LinearProgressIndicator(
+                      value: progress!.$2 > 0
+                          ? (progress!.$1 / progress!.$2).clamp(0.0, 1.0)
+                          : null,
+                    ),
+                    const SizedBox(height: SsrSpace.xs),
+                    Text(
+                      tr('bx_progress')
+                          .replaceFirst('{d}', '${progress!.$1}')
+                          .replaceFirst('{t}', '${progress!.$2}'),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
@@ -412,9 +480,20 @@ class _BackupScreenState extends State<BackupScreen> {
                         .replaceFirst('{o}', '${result!.ok}')
                         .replaceFirst('{s}', '${result!.skipped}')
                         .replaceFirst('{f}', '${result!.failed}')
-                        .replaceFirst('{w}', '${result!.walletsCreated}'),
+                        .replaceFirst('{w}', '${result!.walletsCreated}')
+                        .replaceFirst('{d}', '${result!.duplicates}')
+                        .replaceFirst('{l}', '${result!.localAdded}')
+                        .replaceFirst('{b}', '${result!.budgetsOk}'),
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
+                  if (result!.cappedCount > 0) ...[
+                    const SizedBox(height: SsrSpace.xs),
+                    Text(
+                      tr('bx_capped')
+                          .replaceFirst('{n}', '${result!.cappedCount}'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
                   // Tertahan kuota paket = bukan gagal generik: tampilkan
                   // pesan kuota jujur (tanpa kunci strings baru).
                   if (result!.quotaBlocked > 0) ...[

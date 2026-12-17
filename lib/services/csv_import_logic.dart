@@ -130,6 +130,21 @@ String parseDateValue(String s) {
       s,
     );
   }
+  // ISO dengan jam (ekspor app/bank): ambil tanggalnya saja.
+  final isoTime =
+      RegExp(r'^(\d{4})-(\d{2})-(\d{2})[T ].*$').firstMatch(t);
+  if (isoTime != null) {
+    return _ymd(isoTime.group(1)!, isoTime.group(2)!, isoTime.group(3)!, s);
+  }
+  final ddMmYy = RegExp(r'^(\d{2})/(\d{2})/(\d{2})$').firstMatch(t);
+  if (ddMmYy != null) {
+    return _ymd(
+      '20${ddMmYy.group(3)}',
+      ddMmYy.group(2)!,
+      ddMmYy.group(1)!,
+      s,
+    );
+  }
   final iso = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(t);
   if (iso != null) {
     return _ymd(iso.group(1)!, iso.group(2)!, iso.group(3)!, s);
@@ -249,9 +264,14 @@ Map<String, int> _headerIndexes(List<String> header) {
     switch (header[i]) {
       case 'tanggal':
       case 'date':
+      case 'waktu':
+      case 'tgl':
         iTanggal = i;
       case 'nominal':
       case 'amount':
+      case 'jumlah':
+      case 'nilai':
+      case 'value':
         iNominal = i;
       case 'jenis':
       case 'type':
@@ -259,6 +279,8 @@ Map<String, int> _headerIndexes(List<String> header) {
       case 'dompet':
       case 'wallet':
       case 'dompet_id':
+      case 'akun':
+      case 'account':
         iDompet = i;
       case 'ke_dompet':
       case 'to_wallet':
@@ -270,6 +292,10 @@ Map<String, int> _headerIndexes(List<String> header) {
         iKategori = i;
       case 'catatan':
       case 'note':
+      case 'keterangan':
+      case 'description':
+      case 'deskripsi':
+      case 'uraian':
         iCatatan = i;
     }
   }
@@ -419,4 +445,44 @@ CsvImportPreview parseCsvPreview(String text) {
     );
   }
   return CsvImportPreview(rows, errors);
+}
+
+/// Sidik jari satu transaksi untuk dedup impor: tanggal|jenis|nominal
+/// (rupiah bulat)|dompet|kategori|catatan, teks dinormalkan
+/// (trim+lowercase). Dua baris identik persis = sidik sama.
+String csvTxFingerprint({
+  required String date,
+  required String type,
+  required double amount,
+  required String walletKey,
+  String category = '',
+  String note = '',
+}) {
+  String norm(String v) => v.trim().toLowerCase();
+  return '${date.trim()}|${norm(type)}|${amount.round()}|'
+      '${norm(walletKey)}|${norm(category)}|${norm(note)}';
+}
+
+/// Pisahkan baris impor jadi (baru, duplikat) terhadap sidik jari
+/// transaksi yang sudah ada + duplikat di dalam file itu sendiri.
+/// [keyOf] memetakan baris ke sidik jari (pemanggil menyelesaikan
+/// dompet/kategori final dulu supaya cocok dengan data live).
+({List<CsvImportRow> fresh, List<CsvImportRow> duplicates}) dedupCsvRows(
+  List<CsvImportRow> rows,
+  Set<String> existingFingerprints,
+  String Function(CsvImportRow) keyOf,
+) {
+  final seen = {...existingFingerprints};
+  final fresh = <CsvImportRow>[];
+  final duplicates = <CsvImportRow>[];
+  for (final r in rows) {
+    final k = keyOf(r);
+    if (seen.contains(k)) {
+      duplicates.add(r);
+    } else {
+      seen.add(k);
+      fresh.add(r);
+    }
+  }
+  return (fresh: fresh, duplicates: duplicates);
 }

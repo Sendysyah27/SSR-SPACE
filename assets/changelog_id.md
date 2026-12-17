@@ -1,5 +1,21 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.10+330
+
+1. Cadangan sekarang benar-benar lengkap: selain dompet, transaksi, dan budget, file cadangan ikut membawa target nabung, utang-piutang, tagihan rutin beserta riwayat bayarnya, dan patungan. Ganti HP tidak lagi menghilangkan data itu.
+2. Batas cadangan naik dari 2.000 menjadi 20.000 transaksi, diambil dan dipulihkan bertahap dengan penunjuk progres. Kalau ada yang tidak ikut karena batas, aplikasinya bilang terus terang berapa banyak.
+3. Memulihkan file cadangan yang sama dua kali tidak menggandakan data — yang sudah ada dilewati. Cadangan lama tetap bisa dipulihkan.
+4. Impor CSV sekarang bisa memilih file langsung dari penyimpanan HP, bukan hanya tempel teks. Pratinjau menunjukkan baris valid, bermasalah, dan duplikat; baris duplikat dilewati, baris rusak tidak menggagalkan sisanya.
+5. Pengaturan 9router pindah dari layar chat Mang AI ke Pengaturan Mang AI (ikon roda gigi). Layar chat bersih untuk ngobrol; label provider tetap tampil sebagai penanda saja. Kunci dan model Anda tidak berubah.
+
+## What's new in 2.88.10+330
+
+1. Backups are now truly complete: besides wallets, transactions, and budgets, the backup file also carries savings goals, debts, recurring bills with their payment history, and bill splits. Switching phones no longer loses that data.
+2. The backup limit rises from 2,000 to 20,000 transactions, fetched and restored in stages with a progress indicator. If anything is left out due to the limit, the app says exactly how much.
+3. Restoring the same backup file twice no longer duplicates data — existing entries are skipped. Older backups can still be restored.
+4. CSV import can now pick a file straight from phone storage, not just paste text. The preview shows valid, problem, and duplicate rows; duplicates are skipped and broken rows do not fail the rest.
+5. 9router settings moved from the Mang AI chat screen to Mang AI Settings (gear icon). The chat screen stays clean for talking; the provider label remains as an indicator only. Your key and model are unchanged.
+
 ## Yang baru di 2.88.9+329
 
 1. Catat tanpa internet kini bisa: pemasukan, pengeluaran, transfer, edit, dan hapus saat offline tersimpan aman di HP dan terkirim otomatis begitu online lagi — tidak perlu catat ulang.

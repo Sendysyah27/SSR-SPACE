@@ -6,6 +6,7 @@ import 'package:ssr_space/services/ai_persona.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/strings.dart';
+import 'package:ssr_space/widgets/ai_provider_settings.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
 
@@ -135,6 +136,7 @@ class _AiAssistantSettingsScreenState
       body: ListView(
         padding: const EdgeInsets.all(SsrSpace.md),
         children: [
+          _section(tr('ai_prov_t'), const [AiProviderSettings()]),
           _section(tr('ai_set_persona'), [
             Wrap(
               spacing: SsrSpace.xs,

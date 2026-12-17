@@ -1,9 +1,8 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/services/bill_split.dart';
+import 'package:ssr_space/services/split_store.dart';
+export 'package:ssr_space/services/split_store.dart' show loadSplits, saveSplits;
 import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/services/transaction_service.dart';
 import 'package:ssr_space/services/workspace_service.dart';
@@ -18,36 +17,6 @@ import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
 import 'package:ssr_space/widgets/tx_type_selector.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
-
-/// Kunci prefs daftar patungan (maks [maxSplits]).
-const _kSplits = 'bill_splits';
-
-Future<List<SplitBill>> loadSplits() async {
-  final prefs = await SharedPreferences.getInstance();
-  final raw = prefs.getString(_kSplits);
-  if (raw == null || raw.isEmpty) return [];
-  try {
-    final list = jsonDecode(raw) as List;
-    final out = <SplitBill>[];
-    for (final e in list) {
-      final b = SplitBill.tryParse(e);
-      if (b != null) out.add(b);
-      if (out.length >= maxSplits) break;
-    }
-    return out;
-  } catch (_) {
-    return [];
-  }
-}
-
-Future<void> saveSplits(List<SplitBill> splits) async {
-  final capped = splits.take(maxSplits).toList();
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.setString(
-    _kSplits,
-    jsonEncode([for (final s in capped) s.toJson()]),
-  );
-}
 
 /// Daftar patungan workspace aktif (simpan lokal HP, lunas = status).
 class BillSplitsScreen extends StatefulWidget {
