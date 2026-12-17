@@ -362,7 +362,7 @@ class GoalsScreenState extends State<GoalsScreen> {
           if (goals.isEmpty)
             EmptyView(
               icon: AppIcons.topup,
-              illustration: 'assets/illustrations/empty_budget.svg',
+              illustration: 'assets/illustrations/gen_target.png',
               title: tr('goal_empty_t'),
               subtitle: tr('goal_empty_s'),
               actionLabel: tr('goal_empty_a'),

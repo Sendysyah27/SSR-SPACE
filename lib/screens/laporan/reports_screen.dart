@@ -633,7 +633,7 @@ class ReportsScreenState extends State<ReportsScreen> {
           sliver: SliverToBoxAdapter(
             child: EmptyView(
               icon: AppIcons.reports,
-              illustration: 'assets/illustrations/empty_laporan.svg',
+              illustration: 'assets/illustrations/gen_laporan.png',
               title: tr('r_empty_t'),
               subtitle: tr('r_empty_s'),
               actionLabel: tr('reload'),

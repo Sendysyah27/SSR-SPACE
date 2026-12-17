@@ -357,7 +357,7 @@ class TransactionsScreenState extends State<TransactionsScreen> {
         embeddedInShell: widget.embeddedInShell,
         body: EmptyView(
           icon: AppIcons.workspace,
-          illustration: 'assets/illustrations/empty_undangan.svg',
+          illustration: 'assets/illustrations/gen_workspace.png',
           title: tr('tx_no_org_t'),
           subtitle: tr('tx_no_org_s'),
           actionLabel: tr('reload'),
@@ -467,10 +467,10 @@ class _TxHistorySection {
           padding: const EdgeInsets.symmetric(horizontal: SsrSpace.lg),
           sliver: SliverToBoxAdapter(
             child: SizedBox(
-              height: 260,
+              height: 340,
               child: EmptyView(
                 icon: AppIcons.transactions,
-                illustration: 'assets/illustrations/empty_riwayat.svg',
+                illustration: 'assets/illustrations/gen_transaksi.png',
                 title: tr(filtering ? 'txf_empty_t' : 'tx_empty_t'),
                 subtitle: tr(filtering ? 'txf_empty_s' : 'tx_empty_s'),
                 actionLabel:

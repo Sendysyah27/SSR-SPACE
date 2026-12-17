@@ -2097,7 +2097,7 @@ class BerandaScreenState extends State<BerandaScreen> {
             height: 280,
             child: EmptyView(
               icon: AppIcons.transactions,
-              illustration: 'assets/illustrations/empty_transaksi.svg',
+              illustration: 'assets/illustrations/gen_transaksi.png',
               title: tr('beranda_empty_t'),
               subtitle: tr('beranda_empty_s'),
               actionLabel: tr('beranda_empty_a'),

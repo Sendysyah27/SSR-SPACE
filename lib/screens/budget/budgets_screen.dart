@@ -407,7 +407,7 @@ class BudgetsScreenState extends State<BudgetsScreen> {
           if (items.isEmpty)
             EmptyView(
               icon: AppIcons.budget,
-              illustration: 'assets/illustrations/empty_budget.svg',
+              illustration: 'assets/illustrations/gen_budget.png',
               title: tr('b_empty_t'),
               subtitle: tr('b_empty_s'),
               actionLabel: tr('b_empty_a'),
@@ -676,8 +676,8 @@ class _SavingCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              SvgPicture.asset(
-                'assets/illustrations/savings.svg',
+              Image.asset(
+                'assets/illustrations/gen_target.png',
                 height: 64,
                 fit: BoxFit.contain,
               ),

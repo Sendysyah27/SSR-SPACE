@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/services/invite_service.dart';
@@ -225,7 +224,7 @@ class _InviteScreenState extends State<InviteScreen> {
           : orgId.isEmpty
           ? EmptyView(
               icon: AppIcons.workspace,
-              illustration: 'assets/illustrations/empty_undangan.svg',
+              illustration: 'assets/illustrations/gen_workspace.png',
               title: tr('iv_noorg_t'),
               subtitle: tr('iv_noorg_s'),
               actionLabel: tr('reload'),
@@ -234,7 +233,7 @@ class _InviteScreenState extends State<InviteScreen> {
           : !isAdmin
           ? EmptyView(
               icon: AppIcons.lock,
-              illustration: 'assets/illustrations/empty_undangan.svg',
+              illustration: 'assets/illustrations/gen_workspace.png',
               title: tr('iv_notadmin_t'),
               subtitle: tr('iv_notadmin_s'),
               actionLabel: tr('reload'),
@@ -441,9 +440,9 @@ class _InviteListCard extends StatelessWidget {
       return SectionCard(
         child: Column(
           children: [
-            SvgPicture.asset(
-              'assets/illustrations/empty_undangan.svg',
-              height: 100,
+            Image.asset(
+              'assets/illustrations/gen_workspace.png',
+              height: 110,
               fit: BoxFit.contain,
             ),
             const SizedBox(height: SsrSpace.md),

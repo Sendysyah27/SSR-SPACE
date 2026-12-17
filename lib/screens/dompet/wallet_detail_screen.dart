@@ -311,7 +311,7 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
             sliver: SliverToBoxAdapter(
               child: EmptyView(
                 icon: AppIcons.wallet,
-                illustration: 'assets/illustrations/empty_riwayat.svg',
+                illustration: 'assets/illustrations/gen_transaksi.png',
                 title: tr('wd_empty_t'),
                 subtitle: tr('wd_empty_s'),
                 actionLabel: tr('back'),

@@ -56,7 +56,7 @@ class _RoadmapScreenState extends State<RoadmapScreen> {
     if (_items.isEmpty) {
       return EmptyView(
         icon: AppIcons.history,
-        illustration: 'assets/illustrations/empty_laporan.svg',
+        illustration: 'assets/illustrations/gen_laporan.png',
         title: tr('rm_empty'),
         actionLabel: tr('reload'),
         onAction: _load,

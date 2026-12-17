@@ -30,7 +30,8 @@ class EmptyView extends StatelessWidget {
   final String actionLabel;
   final VoidCallback onAction;
 
-  /// Path SVG ilustrasi (assets/) menggantikan kotak ikon bila diisi.
+  /// Path ilustrasi (assets/, PNG hasil generate atau SVG) menggantikan
+  /// kotak ikon bila diisi.
   final String? illustration;
 
   const EmptyView({
@@ -46,6 +47,11 @@ class EmptyView extends StatelessWidget {
   Widget _art(BuildContext context) {
     final ill = illustration;
     if (ill != null) {
+      // Ilustrasi PNG hasil generate (transparan, detail 3D) tampil lebih
+      // besar; SVG lama tetap 120.
+      if (ill.endsWith('.png')) {
+        return Image.asset(ill, height: 150, fit: BoxFit.contain);
+      }
       return SvgPicture.asset(ill, height: 120, fit: BoxFit.contain);
     }
     final dark = Theme.of(context).brightness == Brightness.dark;

@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.13+333
+
+1. Layar kosong sekarang punya ilustrasi baru yang digambar khusus untuk tiap menu: Utang & Piutang, Langganan terdeteksi, Budget, Dompet, Laporan, Transaksi, Target nabung, Tagihan rutin, Patungan, dan Workspace. Gambarnya satu gaya, warna zamrud dan emas khas SSR SPACE.
+2. Ilustrasinya jernih di mode gelap maupun terang, dan tiap menu kini gambarnya sendiri — tidak lagi berbagi gambar yang sama dengan menu lain.
+
+## What's new in 2.88.13+333
+
+1. Empty screens now have new illustrations drawn specifically for each menu: Debts, Detected subscriptions, Budget, Wallets, Reports, Transactions, Savings goals, Recurring bills, Bill splits, and Workspace. One consistent style in SSR SPACE's emerald and gold.
+2. The illustrations stay crisp in both dark and light mode, and each menu now has its own artwork instead of sharing the same image with other menus.
+
 ## Yang baru di 2.88.12+332
 
 1. Target nabung, utang-piutang, tagihan rutin beserta riwayat bayarnya, dan patungan sekarang tersinkron ke workspace Anda. Ganti HP atau buka di perangkat lain dengan akun yang sama, data itu ikut — tidak lagi hanya tinggal di satu HP.

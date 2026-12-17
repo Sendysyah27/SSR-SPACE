@@ -67,7 +67,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     if (_items.isEmpty) {
       return EmptyView(
         icon: AppIcons.autoBadge,
-        illustration: 'assets/illustrations/empty_riwayat.svg',
+        illustration: 'assets/illustrations/gen_workspace.png',
         title: tr('an_empty'),
         actionLabel: tr('reload'),
         onAction: _load,

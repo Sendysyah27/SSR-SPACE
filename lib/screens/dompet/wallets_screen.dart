@@ -220,7 +220,7 @@ class _WalletsScreenState extends State<WalletsScreen> {
       return _WalletsScaffold(
         EmptyView(
           icon: AppIcons.workspace,
-          illustration: 'assets/illustrations/empty_undangan.svg',
+          illustration: 'assets/illustrations/gen_workspace.png',
           title: tr('w_noorg_t'),
           subtitle: tr('w_noorg_s'),
           actionLabel: tr('reload'),
@@ -333,7 +333,7 @@ class _WalletOverview extends StatelessWidget {
         if (items.isEmpty)
           EmptyView(
             icon: AppIcons.wallet,
-            illustration: 'assets/illustrations/empty_dompet.svg',
+            illustration: 'assets/illustrations/gen_dompet.png',
             title: tr('w_empty_t'),
             subtitle: tr('w_empty_s'),
             actionLabel: tr('w_empty_a'),
