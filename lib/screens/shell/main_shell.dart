@@ -422,7 +422,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               Expanded(
                 child: ValueListenableBuilder<bool>(
                   valueListenable: maskAmounts,
-                  builder: (context, masked, child) => _TabStack(
+                  builder: (context, masked, child) => SsrTabStack(
                     index: index,
                     direction: index >= _prevIndex ? 1 : -1,
                     children: [
@@ -455,57 +455,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 }
 
-
-/// Tumpukan tab dengan crossfade + geser 8px searah perpindahan
-/// (P1-4), state tiap tab dipertahankan seperti IndexedStack:
-/// semua anak tetap hidup, yang tak aktif diabaikan pointer/
-/// semantik/ticker-nya. Reduce-motion = potong instan.
-class _TabStack extends StatelessWidget {
-  final int index;
-  final int direction;
-  final List<Widget> children;
-
-  const _TabStack({
-    required this.index,
-    required this.direction,
-    required this.children,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final dur = SsrMotion.dur(context, SsrMotion.micro);
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        for (var i = 0; i < children.length; i++)
-          Positioned.fill(
-            child: IgnorePointer(
-              ignoring: i != index,
-              child: ExcludeSemantics(
-                excluding: i != index,
-                child: TickerMode(
-                  enabled: i == index,
-                  child: AnimatedOpacity(
-                    opacity: i == index ? 1 : 0,
-                    duration: dur,
-                    curve: i == index ? SsrMotion.enter : SsrMotion.exit,
-                    child: AnimatedSlide(
-                      offset: i == index
-                          ? Offset.zero
-                          : Offset(0.02 * direction * (i < index ? -1 : 1), 0),
-                      duration: dur,
-                      curve: SsrMotion.move,
-                      child: children[i],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
 
 /// Pilihan item sheet Aksi Cepat (FAB '+').
 enum _QuickAction { addTx, scan, ocr, voice, chat }

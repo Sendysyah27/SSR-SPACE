@@ -727,4 +727,28 @@ void main() {
       expect(parseChatViz(null), isNull);
     });
   });
+
+  group('cleanInsightText (hotfix insight bocor JSON)', () {
+    test('kontrak bersih -> reply saja', () {
+      expect(
+        cleanInsightText('{"reply":"Belanja naik minggu ini.","action":null}'),
+        'Belanja naik minggu ini.',
+      );
+    });
+    test('JSON + sisa fence instruksi -> reply bersih', () {
+      expect(
+        cleanInsightText(
+            '{"reply":"Arus kas aman, sisihkan untuk tabungan.","action":null}\n```ingat fakta singkat```'),
+        'Arus kas aman, sisihkan untuk tabungan.',
+      );
+    });
+    test('JSON rusak tak terekstrak -> kosong, bukan mentah', () {
+      expect(cleanInsightText('{"reply": "pendek'), '');
+      expect(cleanInsightText('{"foo":1}'), '');
+    });
+    test('prosa biasa lolos apa adanya', () {
+      expect(cleanInsightText('Pengeluaran terkendali bulan ini.'),
+          'Pengeluaran terkendali bulan ini.');
+    });
+  });
 }

@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.4+324
+
+1. Perbaikan penting: berpindah tab kini bersih — isi tab lama tidak lagi menumpuk di atas tab aktif saat Anda berpindah-pindah menu dengan cepat.
+2. Kartu Insight Mang AI di Laporan tidak lagi menampilkan teks teknis mentah; bila balasan AI tidak terbaca rapi, kartu disembunyikan sampai insight berikutnya.
+
+## What's new in 2.88.4+324
+
+1. Important fix: switching tabs is clean again — the previous tab's content no longer overlaps the active tab when you move quickly between menus.
+2. The Mang AI Insight card in Reports no longer shows raw technical text; if an AI reply can't be read cleanly, the card stays hidden until the next insight.
+
+Versi terpasang: 2.88.4+324.
+
 ## Yang baru di 2.88.3+323
 
 1. Gerakan aplikasi kini terasa modern dan tenang: indikator tab bawah meluncur mengikuti tab aktif, konten berganti dengan crossfade halus, tombol dan kartu memberi umpan balik tekan yang seragam, dan pilihan filter (Semua/Masuk/Keluar/Transfer) thumb-nya benar-benar meluncur.

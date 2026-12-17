@@ -312,3 +312,112 @@ class _CheckPainter extends CustomPainter {
   bool shouldRepaint(_CheckPainter old) =>
       old.progress != progress || old.color != color;
 }
+
+/// Tumpukan tab crossfade + geser searah (P1-4), state tiap tab
+/// dipertahankan. HOTFIX 2.88.4: versi lama memakai AnimatedOpacity
+/// di dalam TickerMode(enabled: tab aktif saja) — ticker tab yang
+/// keluar mati sehingga fade-out tak pernah berjalan dan konten tab
+/// lama tetap terpaint menumpuk. Sekarang satu AnimationController
+/// milik stack: hanya tab aktif + tab keluar (selama transisi) yang
+/// terpaint, sisanya Offstage; transisi selesai -> tab keluar ikut
+/// Offstage. Pindah cepat beruntun: animasi di-restart dari tab
+/// terakhir, tab lain langsung Offstage.
+class SsrTabStack extends StatefulWidget {
+  final int index;
+  final int direction;
+  final List<Widget> children;
+
+  const SsrTabStack({
+    super.key,
+    required this.index,
+    required this.direction,
+    required this.children,
+  });
+
+  @override
+  State<SsrTabStack> createState() => _SsrTabStackState();
+}
+
+class _SsrTabStackState extends State<SsrTabStack>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  int? _outgoing;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(vsync: this, duration: SsrMotion.micro)
+      ..addStatusListener((s) {
+        if (s == AnimationStatus.completed && _outgoing != null) {
+          setState(() => _outgoing = null);
+        }
+      });
+  }
+
+  @override
+  void didUpdateWidget(SsrTabStack old) {
+    super.didUpdateWidget(old);
+    if (old.index == widget.index) return;
+    final dur = SsrMotion.dur(context, SsrMotion.micro);
+    if (dur == Duration.zero) {
+      _ctrl.stop();
+      _outgoing = null;
+      return;
+    }
+    _ctrl.duration = dur;
+    setState(() => _outgoing = old.index);
+    _ctrl.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        final t = _outgoing == null ? 1.0 : _ctrl.value;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            for (var i = 0; i < widget.children.length; i++)
+              Positioned.fill(
+                child: Offstage(
+                  offstage: i != widget.index && i != _outgoing,
+                  child: IgnorePointer(
+                    ignoring: i != widget.index,
+                    child: ExcludeSemantics(
+                      excluding: i != widget.index,
+                      child: TickerMode(
+                        enabled: i == widget.index || i == _outgoing,
+                        child: Opacity(
+                          opacity: i == widget.index
+                              ? SsrMotion.enter.transform(t)
+                              : 1 - SsrMotion.exit.transform(t),
+                          child: Transform.translate(
+                            offset: Offset(
+                              8 *
+                                  widget.direction *
+                                  (i == widget.index
+                                      ? (1 - SsrMotion.move.transform(t))
+                                      : -SsrMotion.move.transform(t)),
+                              0,
+                            ),
+                            child: widget.children[i],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

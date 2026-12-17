@@ -167,4 +167,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('2'), findsWidgets);
   });
+
+  testWidgets('SsrTabStack: pindah beruntun cepat, hanya tab aktif terpaint',
+      (tester) async {
+    var index = 0;
+    late StateSetter setOuter;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            setOuter = setState;
+            return SsrTabStack(
+              index: index,
+              direction: 1,
+              children: const [
+                Text('TAB-A'),
+                Text('TAB-B'),
+                Text('TAB-C'),
+                Text('TAB-D'),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    expect(find.text('TAB-A'), findsOneWidget);
+    expect(find.text('TAB-B'), findsNothing);
+    // Pindah cepat beruntun tanpa menunggu animasi selesai.
+    for (final i in [1, 2, 3, 0, 2]) {
+      setOuter(() => index = i);
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('TAB-C'), findsOneWidget);
+    expect(find.text('TAB-A'), findsNothing);
+    expect(find.text('TAB-B'), findsNothing);
+    expect(find.text('TAB-D'), findsNothing);
+    // State tab dipertahankan (anak tetap di tree, hanya offstage).
+    expect(find.text('TAB-A', skipOffstage: false), findsOneWidget);
+  });
 }

@@ -722,3 +722,30 @@ PendingChatAction? buildPendingChatAction({
     categoryOptions: categories,
   );
 }
+
+/// Teks insight aman tampil (hotfix 2.88.4): ekstrak `reply` dari
+/// kontrak Mang AI; JSON mentah / sisa fence instruksi TIDAK PERNAH
+/// lolos ke UI. Gagal ekstrak -> '' (pemanggil menyembunyikan kartu,
+/// bukan menampilkan dapur). Murni; tak pernah throw.
+String cleanInsightText(String raw) {
+  var text = parseChatReply(raw).reply.trim();
+  // Balasan bersarang: reply berisi JSON kontrak lagi -> urai sekali.
+  if (text.startsWith('{')) {
+    final inner = parseChatReply(text).reply.trim();
+    if (inner.isNotEmpty && !inner.startsWith('{')) text = inner;
+  }
+  if (text.startsWith('{') || text.contains('{"reply"')) {
+    // JSON rusak (kutip tak ter-escape dsb): ambil nilai reply lenient.
+    final m = RegExp(r'"reply"\s*:\s*"((?:\\.|[^"\\])*)"').firstMatch(raw);
+    if (m != null) {
+      try {
+        final v = jsonDecode('"${m.group(1)}"');
+        if (v is String && v.trim().length >= 20) text = v.trim();
+      } catch (_) {}
+    }
+  }
+  // Buang blok fence sisa instruksi di ekor teks.
+  text = text.replaceAll(RegExp(r'```[\s\S]*?```'), '').trim();
+  if (text.startsWith('{') || text.contains('{"reply"')) return '';
+  return text;
+}

@@ -200,8 +200,13 @@ class ReportsScreenState extends State<ReportsScreen> {
         if (cached != null && cached.trim().isNotEmpty) {
           if (!mounted) return;
           // Kompat: cache lama mungkin masih JSON mentah kontrak {"reply",...}.
-          setState(() => insight = parseChatReply(cached).reply.trim());
-          return;
+          final clean = cleanInsightText(cached);
+          if (clean.isNotEmpty) {
+            setState(() => insight = clean);
+            return;
+          }
+          // Cache rusak (JSON mentah tak terekstrak): jangan tampilkan,
+          // jatuh ke fetch baru di bawah.
         }
       }
       final f = fig;
@@ -232,8 +237,7 @@ class ReportsScreenState extends State<ReportsScreen> {
       }
       if (!mounted) return;
       // Kontrak Mang AI: {"reply":"...","action":...} -> tampilkan reply saja.
-      final parsed = parseChatReply(r.text);
-      final text = parsed.reply.trim();
+      final text = cleanInsightText(r.text);
       if (text.isEmpty) return;
       await prefs.setString(key, text);
       await prefs.setInt('${key}_at', nowMs);
