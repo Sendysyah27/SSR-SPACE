@@ -107,6 +107,55 @@ void main() {
     });
   });
 
+  group('rantai fallback 9router (hotfix 328)', () {
+    test('model terpilih dulu, lalu cadangan tanpa duplikat', () {
+      expect(nineModelChain('sb/google/gemini-3.5-flash-lite'), [
+        'sb/google/gemini-3.5-flash-lite',
+        'sb/google/gemini-3.1-flash-lite',
+        'sb/openai/gpt-4.1-mini',
+        'sb/openai/gpt-4o-mini',
+      ]);
+      // Pilihan manual = salah satu cadangan: tidak dobel.
+      expect(nineModelChain('sb/openai/gpt-4o-mini'), [
+        'sb/openai/gpt-4o-mini',
+        'sb/google/gemini-3.1-flash-lite',
+        'sb/openai/gpt-4.1-mini',
+      ]);
+      expect(nineModelChain('model-manual').first, 'model-manual');
+    });
+    test('anggaran total 75 dtk, percobaan maks 25 dtk', () {
+      expect(nineChatBudgetSeconds, 75);
+      expect(
+        nineNextAttemptSeconds(
+            elapsedSeconds: 0, attemptIndex: 0, chainLength: 4),
+        25,
+      );
+      // Gagal cepat: sisa anggaran besar, tetap maks 25.
+      expect(
+        nineNextAttemptSeconds(
+            elapsedSeconds: 3, attemptIndex: 1, chainLength: 4),
+        25,
+      );
+      // Mendekati batas: timeout = sisa anggaran.
+      expect(
+        nineNextAttemptSeconds(
+            elapsedSeconds: 60, attemptIndex: 2, chainLength: 4),
+        15,
+      );
+      // Anggaran habis / rantai selesai -> berhenti (error jujur).
+      expect(
+        nineNextAttemptSeconds(
+            elapsedSeconds: 72, attemptIndex: 3, chainLength: 4),
+        isNull,
+      );
+      expect(
+        nineNextAttemptSeconds(
+            elapsedSeconds: 10, attemptIndex: 4, chainLength: 4),
+        isNull,
+      );
+    });
+  });
+
   test('privacy URL publik https', () {
     expect(privacyPolicyUrl, startsWith('https://pos-ssr.site/'));
   });

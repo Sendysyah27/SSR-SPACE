@@ -186,6 +186,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
   final _c = TextEditingController();
   final _scroll = ScrollController();
   bool _sending = false;
+
+  /// True saat jalur 9router pindah ke model cadangan (hotfix 328):
+  /// bubble typing jujur bilang sedang nyoba model lain.
+  bool _tryingOtherModel = false;
   List<int>? _pendingImage;
   String? _pendingMime;
   String _lastUserText = '';
@@ -513,6 +517,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       _pendingImage = null;
       _pendingMime = null;
       _sending = true;
+      _tryingOtherModel = false;
     });
     unawaited(_saveSession());
     _toBottom();
@@ -538,7 +543,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
           dataContext: asisten
               ? (asistenCtx == null ? null : maskPii(asistenCtx))
               : (_dataCtx.isEmpty ? null : maskPii(_dataCtx)),
-          system: asisten ? '$aiAssistantSoul $aiAssistantVizHint' : null)
+          system: asisten ? '$aiAssistantSoul $aiAssistantVizHint' : null,
+          onFallback: (_) {
+            if (mounted) setState(() => _tryingOtherModel = true);
+          })
           // Pagar terakhir UI: typing tidak pernah menggantung tanpa
           // akhir walau jalur provider macet di luar timeout-nya.
           .timeout(Duration(seconds: img == null ? 85 : 250));
@@ -2108,7 +2116,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
                         if (i >= visible.length) {
                           return const Align(
                             alignment: Alignment.centerLeft,
-                            child: _TypingBubble(),
+                            child: _TypingBubble(
+                              tryingOther: _tryingOtherModel),
                           );
                         }
                         final m = visible[i];
@@ -2584,7 +2593,10 @@ class _FeedbackRow extends StatelessWidget {
 /// mengetik di dalam balon chat (pola _TypingBubble Ollo) selama
 /// menunggu jawaban Asisten. Mode Catat tidak berubah.
 class _TypingBubble extends StatefulWidget {
-  const _TypingBubble();
+  const _TypingBubble({this.tryingOther = false});
+
+  /// Sedang mencoba model cadangan (fallback 9router).
+  final bool tryingOther;
 
   @override
   State<_TypingBubble> createState() => _TypingBubbleState();
@@ -2640,11 +2652,13 @@ class _TypingBubbleState extends State<_TypingBubble> {
           const SizedBox(width: 10),
           Flexible(
             child: Text(
-              tr(_stage == 0
-                  ? 'ai_typing_1'
-                  : _stage == 1
-                      ? 'ai_typing_2'
-                      : 'ai_typing_3'),
+              tr(widget.tryingOther
+                  ? 'ai_typing_fallback'
+                  : _stage == 0
+                      ? 'ai_typing_1'
+                      : _stage == 1
+                          ? 'ai_typing_2'
+                          : 'ai_typing_3'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),

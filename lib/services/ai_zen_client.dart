@@ -19,6 +19,7 @@ Future<({String text, String provider})> aiChat(
   String? dataContext,
   // System prompt kustom. null = default.
   String? system,
+  void Function(String model)? onFallback,
 }) {
   return aiChatViaCli(
     prompt,
@@ -27,5 +28,6 @@ Future<({String text, String provider})> aiChat(
     history: history,
     dataContext: dataContext,
     system: system,
+    onFallback: onFallback,
   );
 }

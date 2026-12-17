@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.8+328
+
+1. Mang AI ganti model: jalur 9router kini memakai model `sb/google/gemini-3.5-flash-lite` yang terukur jauh lebih cepat (sekitar 2 detik untuk chat pendek) menggantikan alias lama yang sering timeout. Kunci API Anda tetap sama, tidak perlu isi ulang.
+2. Bila model utama lambat atau gagal, Mang AI otomatis mencoba model cadangan berikutnya dan bubble chat mengabari "nyoba model lain" — total menunggu dibatasi sekitar 75 detik, lalu kartu error + Coba lagi.
+3. Scan struk tetap jalan: model baru dan semua cadangannya mendukung gambar. Model pilihan manual Anda di Provider AI tetap dihormati.
+
+## What's new in 2.88.8+328
+
+1. Mang AI has a new model: the 9router path now uses `sb/google/gemini-3.5-flash-lite`, measured far faster (about 2 seconds for short chats), replacing the old alias that often timed out. Your API key stays the same — no need to re-enter it.
+2. If the main model is slow or fails, Mang AI automatically tries the next backup model and the chat bubble says so — total waiting is capped at about 75 seconds, then an error card with Retry.
+3. Receipt scanning still works: the new model and all its backups support images. A model you picked manually in AI Provider is still respected.
+
 ## Yang baru di 2.88.7+327
 
 1. Mang AI tidak lagi menggantung: menunggu jawaban kini ada kabar progresnya, dan bila model terlalu lama Anda dapat kartu error + tombol Coba lagi — bukan titik tiga tanpa akhir.

@@ -76,6 +76,8 @@ Future<({String text, String provider})> aiChatViaNine(
   String kind = 'chat',
   List<String>? categories,
   Duration? timeout,
+  // Kabar progres saat pindah ke model cadangan (chat teks).
+  void Function(String model)? onFallback,
 }) async {
   if (prompt.trim().isEmpty) {
     throw const AiFailure('empty', 'prompt kosong');
@@ -132,35 +134,44 @@ Future<({String text, String provider})> aiChatViaNine(
     messages[messages.length - 1] = {'role': 'user', 'content': userContent};
   }
 
-  final body = <String, dynamic>{
-    'model': model,
-    'messages': messages,
-    'stream': false,
-    // Rem panjang jawaban chat Asisten/Catat (bukan receipt vision).
-    if (!isReceipt) 'max_tokens': aiAssistantMaxTokens,
-  };
-
   final effectiveTimeout =
       timeout ?? (hasImage ? nineVisionTimeout : nineTimeout);
   final uri = Uri.parse('$base/v1/chat/completions');
-  // Satu percobaan dicoba [_nineAttempt]; bila balasan kosong (model
-  // reasoning combo menghabiskan budget tanpa konten, atau timeout
-  // backend lambat) dicoba SEKALI lagi — combo fastest memang
-  // failover antar-backend, percobaan kedua sering kena backend
-  // sehat (bug Mang AI 2026-12-10). Kunci ditolak/login tidak diulang.
-  // Chat teks: retry diam hanya gagal cepat (shouldRetryAiChat).
-  // Receipt/vision: perilaku lama (satu retry) tidak diubah.
+  // Rantai model (hotfix 328): model terpilih dulu, gagal/timeout/
+  // kosong -> model cadangan benchmark berikutnya, BUKAN retry model
+  // sama yang lambat. Chat teks: anggaran total ~75 dtk, satu
+  // percobaan maks 25 dtk. Receipt/vision: 2 model pertama rantai
+  // (semuanya vision), timeout per percobaan seperti sebelumnya.
+  // Kunci ditolak (401/403) tidak diulang: kunci sama untuk semua.
+  final chain = nineModelChain(model);
   final chatText = !isReceipt && !hasImage;
-  bool canRetry(String code, String detail, int attempt, Stopwatch sw) =>
-      chatText
-          ? shouldRetryAiChat(
-              code: code,
-              detail: detail,
-              attempt: attempt,
-              elapsedSeconds: sw.elapsed.inSeconds)
-          : attempt == 0;
-  for (var attempt = 0; attempt < 2; attempt++) {
-    final sw = Stopwatch()..start();
+  final maxAttempts = chatText ? chain.length : 2;
+  final budgetSeconds = timeout?.inSeconds ?? nineChatBudgetSeconds;
+  final totalSw = Stopwatch()..start();
+  AiFailure? lastFailure;
+  for (var attempt = 0; attempt < maxAttempts; attempt++) {
+    final attemptModel = chain[attempt % chain.length];
+    final Duration attemptTimeout;
+    if (chatText) {
+      final secs = nineNextAttemptSeconds(
+        elapsedSeconds: totalSw.elapsed.inSeconds,
+        attemptIndex: attempt,
+        chainLength: chain.length,
+        budgetSeconds: budgetSeconds,
+      );
+      if (secs == null) break;
+      attemptTimeout = Duration(seconds: secs);
+    } else {
+      attemptTimeout = effectiveTimeout;
+    }
+    if (attempt > 0) onFallback?.call(attemptModel);
+    final body = <String, dynamic>{
+      'model': attemptModel,
+      'messages': messages,
+      'stream': false,
+      // Rem panjang jawaban chat Asisten/Catat (bukan receipt vision).
+      if (!isReceipt) 'max_tokens': aiAssistantMaxTokens,
+    };
     try {
       final res = await http
           .post(
@@ -171,7 +182,7 @@ Future<({String text, String provider})> aiChatViaNine(
             },
             body: jsonEncode(body),
           )
-          .timeout(effectiveTimeout);
+          .timeout(attemptTimeout);
 
       Object? decoded;
       try {
@@ -187,21 +198,25 @@ Future<({String text, String provider})> aiChatViaNine(
         );
       }
       if (res.statusCode == 429) {
-        throw const AiFailure(
+        // Limit per model: model cadangan bisa tetap jalan.
+        lastFailure = const AiFailure(
           'server',
           '[9router] Limit model tercapai, coba lagi nanti.',
         );
+        continue;
       }
       if (res.statusCode >= 400) {
         final msg = _nineError(decoded);
-        throw AiFailure(
+        lastFailure = AiFailure(
           'server',
           '[9router] HTTP ${res.statusCode}'
               '${msg.isEmpty ? '' : ': ${_snip(msg)}'}',
         );
+        continue;
       }
       if (decoded is! Map) {
-        throw const AiFailure('server', '[9router] body bukan JSON.');
+        lastFailure = const AiFailure('server', '[9router] body bukan JSON.');
+        continue;
       }
       final choices = decoded['choices'];
       String text = '';
@@ -210,11 +225,11 @@ Future<({String text, String provider})> aiChatViaNine(
         if (first is Map) text = _choiceText(first);
       }
       if (text.trim().isEmpty) {
-        if (canRetry('server', 'kosong', attempt, sw)) continue;
-        throw const AiFailure(
+        lastFailure = const AiFailure(
           'server',
           '[9router] AI tidak mengembalikan teks.',
         );
+        continue;
       }
       if (isReceipt) {
         text = normalizeReceiptContract(text, cats);
@@ -223,25 +238,19 @@ Future<({String text, String provider})> aiChatViaNine(
       }
       return (text: text, provider: nineProviderName);
     } on AiFailure catch (e) {
-      // Kunci ditolak & limit tidak berubah oleh retry; selain itu
-      // (body bukan JSON) percobaan kedua boleh dicoba.
       if (e.code == 'denied') rethrow;
-      if (!canRetry(e.code, e.detail ?? '', attempt, sw)) rethrow;
-      continue;
+      lastFailure = e;
     } on TimeoutException {
-      if (canRetry('timeout', '', attempt, sw)) continue;
-      throw const AiFailure('timeout', '[9router] Timeout.');
+      lastFailure = const AiFailure('timeout', '[9router] Timeout.');
     } on http.ClientException catch (e) {
-      if (canRetry('server', e.message, attempt, sw)) continue;
-      throw AiFailure(
+      lastFailure = AiFailure(
         'server',
         '[9router] Tidak bisa menghubungi $base (${_snip(e.message)}).',
       );
     } catch (e) {
-      if (canRetry('server', e.toString(), attempt, sw)) continue;
-      throw AiFailure('server', '[9router] ${_snip(e.toString())}');
+      lastFailure = AiFailure('server', '[9router] ${_snip(e.toString())}');
     }
   }
-  // Tak terjangkau (loop selalu return/throw), tapi compiler butuh.
-  throw const AiFailure('server', '[9router] AI tidak mengembalikan teks.');
+  throw lastFailure ??
+      const AiFailure('timeout', '[9router] Timeout.');
 }

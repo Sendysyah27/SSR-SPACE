@@ -64,3 +64,49 @@ bool shouldRetryAiChat({
   if (d.contains('sesi login berakhir')) return false;
   return code == 'timeout' || code == 'server';
 }
+
+/// Model cadangan 9router (hotfix 2.88.8+328, hasil benchmark
+/// 17 Des 2026 di router.pos-ssr.site, prompt pendek ID):
+/// gemini-3.5-flash-lite median 1,6 dtk (default), cadangan di
+/// bawah 1,6-4,4 dtk, semuanya mendukung vision (scan struk aman).
+/// Alias lama `fastest` = combo reasoning: kosong/timeout untuk
+/// chat pendek. Urutan = kecepatan + keandalan terukur.
+const nineFallbackModels = <String>[
+  'sb/google/gemini-3.1-flash-lite',
+  'sb/openai/gpt-4.1-mini',
+  'sb/openai/gpt-4o-mini',
+];
+
+/// Anggaran total chat teks 9router: maks ~75 dtk lalu error jujur.
+/// Satu percobaan maks 25 dtk (model sehat menjawab 2-5 dtk);
+/// gagal cepat langsung pindah model cadangan, bukan menunggu.
+const nineChatBudgetSeconds = 75;
+const nineChatAttemptSeconds = 25;
+
+/// Murni: rantai model yang dicoba berurutan — model terpilih
+/// (default hasil migrasi / pilihan manual) dulu, lalu cadangan
+/// benchmark tanpa duplikat.
+List<String> nineModelChain(String primary) {
+  final chain = <String>[];
+  for (final m in [primary.trim(), ...nineFallbackModels]) {
+    if (m.isNotEmpty && !chain.contains(m)) chain.add(m);
+  }
+  return chain;
+}
+
+/// Murni: timeout (detik) untuk percobaan berikutnya chat teks,
+/// atau null bila anggaran total habis / rantai selesai. Sisa
+/// anggaran di bawah 5 dtk dianggap habis (tak cukup untuk jawab).
+int? nineNextAttemptSeconds({
+  required int elapsedSeconds,
+  required int attemptIndex,
+  required int chainLength,
+  int budgetSeconds = nineChatBudgetSeconds,
+}) {
+  if (attemptIndex >= chainLength) return null;
+  final remaining = budgetSeconds - elapsedSeconds;
+  if (remaining < 5) return null;
+  return remaining < nineChatAttemptSeconds
+      ? remaining
+      : nineChatAttemptSeconds;
+}

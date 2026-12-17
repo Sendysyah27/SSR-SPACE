@@ -8,28 +8,33 @@ void main() {
     test('publik router.pos-ssr.site tanpa /v1 (klien menambahkannya)', () {
       expect(defaultNineBaseUrl, 'https://router.pos-ssr.site');
     });
-    test('model default = fastest (alias router)', () {
-      expect(defaultNineModel, 'fastest');
+    test('model default = gemini-3.5-flash-lite (benchmark 328)', () {
+      expect(defaultNineModel, 'sb/google/gemini-3.5-flash-lite');
     });
   });
 
   group('resolveNineModel', () {
-    test('kosong -> fastest', () {
-      expect(resolveNineModel(''), 'fastest');
-      expect(resolveNineModel('   '), 'fastest');
+    test('kosong -> default baru', () {
+      expect(resolveNineModel(''), 'sb/google/gemini-3.5-flash-lite');
+      expect(resolveNineModel('   '), 'sb/google/gemini-3.5-flash-lite');
     });
-    test('default lama -> fastest (migrasi)', () {
+    test('default lama + fastest -> default baru (migrasi 328)', () {
       expect(
         resolveNineModel('tokenharbor/deepseek-v4.1-flash:free'),
-        'fastest',
+        'sb/google/gemini-3.5-flash-lite',
       );
+      expect(resolveNineModel('fastest'), 'sb/google/gemini-3.5-flash-lite');
+      expect(resolveNineModel('  fastest  '), 'sb/google/gemini-3.5-flash-lite');
     });
     test('model pilihan sendiri dipertahankan', () {
       expect(
         resolveNineModel('oc/mimo-v2.6-flash-free'),
         'oc/mimo-v2.6-flash-free',
       );
-      expect(resolveNineModel('  fastest  '), 'fastest');
+      expect(
+        resolveNineModel('sb/openai/gpt-4o-mini'),
+        'sb/openai/gpt-4o-mini',
+      );
     });
   });
 

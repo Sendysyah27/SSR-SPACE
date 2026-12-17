@@ -235,11 +235,13 @@ const _kNineModel = 'ai_nine_model';
 /// Default 9router PUBLIK (sejak 2.83.1+306): router.pos-ssr.site milik
 /// user. Tanpa akhiran `/v1` (klien menambahkannya sendiri; dulu
 /// `.../v1` -> request `/v1/v1/...`, bug no-respons 2026-12-09).
-/// Model default (sejak 2.83.1+307): `fastest` — alias router yang
-/// otomatis memilih backend tercepat yang tersedia; sebelumnya DeepSeek
-/// V4.1 Flash gratis. Dulu lokal 127.0.0.1:20128.
+/// Model default (2.88.8+328): `sb/google/gemini-3.5-flash-lite` — pemenang
+/// benchmark 17 Des 2026 (median 1,6 dtk, vision jalan). Alias lama
+/// `fastest` (combo reasoning) timeout/kosong untuk chat pendek;
+/// nilai tersimpan `fastest` bermigrasi otomatis ke default baru,
+/// kunci API TIDAK berubah. Dulu lokal 127.0.0.1:20128.
 const defaultNineBaseUrl = 'https://router.pos-ssr.site';
-const defaultNineModel = 'fastest';
+const defaultNineModel = 'sb/google/gemini-3.5-flash-lite';
 
 /// P0-1 (2.88.6+326): kunci AI bawaan bersama DIHAPUS dari app.
 /// Jalur bawaan = server (EF mang-ai-chat, JWT + kuota). 9router
@@ -308,11 +310,14 @@ Future<bool> setNineBaseUrl(String v) async {
 }
 
 /// Murni: model efektif dari pref tersimpan (cermin nineModel tanpa I/O).
-/// Model tersimpan = default lama dianggap belum pernah diubah -> ikut
-/// default baru (`fastest`); model lain yang sengaja dipilih dipertahankan.
+/// Model tersimpan = default lama (DeepSeek gratis / alias `fastest`)
+/// dianggap belum pernah diubah -> ikut default baru; model lain yang
+/// sengaja dipilih dipertahankan persis.
 String resolveNineModel(String stored) {
   final v = stored.trim();
-  if (v.isEmpty || v == _kOldNineModel) return defaultNineModel;
+  if (v.isEmpty || v == _kOldNineModel || v == 'fastest') {
+    return defaultNineModel;
+  }
   return v;
 }
 

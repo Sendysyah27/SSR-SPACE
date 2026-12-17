@@ -100,6 +100,8 @@ Future<({String text, String provider})> aiChatViaCli(
   // Timeout kustom; null = cliTimeout (30 dtk). Vision scan pakai
   // visionScanTimeout (120 dtk) karena output item bisa sangat panjang.
   Duration? timeout,
+  // Kabar progres pindah model cadangan (jalur nine saja).
+  void Function(String model)? onFallback,
 }) async {
   if (prompt.trim().isEmpty) {
     throw const AiFailure('empty', 'prompt kosong');
@@ -131,6 +133,7 @@ Future<({String text, String provider})> aiChatViaCli(
       kind: kind,
       categories: categories,
       timeout: timeout,
+      onFallback: onFallback,
     );
   }
   if (provider != 'zen') {
