@@ -46,9 +46,10 @@ dependencies:
   flutter_local_notifications: ^22.3.1
   google_mlkit_text_recognition: ^0.15.0
   image_picker: ^1.1.2
-  # Pilih file CSV untuk impor (SAF, tanpa izin storage). Dipin exact
-  # 10.3.3: API pickFiles stabil + compileSdk cocok app (36).
-  file_picker: 10.3.3
+  # Pilih file CSV untuk impor (SAF, tanpa izin storage). ^10.3.3:
+  # 10.3.3 exact gagal compileReleaseKotlin (JVM target 1.8 vs Java 11),
+  # patch 10.x terbaru memperbaikinya; API pickFiles stabil.
+  file_picker: ^10.3.3
   camera: ^0.11.1
   image: ^4.2.0
   # Share gambar dari app lain -> scan struk (Fase 2 widget suite).
