@@ -644,7 +644,7 @@ void main() {
                 matching: find.byType(AnimatedDefaultTextStyle),
               ),
             )
-            .last;
+            .first;
         final selected = styleOf('Satu');
         expect(
           selected.style.color,
@@ -673,7 +673,7 @@ void main() {
                 matching: find.byType(AnimatedDefaultTextStyle),
               ),
             )
-            .last;
+            .first;
         final selected = styleOf('Satu');
         expect(
           selected.style.color,
