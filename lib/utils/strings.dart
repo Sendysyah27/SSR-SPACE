@@ -1122,6 +1122,68 @@ const _t = <String, Map<String, String>>{
     'en': 'Failed to prepare your ledger. Check your connection and try again.',
   },
   'au_title': {'id': 'SSR SPACE', 'en': 'SSR SPACE'},
+  // Pintu masuk (P0-3): sambutan 1 layar + mode tamu
+  'wl_title': {
+    'id': 'Catat uang, tanpa ribet.',
+    'en': 'Track money, no fuss.',
+  },
+  'wl_v1': {
+    'id': 'Catat pemasukan & pengeluaran dalam hitungan detik.',
+    'en': 'Log income & expenses in seconds.',
+  },
+  'wl_v2': {
+    'id': 'Notifikasi bank & e-wallet terbaca jadi transaksi otomatis.',
+    'en': 'Bank & e-wallet notifications become transactions automatically.',
+  },
+  'wl_v3': {
+    'id': 'Budget, tagihan, dan laporan rapi dalam satu ruang.',
+    'en': 'Budgets, bills, and reports in one tidy space.',
+  },
+  'wl_consent': {
+    'id': 'Saya setuju dengan syarat layanan & kebijakan privasi.',
+    'en': 'I agree to the terms of service & privacy policy.',
+  },
+  'wl_start': {'id': 'Mulai catat', 'en': 'Start logging'},
+  'wl_start_hint': {
+    'id': 'Tanpa daftar. Data tersimpan di HP ini dulu.',
+    'en': 'No sign-up. Data stays on this phone for now.',
+  },
+  'wl_login': {'id': 'Sudah punya akun? Masuk', 'en': 'Have an account? Sign in'},
+  'gs_title': {'id': 'Mode tamu', 'en': 'Guest mode'},
+  'gs_banner': {
+    'id': 'Data tamu tersimpan di HP ini saja. Daftar biar tersinkron & aman, catatanmu ikut pindah.',
+    'en': 'Guest data lives only on this phone. Sign up to sync & keep it safe — your records move with you.',
+  },
+  'gs_register': {'id': 'Daftar / Masuk', 'en': 'Sign up / Sign in'},
+  'gs_balance': {'id': 'Saldo Kas & dompet tamu', 'en': 'Guest wallet balance'},
+  'gs_empty_t': {'id': 'Belum ada catatan', 'en': 'No records yet'},
+  'gs_empty_s': {
+    'id': 'Ketuk tombol + untuk catat transaksi pertamamu.',
+    'en': 'Tap + to log your first transaction.',
+  },
+  'gs_first_done': {
+    'id': 'Catatan pertama tersimpan. Daftar untuk mengamankannya dengan sinkronisasi & PIN.',
+    'en': 'First record saved. Sign up to protect it with sync & a PIN.',
+  },
+  'gs_migrate_t': {'id': 'Pindahkan catatan tamu?', 'en': 'Move guest records?'},
+  'gs_migrate_s': {
+    'id': '{n} catatan tamu akan dipindahkan ke akun ini. Data tamu di HP ini lalu dibersihkan.',
+    'en': '{n} guest records will move into this account. Guest data on this phone is then cleared.',
+  },
+  'gs_migrate_yes': {'id': 'Pindahkan', 'en': 'Move them'},
+  'gs_migrate_no': {'id': 'Nanti saja', 'en': 'Not now'},
+  'gs_migrated': {
+    'id': '{n} catatan tamu berhasil dipindahkan.',
+    'en': '{n} guest records moved successfully.',
+  },
+  'gs_migrate_err': {
+    'id': 'Pemindahan belum tuntas. Catatan tamu tetap aman di HP ini, coba lagi nanti.',
+    'en': 'Move not finished. Guest records stay safe on this phone, try again later.',
+  },
+  'pin_offer': {
+    'id': 'Amankan aplikasi dengan PIN di Profil > Keamanan.',
+    'en': 'Protect the app with a PIN in Profile > Security.',
+  },
   'au_sub': {
     'id': 'Masuk untuk lanjut catat harian.',
     'en': 'Sign in to continue your daily log.',

@@ -11,6 +11,7 @@ import 'package:ssr_space/services/firebase_ai_parser.dart';
 import 'package:ssr_space/services/app_categories.dart';
 import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/services/budget_alert_notify.dart';
+import 'package:ssr_space/services/guest_store.dart';
 import 'package:ssr_space/services/category_icons.dart';
 import 'package:ssr_space/services/category_meta.dart';
 import 'package:ssr_space/services/currency.dart';
@@ -116,12 +117,13 @@ Future<bool> openTxInputSheet(
   String? initialNote,
   TxInputMode? initialMode,
 }) async {
-  final orgId = await activeOrgId();
+  var orgId = await activeOrgId();
+  if (orgId.isEmpty && await guestModeActive()) orgId = guestOrgId;
   if (orgId.isEmpty || !context.mounted) return false;
   // Cache dulu: sheet tampil segera dari snapshot (stale ≤60 dtk wajar
   // untuk label dropdown); penyegaran diam-diam mengisi buka berikutnya.
   // Jalur dingin (cache kosong) mengambil list + saldo paralel.
-  final cached = WalletCache.peek(orgId);
+  final cached = orgId == guestOrgId ? null : WalletCache.peek(orgId);
   late final List<Wallet> wallets;
   Map<String, double> balances = {};
   if (cached != null) {
@@ -130,6 +132,11 @@ Future<bool> openTxInputSheet(
     unawaited(_refreshWalletCache(orgId));
   } else {
     try {
+      if (orgId == guestOrgId) {
+        final store = await GuestStore.open();
+        wallets = store.wallets();
+        balances = store.balances();
+      } else {
       final results = await Future.wait([
         WalletService().list(orgId),
         WalletService().balances(orgId).catchError(
@@ -141,6 +148,7 @@ Future<bool> openTxInputSheet(
         for (final b in (results[1] as List<WalletBalance>)) b.walletId: b.balance,
       };
       WalletCache.store(orgId, wallets, balances);
+      }
     } catch (_) {
       if (!context.mounted) return false;
       ScaffoldMessenger.of(context)
@@ -1044,6 +1052,36 @@ class _TxInputSheetState extends State<TxInputSheet> {
           ? null
           : (sub.isEmpty ? top : formatCategory(top, sub));
       final note = noteC.text.trim();
+      if (widget.orgId == guestOrgId) {
+        final store = await GuestStore.open();
+        if (_isEdit) {
+          await store.update(
+            id: widget.editing!.id,
+            type: type,
+            amount: _idr,
+            walletId: walletId,
+            toWalletId: type == 'transfer' ? toWalletId : null,
+            category: cat,
+            note: note.isEmpty ? null : note,
+            date: when.date,
+            createdAt: when.createdAt,
+          );
+        } else {
+          await store.add(
+            type: type,
+            amount: _idr,
+            walletId: walletId,
+            toWalletId: type == 'transfer' ? toWalletId : null,
+            category: cat,
+            note: note,
+            date: when.date,
+            createdAt: when.createdAt,
+          );
+        }
+        if (!mounted) return;
+        Navigator.pop(context, 'saved');
+        return;
+      }
       final svc = TransactionService();
       if (_isEdit) {
         await svc.update(
@@ -1114,7 +1152,11 @@ class _TxInputSheetState extends State<TxInputSheet> {
   /// tanpa dialog lagi). Keputusan user TAHAP 4e.
   Future<void> _deleteDirect() async {
     try {
-      await TransactionService().delete(widget.editing!.id, widget.orgId);
+      if (widget.orgId == guestOrgId) {
+        await (await GuestStore.open()).delete(widget.editing!.id);
+      } else {
+        await TransactionService().delete(widget.editing!.id, widget.orgId);
+      }
       if (!mounted) return;
       Navigator.pop(context, 'deleted');
     } catch (e) {

@@ -1,5 +1,19 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.5+325
+
+1. Pengguna baru kini disambut satu layar ringkas dan bisa langsung "Mulai catat" tanpa daftar — catatan pertama tersimpan aman di HP ini dengan dompet Kas yang sudah siap.
+2. Kapan pun siap, daftar dari banner mode tamu: catatan tamu ditawarkan pindah ke akun Anda, tidak hilang dan tidak dobel. Workspace dan dompet Kas untuk pengguna baru terdaftar dibuatkan otomatis; PIN ditawarkan setelahnya, bukan jadi gerbang masuk.
+3. Pengguna lama tidak berubah: sesi, PIN, dan data Anda tetap seperti sebelumnya.
+
+## What's new in 2.88.5+325
+
+1. New users now get one short welcome screen and can tap "Start logging" with no sign-up — the first record is stored safely on this phone with a ready Cash wallet.
+2. Whenever you're ready, sign up from the guest banner: guest records are offered a move into your account, never lost or duplicated. Workspace and Cash wallet for new registered users are created automatically; a PIN is offered afterwards, not as an entry gate.
+3. Existing users are unchanged: your session, PIN, and data stay exactly as before.
+
+Versi terpasang: 2.88.5+325.
+
 ## Yang baru di 2.88.4+324
 
 1. Perbaikan penting: berpindah tab kini bersih — isi tab lama tidak lagi menumpuk di atas tab aktif saat Anda berpindah-pindah menu dengan cepat.

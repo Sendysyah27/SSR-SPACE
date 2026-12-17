@@ -14,7 +14,11 @@ import 'package:ssr_space/screens/auth/feature_intro_screen.dart';
 import 'package:ssr_space/screens/auth/lock_screen.dart';
 import 'package:ssr_space/screens/auth/set_password_screen.dart';
 import 'package:ssr_space/screens/shell/main_shell.dart';
-import 'package:ssr_space/screens/auth/auth_screen.dart';
+import 'package:ssr_space/screens/auth/welcome_screen.dart';
+import 'package:ssr_space/screens/guest/guest_home_screen.dart';
+import 'package:ssr_space/services/guest_store.dart';
+import 'package:ssr_space/services/wallet_service.dart';
+import 'package:uuid/uuid.dart';
 import 'package:ssr_space/screens/auth/intro_consent_screen.dart';
 import 'package:ssr_space/screens/workspace/org_switcher_screen.dart';
 import 'package:ssr_space/widgets/primary_button.dart';
@@ -86,7 +90,13 @@ class _SplashScreenState extends State<SplashScreen> {
       if (SupabaseConfig.isConfigured) {
         if (!widget.skipAuth &&
             SupabaseConfig.client.auth.currentSession == null) {
-          await _go(AuthScreen(session: widget.session));
+          // P0-3: pengguna baru -> 1 layar sambutan (atau langsung
+          // mode tamu bila sudah memilih Mulai catat sebelumnya).
+          if (await guestModeActive()) {
+            await _go(GuestHomeScreen(session: widget.session));
+          } else {
+            await _go(WelcomeScreen(session: widget.session));
+          }
           return;
         }
       }
@@ -108,8 +118,15 @@ class _SplashScreenState extends State<SplashScreen> {
       }
       if (SupabaseConfig.isConfigured) {
         if ((prefs.getString('active_org_id') ?? '').isEmpty) {
-          await _go(OrgSwitcherScreen(session: widget.session));
-          return;
+          // Pengguna baru terdaftar: workspace + dompet Kas dibuatkan
+          // otomatis, PIN tidak jadi gerbang (ditawarkan belakangan).
+          // Pengguna lama tanpa workspace tetap ke pemilih seperti dulu.
+          if (widget.session.isFirstRun && await _autoSetupNewUser(prefs)) {
+            // lanjut ke MainShell di bawah
+          } else {
+            await _go(OrgSwitcherScreen(session: widget.session));
+            return;
+          }
         }
       }
       if (!mounted) return;
@@ -123,6 +140,53 @@ class _SplashScreenState extends State<SplashScreen> {
       await _go(MainShell(session: widget.session));
     } catch (_) {
       if (mounted) setState(() => failed = true);
+    }
+  }
+
+  /// Setup otomatis pengguna baru: pakai workspace yang sudah ada
+  /// (mis. undangan keluarga) atau buat workspace pribadi + Kas.
+  /// Gagal apa pun -> false, pemanggil jatuh ke OrgSwitcher lama.
+  Future<bool> _autoSetupNewUser(SharedPreferences prefs) async {
+    try {
+      final c = SupabaseConfig.client;
+      final user = c.auth.currentUser;
+      if (user == null) return false;
+      final rows = await c
+          .from('org_members')
+          .select('org_id, organizations(id, name)')
+          .eq('user_id', user.id);
+      String orgId;
+      String orgName;
+      if (rows.isNotEmpty) {
+        final org = rows.first['organizations'] as Map?;
+        orgId = (org?['id'] ?? rows.first['org_id']).toString();
+        orgName = (org?['name'] ?? '-').toString();
+      } else {
+        orgId = const Uuid().v4();
+        orgName = 'Ruangku';
+        await c.from('organizations').insert({
+          'id': orgId,
+          'name': orgName,
+          'created_by': user.id,
+        });
+        await c.from('org_members').insert({
+          'org_id': orgId,
+          'user_id': user.id,
+          'role': 'owner',
+        });
+        await WalletService().create(orgId, 'Kas', 'cash');
+      }
+      await prefs.setString('active_org_id', orgId);
+      await prefs.setString('active_org_name', orgName);
+      final email = user.email ?? '';
+      final name = email.contains('@') ? email.split('@').first : 'Pengguna';
+      await widget.session.completeOnboarding(name);
+      if (!widget.session.hasPin) {
+        await prefs.setBool('pin_offer_pending', true);
+      }
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 

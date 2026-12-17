@@ -16,6 +16,8 @@ import 'package:ssr_space/services/share_intake.dart';
 import 'package:ssr_space/services/pin_link_verify.dart';
 import 'package:ssr_space/services/session_service.dart';
 import 'package:ssr_space/services/transaction_service.dart';
+import 'package:ssr_space/services/guest_store.dart';
+import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
@@ -93,6 +95,101 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _checkDetailThenQuick(),
     );
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _checkGuestMigration(),
+    );
+  }
+
+  /// P0-3: tawaran pindah catatan tamu HANYA bila login datang dari
+  /// banner guest (flag pending). Login biasa tidak melihat data guest.
+  Future<void> _checkGuestMigration() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if ((prefs.getBool('pin_offer_pending') ?? false) &&
+          !widget.session.hasPin &&
+          mounted) {
+        await prefs.setBool('pin_offer_pending', false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr('pin_offer'))),
+        );
+      }
+      if (!await guestMigrationPending() || !mounted) return;
+      final store = await GuestStore.open();
+      final pending = store.pendingMigration();
+      if (pending.isEmpty) {
+        await setGuestMigrationPending(false);
+        return;
+      }
+      if (!mounted) return;
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(tr('gs_migrate_t')),
+          content: Text(
+            tr('gs_migrate_s').replaceFirst('{n}', '${pending.length}'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(tr('gs_migrate_no')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(tr('gs_migrate_yes')),
+            ),
+          ],
+        ),
+      );
+      if (yes != true) {
+        // Tunda: flag dimatikan agar tak mengganggu tiap buka app;
+        // data guest tetap lokal dan tak tampil di akun ini.
+        await setGuestMigrationPending(false);
+        return;
+      }
+      final orgId = await activeOrgId();
+      if (orgId.isEmpty) return;
+      final existing = await WalletService().list(orgId);
+      final byName = {
+        for (final w in existing) w.name.toLowerCase(): w.id,
+      };
+      final map = <String, String>{};
+      for (final gw in store.wallets()) {
+        map[gw.id] = byName[gw.name.toLowerCase()] ??
+            await WalletService().create(orgId, gw.name, gw.type);
+      }
+      var moved = 0;
+      final ordered = [...pending]
+        ..sort((a, b) => (a.createdAt ?? '').compareTo(b.createdAt ?? ''));
+      for (final t in ordered) {
+        await TransactionService().add(
+          orgId: orgId,
+          type: t.type,
+          amount: t.amount,
+          walletId: t.walletId == null ? null : map[t.walletId],
+          toWalletId: t.toWalletId == null ? null : map[t.toWalletId],
+          category: t.category,
+          note: t.note,
+          date: t.date,
+          createdAt: t.createdAt,
+        );
+        await store.markMigrated(t.id);
+        moved++;
+      }
+      await store.clearAfterMigration();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(tr('gs_migrated').replaceFirst('{n}', '$moved')),
+        ),
+      );
+      _reloadAll();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr('gs_migrate_err'))),
+        );
+      }
+    }
   }
 
   @override
