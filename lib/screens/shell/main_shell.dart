@@ -109,6 +109,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           !widget.session.hasPin &&
           mounted) {
         await prefs.setBool('pin_offer_pending', false);
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(tr('pin_offer'))),
         );
