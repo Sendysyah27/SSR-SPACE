@@ -635,15 +635,17 @@ void main() {
       (tester) async {
         await pumpSeg(tester, enabled: false);
         // P1-4: warna label hidup di AnimatedDefaultTextStyle.
-        final styles = tester
+        // AnimatedDefaultTextStyle terdekat di atas tiap label
+        // (Material/InkWell juga menyisipkan miliknya).
+        AnimatedDefaultTextStyle styleOf(String label) => tester
             .widgetList<AnimatedDefaultTextStyle>(
-              find.descendant(
-                of: find.byType(SsrSegmented<String>),
+              find.ancestor(
+                of: find.text(label),
                 matching: find.byType(AnimatedDefaultTextStyle),
               ),
             )
-            .toList();
-        final selected = styles[0];
+            .last;
+        final selected = styleOf('Satu');
         expect(
           selected.style.color,
           Ind.labelL,
@@ -652,7 +654,7 @@ void main() {
               '(ruling final review: AA menang atas redaksi spec §7.2; '
               'affordance disabled = tap senyap via tappable)',
         );
-        final other = styles[1];
+        final other = styleOf('Dua');
         expect(other.style.color, Ind.secondaryL);
       },
     );
@@ -662,22 +664,24 @@ void main() {
       (tester) async {
         await pumpSeg(tester, enabled: false, theme: AppTheme.dark());
         await tester.pumpAndSettle();
-        final styles = tester
+        // AnimatedDefaultTextStyle terdekat di atas tiap label
+        // (Material/InkWell juga menyisipkan miliknya).
+        AnimatedDefaultTextStyle styleOf(String label) => tester
             .widgetList<AnimatedDefaultTextStyle>(
-              find.descendant(
-                of: find.byType(SsrSegmented<String>),
+              find.ancestor(
+                of: find.text(label),
                 matching: find.byType(AnimatedDefaultTextStyle),
               ),
             )
-            .toList();
-        final selected = styles[0];
+            .last;
+        final selected = styleOf('Satu');
         expect(
           selected.style.color,
           Ind.labelD,
           reason:
               'labelD di thumbD = 8.18:1; secondaryD lama = 3.18:1 (gagal AA)',
         );
-        final other = styles[1];
+        final other = styleOf('Dua');
         expect(other.style.color, Ind.secondaryD);
         final thumbs = tester
             .widgetList<AnimatedContainer>(
