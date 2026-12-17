@@ -248,7 +248,7 @@ class EntitySync {
     String scope,
     EntityKind kind,
   ) async {
-    final raw = prefs.getString('${_metaPrefix}@$scope@${kind.name}');
+    final raw = prefs.getString('$_metaPrefix@$scope@${kind.name}');
     if (raw == null || raw.isEmpty) return {};
     try {
       final decoded = jsonDecode(raw);
@@ -271,7 +271,7 @@ class EntitySync {
     EntityKind kind,
     Map<String, EntityMeta> meta,
   ) => prefs.setString(
-    '${_metaPrefix}@$scope@${kind.name}',
+    '$_metaPrefix@$scope@${kind.name}',
     jsonEncode({for (final e in meta.entries) e.key: e.value.toJson()}),
   );
 
@@ -354,7 +354,7 @@ class EntitySync {
     final prefs = await SharedPreferences.getInstance();
     for (final kind in EntityKind.values) {
       await prefs.remove(_key(kind.prefsKey, guestOrgId));
-      await prefs.remove('${_metaPrefix}@$guestOrgId@${kind.name}');
+      await prefs.remove('$_metaPrefix@$guestOrgId@${kind.name}');
     }
     await prefs.remove(_key(_paymentsKey, guestOrgId));
     unawaited(syncNow());
