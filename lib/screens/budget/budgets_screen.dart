@@ -36,9 +36,9 @@ import 'package:ssr_space/widgets/pin_pad.dart';
 import 'package:ssr_space/widgets/primary_button.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
+import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/tx_type_selector.dart';
-import 'package:ssr_space/widgets/success_lottie.dart';
 
 class BudgetsScreen extends StatefulWidget {
   /// True hanya saat dipasang MainShell di atas mesh (scaffold
@@ -215,7 +215,6 @@ class BudgetsScreenState extends State<BudgetsScreen> {
             warnPct: newWarn);
         await _load();
         if (!mounted) return;
-        unawaited(showSuccessFlash(context));
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(tr('b_updated'))));
       } on QuotaExceededException catch (e) {
@@ -336,7 +335,7 @@ class BudgetsScreenState extends State<BudgetsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (loading) {
+    if (loading || err != null) {
       return Scaffold(
         backgroundColor: widget.embeddedInShell
             ? Colors.transparent
@@ -344,18 +343,12 @@ class BudgetsScreenState extends State<BudgetsScreen> {
         appBar: AppBar(
           elevation: 0,
         ),
-        body: const BudgetListSkeleton(),
-      );
-    }
-    if (err != null) {
-      return Scaffold(
-        backgroundColor: widget.embeddedInShell
-            ? Colors.transparent
-            : DribTokens.bgOf(context),
-        appBar: AppBar(
-          elevation: 0,
+        body: SsrCrossfade(
+          stateKey: loading ? 'loading' : 'error',
+          child: loading
+              ? const BudgetListSkeleton()
+              : ErrorView(message: err!, onRetry: _load),
         ),
-        body: ErrorView(message: err!, onRetry: _load),
       );
     }
     final items = data?.items ?? [];
@@ -392,7 +385,9 @@ class BudgetsScreenState extends State<BudgetsScreen> {
           ),
         ],
       ),
-      body: ListView(
+      body: SsrCrossfade(
+        stateKey: 'content',
+        child: ListView(
         padding: const EdgeInsets.all(SsrSpace.lg),
         children: [
           // Large Title tab akar: item pertama scroll konten.
@@ -429,6 +424,7 @@ class BudgetsScreenState extends State<BudgetsScreen> {
             onPick: (cat) => _openAdd(cat),
           ),
         ],
+        ),
       ),
     );
   }
@@ -452,7 +448,6 @@ class BudgetsScreenState extends State<BudgetsScreen> {
       await setBudget(await activeOrgId(), cat, limit, warnPct: warn);
       await _load();
       if (mounted) {
-        unawaited(showSuccessFlash(context));
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(tr('b_saved'))));
       }

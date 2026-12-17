@@ -1,7 +1,7 @@
 name: ssr_space
 description: SSR SPACE - Simple. Secure. Reliable. Your Finance Space. Pencatatan keuangan multi-dompet dengan workspace bersama dan auto-track notifikasi bank.
 publish_to: 'none'
-version: 2.88.2+322
+version: 2.88.3+323
 environment:
   sdk: '>=3.11.0 <4.0.0'
 dependencies:
@@ -24,7 +24,6 @@ dependencies:
   fl_chart: ^1.2.0
   flutter_svg: ^2.3.0
   qr_flutter: ^4.1.0
-  lottie: ^3.6.1
   skeletonizer: ^3.0.0
   csv: ^6.0.0
   # Excel .xlsx (pure-Dart, tanpa native; autoFilter + freeze terverifikasi).
@@ -105,7 +104,6 @@ flutter:
     - assets/icons/coolicons/
     - assets/icons/premium/
     - assets/icons/brand/
-    - assets/lottie/
     - assets/changelog_id.md
     - assets/announcements_id.json
     - assets/roadmap_id.json

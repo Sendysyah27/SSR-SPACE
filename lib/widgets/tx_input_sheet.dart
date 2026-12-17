@@ -178,7 +178,7 @@ Future<bool> openTxInputSheet(
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(tr('tx_updated'))));
   } else {
-    await showSuccessFlash(context);
+    showSuccessFlash(context);
   }
   return true;
 }

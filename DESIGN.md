@@ -219,10 +219,18 @@ grabber kustomnya sendiri di dalam wadah. Dialog radius 14.
 
 ## Gerak
 
-MOTION 1. Durasi 150/200/250ms `easeOutCubic` (`SsrMotion`), transisi
-halaman dan sheet bawaan Flutter. Gerak hanya umpan balik tekan,
-buka/tutup sheet, dan ganti konten loading. Tanpa loop tanpa akhir,
-tanpa parallax.
+MOTION 1, anti-slop (P1-4). Satu token `SsrMotion`: press 120 /
+micro 160 / standard 240 / sheet 320 / screen 400ms, keluar 70%
+masuk; kurva enter `easeOutCubic`, exit `easeInCubic`, move
+`easeInOutCubic`; spring hanya lepas-gestur. Gerak hanya yang
+menjelaskan: umpan balik tekan (skala 0,97), ganti tab/segmen
+(indikator meluncur), sheet, angka berubah (count-up tabular, mati
+saat disamarkan), item masuk (stagger 28ms maks 6), sukses simpan
+(centang stroke, tak pernah memblokir). Maks 1 animasi dominan per
+layar; tanpa loop dekoratif, partikel, confetti, parallax, bounce;
+hanya transform+opacity; semua durasi lewat `SsrMotion.dur`
+(reduce-motion = instan). Haptic: selection tab/segmen, light
+tombol utama/FAB, medium sukses/hapus, heavy destruktif final.
 
 ## Navigasi
 

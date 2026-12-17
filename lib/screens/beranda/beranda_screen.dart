@@ -61,6 +61,7 @@ import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/theme/glass.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
+import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/tx_input_sheet.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
@@ -1388,12 +1389,13 @@ class BerandaScreenState extends State<BerandaScreen> {
         onAction: () => setState(() => arranging = !arranging),
       ),
     ];
+    var staggerIdx = 0;
     for (final id in dashOrder) {
       final hidden = isDashboardHidden(dashHidden, id);
       if (!arranging && hidden) continue;
       rows.add(const SizedBox(height: SsrSpace.md));
       if (!arranging) {
-        rows.add(_dashCard(id));
+        rows.add(SsrStaggerItem(index: staggerIdx++, child: _dashCard(id)));
         continue;
       }
       rows.add(
@@ -1566,9 +1568,11 @@ class BerandaScreenState extends State<BerandaScreen> {
         ],
       ),
       body: AnimatedSwitcher(
-        duration: SsrMotion.base,
-        switchInCurve: SsrMotion.curve,
-        switchOutCurve: SsrMotion.curve,
+        duration: SsrMotion.dur(context, SsrMotion.standard),
+        reverseDuration:
+            SsrMotion.dur(context, SsrMotion.exitOf(SsrMotion.standard)),
+        switchInCurve: SsrMotion.enter,
+        switchOutCurve: SsrMotion.exit,
         child: _body(),
       ),
     );
@@ -1733,25 +1737,50 @@ class BerandaScreenState extends State<BerandaScreen> {
                                     }),
                                     child: Align(
                                       alignment: Alignment.bottomCenter,
-                                      child: Container(
-                                        width: 28,
-                                        constraints: const BoxConstraints(
-                                          maxWidth: 28,
+                                      child: TweenAnimationBuilder<double>(
+                                        // Tumbuh sekali saat masuk (begin 0),
+                                        // lalu animate-on-change ganti
+                                        // periode; rebuild biasa diam.
+                                        tween: Tween<double>(
+                                          begin: 0,
+                                          end: bars[i].value <= 0
+                                              ? 3
+                                              : 4 +
+                                                  104 *
+                                                      (bars[i].value / max),
                                         ),
-                                        height: bars[i].value <= 0
-                                            ? 3
-                                            : 4 + 104 * (bars[i].value / max),
-                                        decoration: BoxDecoration(
-                                          color: bars[i].value <= 0
-                                              ? scheme.primary
-                                                  .withValues(alpha: 0.18)
-                                              : (i == focus
-                                                  ? scheme.primary
-                                                  : scheme.primary
-                                                      .withValues(alpha: 0.35)),
-                                          borderRadius:
-                                              const BorderRadius.vertical(
-                                            top: Radius.circular(4),
+                                        duration: SsrMotion.dur(
+                                          context,
+                                          SsrMotion.standard +
+                                              SsrMotion.staggerStep *
+                                                  (i < 6 ? i : 6),
+                                        ),
+                                        curve: SsrMotion.enter,
+                                        builder: (context, h, _) =>
+                                            AnimatedContainer(
+                                          duration: SsrMotion.dur(
+                                            context,
+                                            SsrMotion.micro,
+                                          ),
+                                          curve: SsrMotion.enter,
+                                          width: 28,
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 28,
+                                          ),
+                                          height: h,
+                                          decoration: BoxDecoration(
+                                            color: bars[i].value <= 0
+                                                ? scheme.primary
+                                                    .withValues(alpha: 0.18)
+                                                : (i == focus
+                                                    ? scheme.primary
+                                                    : scheme.primary
+                                                        .withValues(
+                                                            alpha: 0.35)),
+                                            borderRadius:
+                                                const BorderRadius.vertical(
+                                              top: Radius.circular(4),
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -2188,8 +2217,8 @@ class BerandaScreenState extends State<BerandaScreen> {
                 behavior: widget.onLaporan == null
                     ? null
                     : HitTestBehavior.opaque,
-                child: Text(
-                  amt(surplus),
+                child: AnimatedAmount(
+                  value: surplus,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 34,
@@ -2224,7 +2253,7 @@ class BerandaScreenState extends State<BerandaScreen> {
                   Expanded(
                     child: _heroFlowCard(
                       tr('tx_in'),
-                      amt(totalIn),
+                      totalIn,
                       AppIcons.arrowDown,
                       moneyIn,
                       labelColor: onGradDim,
@@ -2235,7 +2264,7 @@ class BerandaScreenState extends State<BerandaScreen> {
                   Expanded(
                     child: _heroFlowCard(
                       tr('tx_out'),
-                      amt(totalOut),
+                      totalOut,
                       AppIcons.arrowUp,
                       moneyOut,
                       labelColor: onGradDim,
@@ -2257,10 +2286,16 @@ class BerandaScreenState extends State<BerandaScreen> {
                       Positioned.fill(
                         child: Align(
                           alignment: Alignment.centerLeft,
-                          child: FractionallySizedBox(
-                            widthFactor: share,
-                            heightFactor: 1,
-                            child: const ColoredBox(color: moneyIn),
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween<double>(begin: share, end: share),
+                            duration:
+                                SsrMotion.dur(context, SsrMotion.standard),
+                            curve: SsrMotion.enter,
+                            builder: (context, v, _) => FractionallySizedBox(
+                              widthFactor: v.clamp(0.0, 1.0),
+                              heightFactor: 1,
+                              child: const ColoredBox(color: moneyIn),
+                            ),
                           ),
                         ),
                       ),
@@ -2289,16 +2324,16 @@ class BerandaScreenState extends State<BerandaScreen> {
   /// label kecil, nominal berwarna tabular. Tap membuka sheet rincian.
   Widget _heroFlowCard(
     String label,
-    String value,
+    double value,
     IconData icon,
     Color tint, {
     VoidCallback? onTap,
     Color? labelColor,
   }) {
     final theme = Theme.of(context);
-    return GestureDetector(
+    return SsrPressable(
       onTap: onTap,
-      behavior: onTap == null ? null : HitTestBehavior.opaque,
+      wide: true,
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
@@ -2327,10 +2362,8 @@ class BerandaScreenState extends State<BerandaScreen> {
                       labelColor ?? theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 3),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            AnimatedAmount(
+              value: value,
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
@@ -2566,35 +2599,6 @@ class _TxListSheet extends StatelessWidget {
   }
 }
 
-/// Skala tekan halus (0.97, 120ms) untuk tombol pastel — tanpa animasi berat.
-class _PressScale extends StatefulWidget {
-  final Widget child;
-  final VoidCallback onTap;
-  const _PressScale({required this.child, required this.onTap});
-
-  @override
-  State<_PressScale> createState() => _PressScaleState();
-}
-
-class _PressScaleState extends State<_PressScale> {
-  var _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1.0,
-        duration: const Duration(milliseconds: 120),
-        child: widget.child,
-      ),
-    );
-  }
-}
-
 /// Menu 4 ikon pastel ala Ollo di bawah kartu saldo: Anggaran, Berulang,
 /// Target, Tagihan. Tap -> layar yang sudah ada (tanpa logika baru).
 /// Pemetaan: Anggaran->BudgetsScreen, Berulang->RecurringBillsScreen,
@@ -2637,7 +2641,7 @@ class _HomeMenuRow extends StatelessWidget {
         for (var i = 0; i < items.length; i++) ...[
           if (i > 0) const SizedBox(width: 10),
           Expanded(
-            child: _PressScale(
+            child: SsrPressable(
               onTap: () => _go(context, items[i].screen),
               child: Container(
                 padding:

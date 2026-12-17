@@ -87,11 +87,44 @@ class Ind {
       ];
 }
 
+/// Motion system tunggal (P1-4, anti-slop): gerak hanya umpan balik
+/// tekan, ganti konten/tab, sheet, angka berubah, sukses simpan.
+/// Maks 1 animasi dominan per layar; tanpa loop dekoratif/partikel/
+/// bounce; hanya transform+opacity; animasi tak pernah di-await
+/// memblokir alur. Keluar = 70% durasi masuk. Semua durasi animasi
+/// baru WAJIB lewat [dur] agar reduce-motion dihormati satu pintu.
 class SsrMotion {
-  static const fast = Duration(milliseconds: 150);
-  static const base = Duration(milliseconds: 200);
-  static const slow = Duration(milliseconds: 250);
-  static const curve = Curves.easeOutCubic;
+  static const press = Duration(milliseconds: 120);
+  static const micro = Duration(milliseconds: 160);
+  static const standard = Duration(milliseconds: 240);
+  static const sheet = Duration(milliseconds: 320);
+  static const screen = Duration(milliseconds: 400);
+
+  /// Alias lama (150/200/250) dipetakan ke token baru.
+  static const fast = micro;
+  static const base = standard;
+  static const slow = sheet;
+
+  static const enter = Curves.easeOutCubic;
+  static const exit = Curves.easeInCubic;
+  static const move = Curves.easeInOutCubic;
+  static const curve = enter;
+
+  /// Stagger masuk daftar: langkah 28ms, maks 6 item pertama.
+  static const staggerStep = Duration(milliseconds: 28);
+  static const staggerMax = 6;
+
+  /// Satu pintu reduce-motion: durasi jadi nol bila pengguna
+  /// mengaktifkan kurangi animasi di sistem.
+  static Duration dur(BuildContext context, Duration d) =>
+      MediaQuery.disableAnimationsOf(context) ? Duration.zero : d;
+
+  static bool reduced(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context);
+
+  /// Durasi keluar = 70% durasi masuk (elemen pergi lebih cepat).
+  static Duration exitOf(Duration d) =>
+      Duration(milliseconds: (d.inMilliseconds * 0.7).round());
 }
 
 class SsrRadius {
@@ -147,6 +180,13 @@ class AppTheme {
     final fam = _resolvedAppFontFamily();
     return ThemeData(
       useMaterial3: true,
+      // Transisi rute iOS-style seragam (geser+parallax halus).
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       fontFamily: fam,
       scaffoldBackgroundColor: Ind.groupedL,
       colorScheme: scheme,
@@ -359,6 +399,13 @@ class AppTheme {
     final fam = _resolvedAppFontFamily();
     return ThemeData(
       useMaterial3: true,
+      // Transisi rute iOS-style seragam (geser+parallax halus).
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       fontFamily: fam,
       scaffoldBackgroundColor: Ind.groupedD,
       colorScheme: scheme,

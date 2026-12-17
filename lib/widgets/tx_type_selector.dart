@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/strings.dart';
+import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 
-/// Segmented ala iOS dengan thumb melayang bersama: kontainer fill
-/// token radius pill padding 2 (dilewati bila [embedded]); segmen
-/// terpilih digambar `AnimatedContainer` 150ms berisi permukaan
-/// terangkat + border separator alpha 0.6 + satu bayangan lembut.
-/// Tap segmen yang sudah terpilih atau saat [enabled] false tidak
-/// menembakkan [onChanged]. [selected] boleh null (tanpa thumb —
-/// dipakai Beranda saat pil kalender terpisah yang aktif).
-/// [expand] membungkus tiap segmen dengan `Expanded`; default
-/// menyusut mengikuti label.
-class SsrSegmented<T> extends StatelessWidget {
+/// Segmented ala iOS dengan thumb MELUNCUR sungguhan (P1-4): satu
+/// thumb AnimatedPositioned bergerak ke segmen terpilih (standard
+/// 240, kurva move), warna teks ikut beranimasi. Kontainer fill
+/// token radius pill padding 2 (dilewati bila [embedded]). Tap
+/// segmen terpilih / saat [enabled] false tidak menembakkan
+/// [onChanged]; ganti segmen = haptic selection. [selected] boleh
+/// null (tanpa thumb — Beranda saat pil kalender terpisah aktif).
+/// [expand] membungkus tiap segmen dengan `Expanded`.
+class SsrSegmented<T> extends StatefulWidget {
   final List<(T, String)> segments;
   final T? selected;
   final ValueChanged<T> onChanged;
@@ -30,6 +30,56 @@ class SsrSegmented<T> extends StatelessWidget {
   });
 
   @override
+  State<SsrSegmented<T>> createState() => _SsrSegmentedState<T>();
+}
+
+class _SsrSegmentedState<T> extends State<SsrSegmented<T>> {
+  final _rowKey = GlobalKey();
+  List<GlobalKey> _keys = const [];
+  List<Rect> _rects = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _keys = [for (final _ in widget.segments) GlobalKey()];
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+  }
+
+  @override
+  void didUpdateWidget(SsrSegmented<T> old) {
+    super.didUpdateWidget(old);
+    if (old.segments.length != widget.segments.length) {
+      _keys = [for (final _ in widget.segments) GlobalKey()];
+      _rects = const [];
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+  }
+
+  void _measure() {
+    if (!mounted) return;
+    final rowBox = _rowKey.currentContext?.findRenderObject() as RenderBox?;
+    if (rowBox == null || !rowBox.hasSize) return;
+    final rects = <Rect>[];
+    for (final k in _keys) {
+      final box = k.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize) return;
+      final offset = box.localToGlobal(Offset.zero, ancestor: rowBox);
+      rects.add(offset & box.size);
+    }
+    var same = rects.length == _rects.length;
+    if (same) {
+      for (var i = 0; i < rects.length; i++) {
+        if ((rects[i].left - _rects[i].left).abs() > 0.5 ||
+            (rects[i].width - _rects[i].width).abs() > 0.5) {
+          same = false;
+          break;
+        }
+      }
+    }
+    if (!same) setState(() => _rects = rects);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final fill = dark ? Ind.fillD : Ind.fillL;
@@ -38,60 +88,86 @@ class SsrSegmented<T> extends StatelessWidget {
     final selectedFg = dark ? Ind.labelD : Ind.labelL;
     final unselectedFg = dark ? Ind.secondaryD : Ind.secondaryL;
     final pill = BorderRadius.circular(SsrRadius.pill);
+    final selIdx = widget.selected == null
+        ? -1
+        : widget.segments.indexWhere((s) => s.$1 == widget.selected);
+    final dur = SsrMotion.dur(context, SsrMotion.standard);
 
-    Widget segment((T, String) seg) {
-      final (value, label) = seg;
-      final isSelected = selected != null && value == selected;
-      final tappable = enabled && !isSelected;
+    Widget segment(int i) {
+      final (value, label) = widget.segments[i];
+      final isSelected = i == selIdx;
+      final tappable = widget.enabled && !isSelected;
       final child = InkWell(
-        onTap: tappable ? () => onChanged(value) : null,
+        key: _keys[i],
+        onTap: tappable
+            ? () {
+                SsrHaptics.selection();
+                widget.onChanged(value);
+              }
+            : null,
         borderRadius: pill,
-        child: AnimatedContainer(
-          duration: SsrMotion.fast,
-          curve: SsrMotion.curve,
+        child: Container(
           constraints: const BoxConstraints(minHeight: 40),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: isSelected ? thumb : Colors.transparent,
-            borderRadius: pill,
-            border: Border.all(
-              color: isSelected
-                  ? separator.withValues(alpha: 0.6)
-                  : Colors.transparent,
-            ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: dark ? 0.25 : 0.08),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
+          child: AnimatedDefaultTextStyle(
+            duration: dur,
+            curve: SsrMotion.enter,
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: isSelected ? selectedFg : unselectedFg,
             ),
+            child: Text(label, maxLines: 1),
           ),
         ),
       );
-      return expand ? Expanded(child: child) : child;
+      return widget.expand ? Expanded(child: child) : child;
     }
 
     final row = Material(
       type: MaterialType.transparency,
-      child: Row(
-        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-        children: [for (final seg in segments) segment(seg)],
+      child: Stack(
+        key: _rowKey,
+        children: [
+          if (selIdx >= 0 && selIdx < _rects.length)
+            AnimatedPositioned(
+              duration: dur,
+              curve: SsrMotion.move,
+              left: _rects[selIdx].left,
+              top: _rects[selIdx].top,
+              width: _rects[selIdx].width,
+              height: _rects[selIdx].height,
+              child: AnimatedContainer(
+                duration: dur,
+                curve: SsrMotion.enter,
+                decoration: BoxDecoration(
+                  color: thumb,
+                  borderRadius: pill,
+                  border: Border.all(
+                    color: separator.withValues(alpha: 0.6),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color:
+                          Colors.black.withValues(alpha: dark ? 0.25 : 0.08),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          Row(
+            mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
+            children: [
+              for (var i = 0; i < widget.segments.length; i++) segment(i),
+            ],
+          ),
+        ],
       ),
     );
-    if (embedded) return row;
+    if (widget.embedded) return row;
     return DecoratedBox(
       decoration: BoxDecoration(color: fill, borderRadius: pill),
       child: Padding(padding: const EdgeInsets.all(2), child: row),

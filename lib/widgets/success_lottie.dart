@@ -1,19 +1,30 @@
-import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
-import 'package:ssr_space/theme/app_icons.dart';
-import 'package:ssr_space/theme/app_theme.dart';
+import 'dart:async';
 
-/// Kilatan sukses: animasi centang ~900ms di atas konten saat simpan
-/// berhasil, lalu hilang sendiri. Logika simpan/pesan tak berubah.
-Future<void> showSuccessFlash(BuildContext context) async {
-  final overlay = Overlay.of(context);
+import 'package:flutter/material.dart';
+import 'package:ssr_space/theme/app_theme.dart';
+import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
+
+/// Kilatan sukses NON-BLOKIR (P1-4): centang stroke-draw 240ms +
+/// haptic medium, overlay hilang sendiri. Fungsi kembali seketika —
+/// alur simpan/pop/reload TIDAK menunggu animasi (dulu Lottie
+/// partikel di-await 950ms memblokir). Nama file dipertahankan agar
+/// import pemanggil tidak berubah; Lottie tidak dipakai lagi.
+void showSuccessFlash(BuildContext context) {
+  SsrHaptics.medium();
+  final overlay = Overlay.of(context, rootOverlay: true);
   late final OverlayEntry entry;
   entry = OverlayEntry(
     builder: (_) => const IgnorePointer(child: Center(child: _FlashCard())),
   );
   overlay.insert(entry);
-  await Future.delayed(const Duration(milliseconds: 950));
-  entry.remove();
+  // Gambar centang 240ms + tahan sebentar, lalu cabut. Timer lepas
+  // dari alur pemanggil; reduce-motion = tampil singkat tanpa gerak.
+  final hold = SsrMotion.reduced(context)
+      ? const Duration(milliseconds: 450)
+      : const Duration(milliseconds: 620);
+  Timer(hold, () {
+    if (entry.mounted) entry.remove();
+  });
 }
 
 class _FlashCard extends StatelessWidget {
@@ -23,8 +34,8 @@ class _FlashCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      width: 120,
-      height: 120,
+      width: 104,
+      height: 104,
       padding: const EdgeInsets.all(SsrSpace.lg),
       decoration: BoxDecoration(
         color: scheme.surface,
@@ -38,12 +49,7 @@ class _FlashCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Lottie.asset(
-        'assets/lottie/check_pop.json',
-        repeat: false,
-        errorBuilder: (context, error, stackTrace) =>
-            DuoIcon(AppIcons.success, color: scheme.primary, size: 48),
-      ),
+      child: SsrSuccessCheck(color: scheme.primary),
     );
   }
 }

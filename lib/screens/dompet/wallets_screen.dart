@@ -23,6 +23,7 @@ import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/widgets/premium/premium_button.dart';
 import 'package:ssr_space/widgets/restyle/donut_chart.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
+import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/wallet_row.dart';
 
@@ -285,7 +286,7 @@ class _WalletsScaffold extends StatelessWidget {
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
       ),
-      body: body,
+      body: SsrCrossfade(stateKey: body.runtimeType, child: body),
     );
   }
 }

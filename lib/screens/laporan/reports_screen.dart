@@ -47,6 +47,7 @@ import 'package:ssr_space/widgets/month_picker.dart';
 import 'package:ssr_space/widgets/restyle/donut_chart.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
+import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/tx_day_slivers.dart';
 import 'package:ssr_space/widgets/tx_type_selector.dart';
@@ -1262,7 +1263,7 @@ class _ReportsScaffold extends StatelessWidget {
       appBar: AppBar(
         elevation: 0,
       ),
-      body: body,
+      body: SsrCrossfade(stateKey: body.runtimeType, child: body),
     );
   }
 }

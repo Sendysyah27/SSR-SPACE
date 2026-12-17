@@ -46,10 +46,10 @@ class _PremiumButtonState extends State<PremiumButton>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: GlassDuration.fast,
+      duration: SsrMotion.press,
     );
-    _scale = Tween<double>(begin: 1.0, end: 0.96).animate(
-      CurvedAnimation(parent: _ctrl, curve: GlassDuration.curve),
+    _scale = Tween<double>(begin: 1.0, end: 0.97).animate(
+      CurvedAnimation(parent: _ctrl, curve: SsrMotion.enter),
     );
   }
 
@@ -61,6 +61,7 @@ class _PremiumButtonState extends State<PremiumButton>
 
   @override
   Widget build(BuildContext context) {
+    _ctrl.duration = SsrMotion.dur(context, SsrMotion.press);
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final gradient =

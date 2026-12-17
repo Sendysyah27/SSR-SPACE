@@ -20,6 +20,7 @@ import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/widgets/primary_button.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
+import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/tx_day_slivers.dart';
 import 'package:ssr_space/widgets/tx_input_sheet.dart';
@@ -629,7 +630,7 @@ class _TxStateScaffold extends StatelessWidget {
           ),
         ],
       ),
-      body: body,
+      body: SsrCrossfade(stateKey: body.runtimeType, child: body),
     );
   }
 }

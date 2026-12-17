@@ -12,8 +12,9 @@ class _Zone extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
+    // Reduce-motion: shimmer loop mati, blok datar saja.
     return Skeletonizer.zone(
-      enabled: true,
+      enabled: !SsrMotion.reduced(context),
       effect: ShimmerEffect(
         baseColor: dark ? Ind.fillD : Ind.fillL,
         highlightColor: scheme.surface,

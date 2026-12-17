@@ -21,13 +21,8 @@ class GlassRadius {
   static const double full = 999;
 }
 
-class GlassDuration {
-  static const Duration fast = Duration(milliseconds: 150);
-  static const Duration normal = Duration(milliseconds: 300);
-  static const Duration slow = Duration(milliseconds: 500);
-  static const Curve curve = Curves.easeOutCubic;
-  static const Curve spring = Curves.easeOutBack;
-}
+// Durasi gerak: satu token SsrMotion di app_theme.dart (P1-4).
+// GlassDuration dipensiunkan agar tidak ada dua sistem bertabrakan.
 
 class GlassElevation {
   /// Hero / panel terangkat: sedikit lebih dalam.

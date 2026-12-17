@@ -937,8 +937,8 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
       unawaited(BudgetAlertNotify.check(widget.orgId));
       unawaited(refreshBudgetWidgetSnapshot(widget.orgId).catchError((_) {}));
       if (!mounted) return;
-      await showSuccessFlash(context);
-      if (!mounted) return;
+      // Non-blokir: sheet tutup seketika, centang menyusul di overlay.
+      showSuccessFlash(context);
       Navigator.pop(context, 'saved');
     } catch (e) {
       if (!mounted) return;

@@ -3,6 +3,7 @@ import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/strings.dart';
+import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 import 'package:ssr_space/widgets/wallet_art.dart';
 
 /// Satu baris di daftar Dompet: ikon jenis + nama + chip jenis + nominal
@@ -119,10 +120,6 @@ class WalletRow extends StatelessWidget {
     );
     final tap = onTap;
     if (tap == null) return row;
-    return InkWell(
-      onTap: tap,
-      borderRadius: BorderRadius.circular(SsrRadius.card),
-      child: row,
-    );
+    return SsrPressable(onTap: tap, wide: true, child: row);
   }
 }

@@ -609,20 +609,14 @@ void main() {
 
     testWidgets('(c) selected null tidak menggambar thumb', (tester) async {
       await pumpSeg(tester, selected: null);
-      final thumbs = tester
-          .widgetList<AnimatedContainer>(
-            find.descendant(
-              of: find.byType(SsrSegmented<String>),
-              matching: find.byType(AnimatedContainer),
-            ),
-          )
-          .map((w) => (w.decoration as BoxDecoration?)?.color)
-          .toList();
-      expect(thumbs, isNotEmpty);
+      // P1-4: thumb satu AnimatedPositioned meluncur; selected null =
+      // thumb tidak digambar sama sekali.
       expect(
-        thumbs.contains(Ind.surfaceL),
-        isFalse,
-        reason: 'tak ada AnimatedContainer berwarna thumb saat selected null',
+        find.descendant(
+          of: find.byType(SsrSegmented<String>),
+          matching: find.byType(AnimatedPositioned),
+        ),
+        findsNothing,
       );
     });
 
@@ -640,17 +634,28 @@ void main() {
       '(d2) enabled false: label segmen terpilih tetap labelL (terang)',
       (tester) async {
         await pumpSeg(tester, enabled: false);
-        final selected = tester.widget<Text>(find.text('Satu'));
+        // P1-4: warna label hidup di AnimatedDefaultTextStyle.
+        final selected = tester.widget<AnimatedDefaultTextStyle>(
+          find.ancestor(
+            of: find.text('Satu'),
+            matching: find.byType(AnimatedDefaultTextStyle),
+          ),
+        );
         expect(
-          selected.style!.color,
+          selected.style.color,
           Ind.labelL,
           reason:
               'segmen terpilih selalu selectedFg walau disabled '
               '(ruling final review: AA menang atas redaksi spec §7.2; '
               'affordance disabled = tap senyap via tappable)',
         );
-        final other = tester.widget<Text>(find.text('Dua'));
-        expect(other.style!.color, Ind.secondaryL);
+        final other = tester.widget<AnimatedDefaultTextStyle>(
+          find.ancestor(
+            of: find.text('Dua'),
+            matching: find.byType(AnimatedDefaultTextStyle),
+          ),
+        );
+        expect(other.style.color, Ind.secondaryL);
       },
     );
 
@@ -659,15 +664,25 @@ void main() {
       (tester) async {
         await pumpSeg(tester, enabled: false, theme: AppTheme.dark());
         await tester.pumpAndSettle();
-        final selected = tester.widget<Text>(find.text('Satu'));
+        final selected = tester.widget<AnimatedDefaultTextStyle>(
+          find.ancestor(
+            of: find.text('Satu'),
+            matching: find.byType(AnimatedDefaultTextStyle),
+          ),
+        );
         expect(
-          selected.style!.color,
+          selected.style.color,
           Ind.labelD,
           reason:
               'labelD di thumbD = 8.18:1; secondaryD lama = 3.18:1 (gagal AA)',
         );
-        final other = tester.widget<Text>(find.text('Dua'));
-        expect(other.style!.color, Ind.secondaryD);
+        final other = tester.widget<AnimatedDefaultTextStyle>(
+          find.ancestor(
+            of: find.text('Dua'),
+            matching: find.byType(AnimatedDefaultTextStyle),
+          ),
+        );
+        expect(other.style.color, Ind.secondaryD);
         final thumbs = tester
             .widgetList<AnimatedContainer>(
               find.descendant(

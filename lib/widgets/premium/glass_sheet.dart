@@ -28,6 +28,14 @@ Future<T?> showGlassSheet<T>({
     useSafeArea: useSafeArea,
     backgroundColor: Colors.transparent,
     showDragHandle: false,
+    // Token sheet P1-4: masuk 320 easeOutCubic, keluar 70% easeInCubic.
+    sheetAnimationStyle: AnimationStyle(
+      duration: SsrMotion.dur(context, SsrMotion.sheet),
+      reverseDuration:
+          SsrMotion.dur(context, SsrMotion.exitOf(SsrMotion.sheet)),
+      curve: SsrMotion.enter,
+      reverseCurve: SsrMotion.exit,
+    ),
     builder: builder,
   );
 }

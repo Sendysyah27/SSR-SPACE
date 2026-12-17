@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ssr_space/theme/app_theme.dart';
+import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 
 class PrimaryButton extends StatelessWidget {
   final String label;
@@ -18,7 +19,15 @@ class PrimaryButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       width: double.infinity,
-      child: ElevatedButton(
+      child: SsrPressable(
+        onTap: loading ? null : onPressed,
+        wide: true,
+        haptic: SsrHaptic.light,
+        semanticLabel: label,
+        // Tap ditangani SsrPressable; tombol hanya visual agar tidak
+        // ada dua recognizer berebut arena gestur.
+        child: IgnorePointer(
+          child: ElevatedButton(
         onPressed: loading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: scheme.primary,
@@ -38,7 +47,7 @@ class PrimaryButton extends StatelessWidget {
           ),
         ),
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
+          duration: SsrMotion.dur(context, SsrMotion.micro),
           child: loading
               ? SizedBox(
                   key: const ValueKey('loading'),
@@ -50,6 +59,8 @@ class PrimaryButton extends StatelessWidget {
                   ),
                 )
               : Text(label, key: ValueKey(label)),
+        ),
+          ),
         ),
       ),
     );

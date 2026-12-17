@@ -1,5 +1,19 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.3+323
+
+1. Gerakan aplikasi kini terasa modern dan tenang: indikator tab bawah meluncur mengikuti tab aktif, konten berganti dengan crossfade halus, tombol dan kartu memberi umpan balik tekan yang seragam, dan pilihan filter (Semua/Masuk/Keluar/Transfer) thumb-nya benar-benar meluncur.
+2. Simpan transaksi terasa seketika: centang sukses digambar singkat tanpa menahan Anda, sheet langsung tertutup, disertai getaran halus. Nominal surplus dan masuk/keluar di Beranda menghitung naik saat berubah (mati saat nominal disamarkan), batang grafik tumbuh saat masuk, dan layar loading berpindah ke konten tanpa lompatan.
+3. Menghormati pengaturan kurangi animasi di HP: bila aktif, semua gerakan baru menjadi instan. Data dan catatan Anda tidak berubah.
+
+## What's new in 2.88.3+323
+
+1. Motion now feels modern and calm: the bottom tab indicator slides to the active tab, content crossfades smoothly, buttons and cards share one press feedback, and filter choices (All/In/Out/Transfer) have a truly sliding thumb.
+2. Saving feels instant: the success check draws briefly without holding you up, sheets close right away, with a subtle haptic. Home surplus and in/out amounts count up when they change (off while amounts are masked), chart bars grow in, and loading screens crossfade into content without a jump.
+3. Respects your phone's reduce-motion setting: when on, all new motion becomes instant. Your data and records are unchanged.
+
+Versi terpasang: 2.88.3+323.
+
 ## Yang baru di 2.88.2+322
 
 1. Beranda lebih ramping: pengguna yang belum pernah menyusun dashboard kini melihat 6 kartu inti (status budget, jatah harian, kekayaan bersih, peringatan pace, target, pengingat tagihan); kartu lain bisa ditampilkan lagi lewat tombol Susun. Susunan yang sudah Anda atur sendiri tidak berubah. Transaksi terbaru di Beranda dibatasi 10 baris dengan tombol Lihat semua.

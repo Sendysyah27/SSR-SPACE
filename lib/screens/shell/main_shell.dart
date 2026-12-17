@@ -23,6 +23,7 @@ import 'package:ssr_space/theme/glass.dart';
 import 'package:ssr_space/screens/lainnya/ai_chat_screen.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
+import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 import 'package:ssr_space/widgets/tx_detail_sheet.dart';
 import 'package:ssr_space/widgets/entry/ollo_entry_sheet.dart';
 import 'package:ssr_space/widgets/entry/voice_draft_sheet.dart';
@@ -44,6 +45,8 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int index = 0;
+  int _prevIndex = 0;
+  bool _qaOpen = false;
   final berandaKey = GlobalKey<BerandaScreenState>();
   final budgetKey = GlobalKey<BudgetsScreenState>();
   final reportsKey = GlobalKey<ReportsScreenState>();
@@ -308,12 +311,22 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// Sheet bawah "Aksi Cepat": 5 lingkaran pastel (ikon + label).
   /// Urutan muncul: tengah dulu lalu menyebar (index 2, 1, 3, 0, 4);
   /// satu AnimationController 380ms (scale + fade), tetap ringan.
-  Future<_QuickAction?> _showQuickActionsSheet() {
-    return showModalBottomSheet<_QuickAction>(
-      context: context,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      showDragHandle: false,
+  Future<_QuickAction?> _showQuickActionsSheet() async {
+    SsrHaptics.light();
+    setState(() => _qaOpen = true);
+    try {
+      return await showModalBottomSheet<_QuickAction>(
+        context: context,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+        showDragHandle: false,
+        sheetAnimationStyle: AnimationStyle(
+          duration: SsrMotion.dur(context, SsrMotion.sheet),
+          reverseDuration:
+              SsrMotion.dur(context, SsrMotion.exitOf(SsrMotion.sheet)),
+          curve: SsrMotion.enter,
+          reverseCurve: SsrMotion.exit,
+        ),
       builder: (ctx) => _QaSheet(
         items: [
           _QaItem(_QuickAction.addTx, tr('qa_add_tx'), AppIcons.add,
@@ -327,9 +340,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           _QaItem(_QuickAction.chat, tr('qa_chat'), AppIcons.chat,
               const Color(0xFF00A19A)),
         ],
-        onSelect: (act) => Navigator.pop(ctx, act),
-      ),
-    );
+          onSelect: (act) => Navigator.pop(ctx, act),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _qaOpen = false);
+    }
   }
 
   /// Profil dibuka sebagai route (bukan tab): avatar kiri-atas Beranda.
@@ -353,7 +369,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   void _select(int i) {
-    setState(() => index = i);
+    if (i != index) SsrHaptics.selection();
+    setState(() {
+      _prevIndex = index;
+      index = i;
+    });
     _reloadTab(i);
   }
 
@@ -402,8 +422,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               Expanded(
                 child: ValueListenableBuilder<bool>(
                   valueListenable: maskAmounts,
-                  builder: (context, masked, child) => IndexedStack(
+                  builder: (context, masked, child) => _TabStack(
                     index: index,
+                    direction: index >= _prevIndex ? 1 : -1,
                     children: [
                       BerandaScreen(
                         key: berandaKey,
@@ -424,10 +445,63 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
           bottomNavigationBar: _GlassTabPill(
             index: index,
+            qaOpen: _qaOpen,
             onSelect: _select,
             onAdd: _openQuickActions,
           ),
         ),
+      ],
+    );
+  }
+}
+
+
+/// Tumpukan tab dengan crossfade + geser 8px searah perpindahan
+/// (P1-4), state tiap tab dipertahankan seperti IndexedStack:
+/// semua anak tetap hidup, yang tak aktif diabaikan pointer/
+/// semantik/ticker-nya. Reduce-motion = potong instan.
+class _TabStack extends StatelessWidget {
+  final int index;
+  final int direction;
+  final List<Widget> children;
+
+  const _TabStack({
+    required this.index,
+    required this.direction,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dur = SsrMotion.dur(context, SsrMotion.micro);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (var i = 0; i < children.length; i++)
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: i != index,
+              child: ExcludeSemantics(
+                excluding: i != index,
+                child: TickerMode(
+                  enabled: i == index,
+                  child: AnimatedOpacity(
+                    opacity: i == index ? 1 : 0,
+                    duration: dur,
+                    curve: i == index ? SsrMotion.enter : SsrMotion.exit,
+                    child: AnimatedSlide(
+                      offset: i == index
+                          ? Offset.zero
+                          : Offset(0.02 * direction * (i < index ? -1 : 1), 0),
+                      duration: dur,
+                      curve: SsrMotion.move,
+                      child: children[i],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -466,8 +540,16 @@ class _QaSheetState extends State<_QaSheet>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 380),
-    )..forward();
+      duration: SsrMotion.standard + SsrMotion.staggerStep * 4,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (SsrMotion.reduced(context)) {
+        _controller.value = 1;
+      } else {
+        _controller.forward();
+      }
+    });
   }
 
   @override
@@ -533,7 +615,7 @@ class _QaSheetState extends State<_QaSheet>
     final anim = CurvedAnimation(
       parent: _controller,
       curve: Interval(start, (start + 0.4).clamp(0.0, 1.0),
-          curve: Curves.easeOut),
+          curve: SsrMotion.enter),
     );
     // Tanpa latar kotak: ikon + label langsung di permukaan sheet,
     // warna aksi hanya pada glyph.
@@ -547,7 +629,7 @@ class _QaSheetState extends State<_QaSheet>
         return Opacity(
           opacity: t,
           child: Transform.scale(
-            scale: 0.5 + 0.5 * t,
+            scale: 0.92 + 0.08 * t,
             child: Material(
               type: MaterialType.transparency,
               borderRadius: BorderRadius.circular(20),
@@ -640,11 +722,13 @@ class _OfflineBar extends StatelessWidget {
 /// di slot tengah pill.
 class _GlassTabPill extends StatelessWidget {
   final int index;
+  final bool qaOpen;
   final ValueChanged<int> onSelect;
   final VoidCallback onAdd;
 
   const _GlassTabPill({
     required this.index,
+    this.qaOpen = false,
     required this.onSelect,
     required this.onAdd,
   });
@@ -689,8 +773,33 @@ class _GlassTabPill extends StatelessWidget {
               ),
               child: SizedBox(
                 height: 60,
-                child: Row(
-                  children: [
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    // Indikator pill meluncur di belakang tab aktif:
+                    // 4 slot nav sama lebar + slot FAB 56 di tengah.
+                    final navW = (constraints.maxWidth - 56) / 4;
+                    final lefts = [0.0, navW, navW * 2 + 56, navW * 3 + 56];
+                    return Stack(
+                      children: [
+                        AnimatedPositioned(
+                          duration:
+                              SsrMotion.dur(context, SsrMotion.standard),
+                          curve: SsrMotion.move,
+                          left: lefts[index] + 6,
+                          top: 6,
+                          width: navW - 12,
+                          height: 48,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: primary.withValues(
+                                alpha: dark ? 0.22 : 0.14,
+                              ),
+                              borderRadius: pillRadius,
+                            ),
+                          ),
+                        ),
+                        Row(
+                          children: [
                     _NavBtn(
                       icon: AppIcons.home,
                       label: tr('nav_beranda'),
@@ -720,10 +829,18 @@ class _GlassTabPill extends StatelessWidget {
                                 shape: BoxShape.circle,
                               ),
                               child: Center(
-                                child: DuoIcon(
-                                  AppIcons.add,
-                                  color: glyph,
-                                  size: 24,
+                                child: AnimatedRotation(
+                                  turns: qaOpen ? 0.125 : 0,
+                                  duration: SsrMotion.dur(
+                                    context,
+                                    SsrMotion.standard,
+                                  ),
+                                  curve: SsrMotion.move,
+                                  child: DuoIcon(
+                                    AppIcons.add,
+                                    color: glyph,
+                                    size: 24,
+                                  ),
                                 ),
                               ),
                             ),
@@ -737,13 +854,17 @@ class _GlassTabPill extends StatelessWidget {
                       selected: index == 2,
                       onTap: () => onSelect(2),
                     ),
-                    _NavBtn(
-                      icon: AppIcons.reports,
-                      label: tr('nav_laporan'),
-                      selected: index == 3,
-                      onTap: () => onSelect(3),
-                    ),
-                  ],
+                            _NavBtn(
+                              icon: AppIcons.reports,
+                              label: tr('nav_laporan'),
+                              selected: index == 3,
+                              onTap: () => onSelect(3),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -785,7 +906,12 @@ class _NavBtn extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              DuoIcon(icon, color: color, size: 24),
+              AnimatedScale(
+                scale: selected ? 1.08 : 1.0,
+                duration: SsrMotion.dur(context, SsrMotion.micro),
+                curve: SsrMotion.enter,
+                child: DuoIcon(icon, color: color, size: 24),
+              ),
               const SizedBox(height: 2),
               Text(
                 label,
