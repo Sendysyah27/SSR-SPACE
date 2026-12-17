@@ -1,6 +1,6 @@
 // Logika murni fondasi aman (P0-1): rute AI tanpa kunci bawaan,
-/// min-version kill-switch, konfirmasi hapus akun. Tanpa I/O agar
-/// bisa diuji unit.
+// min-version kill-switch, konfirmasi hapus akun. Tanpa I/O agar
+// bisa diuji unit.
 
 /// URL kebijakan privasi publik (hosting pos-ssr.site).
 const privacyPolicyUrl = 'https://pos-ssr.site/privacy';
