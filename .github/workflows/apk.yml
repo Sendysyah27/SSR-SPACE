@@ -2202,6 +2202,7 @@ jobs:
           import android.content.Intent;
           import android.net.Uri;
           import io.flutter.embedding.android.FlutterActivity;
+          import io.flutter.embedding.android.FlutterActivityLaunchConfigs;
           // +354: extends MainActivity, BUKAN FlutterActivity polos.
           // Channel native (ssr_space/voice rekaman+recognizer, widget)
           // diregistrasi di MainActivity.configureFlutterEngine; engine
@@ -2209,11 +2210,11 @@ jobs:
           // isAvailable dua-duanya false, mic gagal init (err vc_error/
           // st:init di HP 19 Des 05:00). Warisi registrasi yang sama.
           public class CatatActivity extends MainActivity {
-              @Override public FlutterActivity.BackgroundMode
+              @Override public FlutterActivityLaunchConfigs.BackgroundMode
                       getBackgroundMode() {
                   // Permukaan Flutter transparan: launcher terlihat di
                   // belakang sheet, bukan hitam pekat (+354).
-                  return FlutterActivity.BackgroundMode.transparent;
+                  return FlutterActivityLaunchConfigs.BackgroundMode.transparent;
               }
               @Override public String getInitialRoute() {
                   try {
