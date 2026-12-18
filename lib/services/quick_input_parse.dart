@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:math' as math;
 
 // Ketik cepat: "makan siang 35rb" -> transaksi terstruktur.
 //

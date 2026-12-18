@@ -70,9 +70,6 @@ class VoiceNative {
           case 'onLevel':
             final p = args['peak'];
             if (p is num) onLevel?.call(p.toInt());
-          case 'onLevel':
-            final p = args['peak'];
-            if (p is num) onLevel?.call(p.toInt());
         }
       });
       final ok = await _ch.invokeMethod<bool>('start', {'locale': localeId});
