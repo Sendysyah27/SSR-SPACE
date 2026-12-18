@@ -58,6 +58,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   bool _resumed = true;
   bool _detailOpen = false;
 
+  /// Timer start tertunda kerja latar (lihat initState).
+  Timer? _deferredStart;
+
   /// F4 — reload tab bersyarat: tab yang sudah dimuat + belum kotor +
   /// masih dalam TTL tak dimuat ulang saat dipilih. [index] 0..3.
   /// Tab 0 dianggap sudah dimuat saat start (Beranda _load di initState).
@@ -77,22 +80,27 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     // force: resubscribe bila stream sempat error / app resume dari background
     NotifTrack.ensureListening(force: true);
     unawaited(ForegroundTrack.syncFromPrefs());
-    // Rescan shade (throttle 60 dtk di dalam): notifikasi yang masuk saat
-    // proses mati langsung diproses saat app dibuka — jangan tunggu user
-    // membuka layar "Pelacakan otomatis" (RC-1 audit parser, 1 Des 2026).
-    unawaited(NotifTrack.rescanOnForeground());
     unawaited(_ensureRealtime());
-    // Pengumuman baru: notif sekali per id + segarkan badge hub (fail-silent).
-    unawaited(_checkAnnouncements());
     netOnline.addListener(_onNetChanged);
-    // P0-2: antrean offline — flush saat start & saat online kembali;
-    // antrean bersih sesudah ada isi = muat ulang tab (data server baru).
-    TxOutbox.start();
     TxOutbox.revision.addListener(_onOutboxChanged);
-    // P1-6 sisa: sinkron target/utang/tagihan/patungan saat app
-    // start/ganti workspace (shell baru) + saat online kembali.
-    EntitySync.start();
     EntitySync.remoteRevision.addListener(_onEntityRemote);
+    // Kerja latar berat (rescan shade, pengumuman, flush outbox,
+    // sinkron entitas cloud) ditunda sesudah Beranda tampil supaya
+    // jalur unlock -> Beranda tidak berebut network/CPU dengan
+    // sinkronisasi. Perilaku sama, hanya digeser ~0,7 dtk; listener
+    // di atas tetap terpasang sejak awal.
+    _deferredStart = Timer(const Duration(milliseconds: 700), () {
+      if (!mounted) return;
+      // Rescan shade (throttle 60 dtk di dalam): notifikasi yang
+      // masuk saat proses mati langsung diproses saat app dibuka.
+      unawaited(NotifTrack.rescanOnForeground());
+      // Pengumuman baru: notif sekali per id + badge hub (fail-silent).
+      unawaited(_checkAnnouncements());
+      // P0-2: antrean offline — flush saat start & online kembali.
+      TxOutbox.start();
+      // P1-6: sinkron target/utang/tagihan/patungan saat start.
+      EntitySync.start();
+    });
     // Probe kunci untuk ShareIntake (jalur hangat tak punya SessionService).
     ShareIntake.isLocked = () {
       final s = widget.session;
@@ -210,6 +218,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _deferredStart?.cancel();
     netOnline.removeListener(_onNetChanged);
     TxOutbox.revision.removeListener(_onOutboxChanged);
     EntitySync.remoteRevision.removeListener(_onEntityRemote);

@@ -660,57 +660,136 @@ class BerandaScreenState extends State<BerandaScreen> {
       final peekedWallets = force ? null : WalletCache.peek(orgId);
       final peekedLimits = force ? null : _BudgetLimitsCache.peek(orgId);
       final peekedGame = force ? null : _GamificationCache.peek(orgId);
-      final futs = await Future.wait([
+      // Dua fase (perbaikan lemot unlock -> Beranda 18 Des 2026):
+      // dulu 12 query ditunggu sekaligus (Future.wait) dan Beranda
+      // baru tampil sesudah yang TERLAMBAT selesai (hist 12 bulan
+      // 500 baris + listMonth penuh + 3 RPC figures + gamifikasi).
+      // Kini fase inti (transaksi + angka hero) tampil duluan;
+      // fase berat baru DIMULAI sesudah inti selesai supaya tak
+      // berebut bandwidth, lalu kartu-kartu menyusul di setState
+      // akhir yang sama seperti dulu. Indeks futs dipertahankan.
+      final isMonth = period.kind == HomePeriodKind.month;
+      final coreFuts = await Future.wait([
         safe(
-          period.kind == HomePeriodKind.month
+          isMonth
               ? TransactionService().listMonthPage(orgId, month)
               : TransactionService().listRangePage(
                   orgId,
                   period.startYmd,
                   period.endYmd,
                 ),
-        ), // 0 txs
-        period.kind == HomePeriodKind.month
+        ), // core 0 = futs 0 txs
+        isMonth
             ? safe(_monthFigures(orgId, month))
-            : Future<MonthFigures?>.value(null), // 1 fig (RPC bulan)
+            : Future<MonthFigures?>.value(null), // core 1 = futs 1 fig
+        // Pill non-bulan: fig hero dilipat dari barRows, jadi barRows
+        // ikut fase inti agar angka hero eksak sejak tampil pertama.
+        isMonth
+            ? Future<List<SaasTransaction>?>.value(null)
+            : safe(TransactionService().listRange(
+                orgId,
+                period.startYmd,
+                period.endYmd,
+                limit: 500,
+              )), // core 2 = futs 10 barRows (non-bulan)
+      ]);
+      if (!alive()) return;
+      // --- Fase 1: tampilkan inti (hero + transaksi) sekarang. ---
+      final txsCore = coreFuts[0] as List<SaasTransaction>?;
+      if (txsCore == null && items.isEmpty && !cacheShown) {
+        // Fatal hanya bila tak ada apa pun untuk ditampilkan.
+        throw StateError('beranda: listMonthPage gagal tanpa cache');
+      }
+      MonthFigures? figCore = coreFuts[1] as MonthFigures?;
+      var truncCore = false;
+      final barCore = coreFuts[2] as List<SaasTransaction>?;
+      if (!isMonth && barCore != null) {
+        truncCore = barCore.length >= 500;
+        figCore = foldMonthMix(
+          mixRowsFromTx([
+            for (final t in barCore)
+              {'type': t.type, 'category': t.category, 'amount': t.amount},
+          ]),
+          otherLabel: tr('cat_other'),
+          totalN: barCore.length,
+        );
+      }
+      figCore ??= txsCore != null
+          ? foldMonthMix(
+              mixRowsFromTx([
+                for (final t in txsCore)
+                  {
+                    'type': t.type,
+                    'category': t.category,
+                    'amount': t.amount,
+                  },
+              ]),
+              otherLabel: tr('cat_other'),
+              totalN: txsCore.length,
+            )
+          : null;
+      final figShow = figCore;
+      setState(() {
+        orgName = prefs.getString('active_org_name') ?? '-';
+        if (txsCore != null) items = txsCore;
+        if (figShow != null) {
+          figIn = figShow.totalIn;
+          figOut = figShow.totalOut;
+          figN = figShow.totalN;
+        }
+        figTruncated = truncCore;
+        loading = false;
+        // refreshing tetap menyala sampai fase 2 selesai.
+      });
+      DiagLog.write('DIAG Beranda _load core done');
+      // --- Fase 2: query berat menyusul (kartu dashboard). ---
+      final heavyFuts = await Future.wait([
         isCur
             ? safe(
-                period.kind == HomePeriodKind.month
+                isMonth
                     ? _monthFigures(orgId, prevMonth(month))
                     : _rangeFigures(orgId, period.previous),
               )
-            : Future<MonthFigures?>.value(null), // 2 prevFig
-        safe(_walletSnapshot(orgId, peekedWallets)), // 3 wallets
-        safe(_gamificationCached(orgId, peekedGame)), // 4 game
-        safe(_budgetLimitsCached(orgId, peekedLimits)), // 5 limits
+            : Future<MonthFigures?>.value(null), // heavy 0 = futs 2
+        safe(_walletSnapshot(orgId, peekedWallets)), // heavy 1 = futs 3
+        safe(_gamificationCached(orgId, peekedGame)), // heavy 2 = futs 4
+        safe(_budgetLimitsCached(orgId, peekedLimits)), // heavy 3 = futs 5
         safe(TransactionService().listRange(
           orgId,
           _ymd(histStart),
           _ymd(histEnd),
           limit: 500,
-        )), // 6 hist
-        safe(loadBills()), // 7 bills
-        safe(loadDebts()), // 8 debts
-        safe(loadGoals()), // 9 goals
-        safe(
-          period.kind == HomePeriodKind.month
-              ? TransactionService().listMonth(orgId, month)
-              : TransactionService().listRange(
-                  orgId,
-                  period.startYmd,
-                  period.endYmd,
-                  limit: 500,
-                ),
-        ), // 10 barRows (fig rentang + bucket insight)
+        )), // heavy 4 = futs 6 hist
+        safe(loadBills()), // heavy 5 = futs 7
+        safe(loadDebts()), // heavy 6 = futs 8
+        safe(loadGoals()), // heavy 7 = futs 9
+        // Pill bulan: barRows hanya untuk bucket grafik, menyusul.
+        isMonth
+            ? safe(TransactionService().listMonth(orgId, month))
+            : Future<List<SaasTransaction>?>.value(null), // heavy 8 = futs 10
         isCur
             ? safe(
-                period.kind == HomePeriodKind.month
+                isMonth
                     ? _monthFigures(orgId, prevMonth(prevMonth(month)))
                     : _rangeFigures(orgId, period.previous.previous),
               )
-            : Future<MonthFigures?>.value(null), // 11 prePrevFig
+            : Future<MonthFigures?>.value(null), // heavy 9 = futs 11
       ]);
       if (!alive()) return;
+      final futs = <Object?>[
+        coreFuts[0],
+        coreFuts[1],
+        heavyFuts[0],
+        heavyFuts[1],
+        heavyFuts[2],
+        heavyFuts[3],
+        heavyFuts[4],
+        heavyFuts[5],
+        heavyFuts[6],
+        heavyFuts[7],
+        isMonth ? heavyFuts[8] : coreFuts[2],
+        heavyFuts[9],
+      ];
       // --- Terapkan hasil: yang gagal = nilai lama dipertahankan. ---
       final txs = futs[0] as List<SaasTransaction>?;
       if (txs == null && items.isEmpty && !cacheShown) {
@@ -1600,7 +1679,7 @@ class BerandaScreenState extends State<BerandaScreen> {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(11),
-          child: Image.asset(asset, fit: BoxFit.cover),
+          child: Image.asset(asset, fit: BoxFit.cover, cacheWidth: 108),
         ),
       ),
       onPressed: onPressed,

@@ -285,6 +285,7 @@ class _LockScreenState extends State<LockScreen> {
               'assets/illustrations/clay_lock.png',
               width: 88,
               height: 88,
+              cacheWidth: 176,
             ),
           ),
         ],

@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.23+343
+
+1. Masuk Beranda sesudah PIN kini jauh lebih ringan: Beranda tampil duluan begitu data inti siap, kartu-kartu lain menyusul di belakang, dan tab lain tidak lagi ikut dimuat diam-diam saat aplikasi dibuka.
+2. Sinkronisasi latar digeser sesaat sesudah Beranda tampil, dan pemeriksaan PIN tidak lagi membuat layar terasa macet. Keamanan PIN, sidik jari, dan semua data tetap sama persis.
+
+## What's new in 2.88.23+343
+
+1. Entering Home after your PIN is now much lighter: Home appears as soon as the core data is ready, the other cards follow behind it, and the other tabs no longer load silently when the app opens.
+2. Background sync now starts a moment after Home appears, and PIN verification no longer makes the screen feel stuck. PIN security, fingerprint, and all your data stay exactly the same.
+
 ## Yang baru di 2.88.22+342
 
 1. Layar PIN bergaya baru Neon Ring monokrom hitam-putih: ikon gembok clay hasil generate AI di tengah ring, indikator PIN berbentuk kapsul yang terisi mengikuti digit, dan keypad besar rapi mengikuti mode gelap dan terang. Cara membuka PIN dan sidik jari tetap sama persis.

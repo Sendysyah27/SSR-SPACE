@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:cryptography/cryptography.dart' as cg;
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -22,6 +23,18 @@ const _kPinSet = 'pin_set';
 const _pinKdfPbkdf2 = 'pbkdf2-sha256:100000';
 const _pinKdfIterations = 100000;
 const _storage = FlutterSecureStorage();
+
+/// Badan PBKDF2 untuk isolate latar (harus top-level agar bisa
+/// dikirim ke compute). Hasil identik jalur lama.
+Future<String> _derivePinIsolate(({String salt, String pin}) a) async {
+  final key = await cg.Pbkdf2(
+    macAlgorithm: cg.Hmac.sha256(),
+    iterations: _pinKdfIterations,
+    bits: 256,
+  ).deriveKeyFromPassword(password: a.pin, nonce: utf8.encode(a.salt));
+  final bytes = await key.extractBytes();
+  return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+}
 
 class SessionService {
   final Map<String, Object> _mem;
@@ -88,15 +101,13 @@ class SessionService {
       sha256.convert(utf8.encode('$salt::$pin')).toString();
 
   /// KDF baru: PBKDF2-HMAC-SHA256. Salt = byte dari garam heksadesimal.
-  Future<String> _derivePin(String salt, String pin) async {
-    final key = await cg.Pbkdf2(
-      macAlgorithm: cg.Hmac.sha256(),
-      iterations: _pinKdfIterations,
-      bits: 256,
-    ).deriveKeyFromPassword(password: pin, nonce: utf8.encode(salt));
-    final bytes = await key.extractBytes();
-    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-  }
+  /// Dijalankan di isolate latar (compute): 100k iterasi Dart murni
+  /// memblokir main isolate ratusan ms (terukur ~1 dtk JIT di POCO)
+  /// sehingga animasi pill PIN + transisi ke Beranda terasa macet.
+  /// Algoritma, iterasi, dan hasil hash persis sama — keamanan dan
+  /// perilaku PIN tidak berubah, hanya UI tidak lagi ikut menunggu.
+  Future<String> _derivePin(String salt, String pin) =>
+      compute(_derivePinIsolate, (salt: salt, pin: pin));
 
   String _newSalt() => List.generate(
           16,

@@ -343,9 +343,18 @@ class _SsrTabStackState extends State<SsrTabStack>
   late final AnimationController _ctrl;
   int? _outgoing;
 
+  /// Tab yang sudah pernah aktif (pernah dibangun). Tab lain TIDAK
+  /// dibangun sama sekali sampai pertama dipilih: initState-nya
+  /// (query network Transaksi/Budget/Laporan) tak lagi berebut
+  /// bandwidth + CPU dengan Beranda pada frame pertama sesudah
+  /// unlock PIN (keluhan lemot masuk Beranda 18 Des 2026). Sesudah
+  /// pernah dibangun, state dipertahankan persis seperti dulu.
+  final Set<int> _built = {};
+
   @override
   void initState() {
     super.initState();
+    _built.add(widget.index);
     _ctrl = AnimationController(vsync: this, duration: SsrMotion.micro)
       ..addStatusListener((s) {
         if (s == AnimationStatus.completed && _outgoing != null) {
@@ -357,6 +366,7 @@ class _SsrTabStackState extends State<SsrTabStack>
   @override
   void didUpdateWidget(SsrTabStack old) {
     super.didUpdateWidget(old);
+    _built.add(widget.index);
     if (old.index == widget.index) return;
     final dur = SsrMotion.dur(context, SsrMotion.micro);
     if (dur == Duration.zero) {
@@ -407,7 +417,11 @@ class _SsrTabStackState extends State<SsrTabStack>
                                       : -SsrMotion.move.transform(t)),
                               0,
                             ),
-                            child: widget.children[i],
+                            // Belum pernah aktif = belum dibangun
+                            // (placeholder kosong, nol initState/query).
+                            child: _built.contains(i)
+                              ? widget.children[i]
+                              : const SizedBox.shrink(),
                           ),
                         ),
                       ),

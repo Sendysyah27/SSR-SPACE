@@ -37,6 +37,7 @@ class MaskToggle extends StatelessWidget {
                   child: Image.asset(
                     'assets/illustrations/clay_eye.png',
                     fit: BoxFit.cover,
+                    cacheWidth: 108,
                   ),
                 ),
                 if (masked)
