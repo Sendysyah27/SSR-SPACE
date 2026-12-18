@@ -1287,6 +1287,7 @@ const _t = <String, Map<String, String>>{
     'en': 'Too many attempts. Wait 60 seconds then try again.',
   },
   'lk_wrong': {'id': 'PIN salah. Coba lagi.', 'en': 'Wrong PIN. Try again.'},
+  'lk_eyebrow': {'id': 'KEAMANAN', 'en': 'SECURITY'},
   'lk_title': {'id': 'Terkunci', 'en': 'Locked'},
   'lk_sub': {
     'id': 'Masukkan PIN untuk buka sesi',

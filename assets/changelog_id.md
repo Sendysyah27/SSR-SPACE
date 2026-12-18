@@ -1,5 +1,13 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.22+342
+
+1. Layar PIN bergaya baru Neon Ring monokrom hitam-putih: ikon gembok clay hasil generate AI di tengah ring, indikator PIN berbentuk kapsul yang terisi mengikuti digit, dan keypad besar rapi mengikuti mode gelap dan terang. Cara membuka PIN dan sidik jari tetap sama persis.
+
+## What's new in 2.88.22+342
+
+1. A new monochrome black-and-white Neon Ring PIN screen: an AI-generated clay padlock icon inside a ring, a capsule PIN indicator that fills as you type, and a large tidy keypad following dark and light mode. Unlocking with PIN and fingerprint works exactly the same.
+
 ## Yang baru di 2.88.21+341
 
 1. Header Beranda bergaya baru monokrom hitam-putih: kartu sapaan rapi dengan nama Anda, ringkasan hari ini, dan workspace dalam satu kartu, mengikuti mode gelap dan terang.
