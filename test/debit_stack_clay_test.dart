@@ -16,6 +16,12 @@ import 'package:ssr_space/widgets/wallet_card_stack.dart';
 void main() {
   String read(String path) => File(path).readAsStringSync();
 
+  String assetNameOf(Image img) {
+    var provider = img.image;
+    if (provider is ResizeImage) provider = provider.imageProvider;
+    return (provider as AssetImage).assetName;
+  }
+
   bool isGray(Color c) {
     final v = c.toARGB32();
     final r = (v >> 16) & 0xFF;
@@ -80,7 +86,7 @@ void main() {
       // Maskot kucing clay + pola gelombang terpasang.
       final assets = tester
           .widgetList<Image>(find.byType(Image))
-          .map((i) => (i.image as AssetImage).assetName)
+          .map(assetNameOf)
           .toList();
       expect(assets, contains('assets/illustrations/clay_maskot_kucing.png'));
       expect(assets, contains('assets/illustrations/debit_wave.png'));
@@ -129,7 +135,7 @@ void main() {
       await tester.pump();
       final img = tester.widget<Image>(find.byType(Image));
       expect(
-        (img.image as AssetImage).assetName,
+        assetNameOf(img),
         'assets/illustrations/clay_cat_makanan_${dark ? 'dark' : 'light'}.png',
       );
     });
