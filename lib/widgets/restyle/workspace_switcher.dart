@@ -87,7 +87,7 @@ class WorkspaceSwitcher extends StatelessWidget {
                       IconButton(
                         tooltip: manageTooltip,
                         onPressed: () => onManage!(o),
-                        icon: Icon(Icons.settings_outlined, size: 20),
+                        icon: const Icon(Icons.settings_outlined, size: 20),
                         color: DribTokens.secondaryOf(context),
                       ),
                   ],

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:ssr_space/theme/app_theme.dart';
-import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/strings.dart';
 
 // Overlay animasi selama OCR berjalan (kamera maupun galeri — keduanya

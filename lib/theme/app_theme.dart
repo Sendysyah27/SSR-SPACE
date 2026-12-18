@@ -451,14 +451,14 @@ class AppTheme {
           (st) => st.contains(WidgetState.selected) ? Ind.primaryL : null,
         ),
         todayForegroundColor: WidgetStateProperty.all(Ind.primaryL),
-        todayBorder: BorderSide(color: Ind.primaryL),
+        todayBorder: const BorderSide(color: Ind.primaryL),
         rangeSelectionBackgroundColor: const Color(0xFF8E8E8E),
       ),
-      tabBarTheme: TabBarThemeData(
+      tabBarTheme: const TabBarThemeData(
         indicatorColor: Ind.primaryL,
         labelColor: Ind.primaryL,
       ),
-      badgeTheme: BadgeThemeData(
+      badgeTheme: const BadgeThemeData(
         backgroundColor: Ind.primaryL,
         textColor: Colors.white,
       ),
@@ -749,14 +749,14 @@ class AppTheme {
           (st) => st.contains(WidgetState.selected) ? Ind.primaryD : null,
         ),
         todayForegroundColor: WidgetStateProperty.all(Ind.primaryD),
-        todayBorder: BorderSide(color: Ind.primaryD),
+        todayBorder: const BorderSide(color: Ind.primaryD),
         rangeSelectionBackgroundColor: const Color(0xFF8E8E8E),
       ),
-      tabBarTheme: TabBarThemeData(
+      tabBarTheme: const TabBarThemeData(
         indicatorColor: Ind.primaryD,
         labelColor: Ind.primaryD,
       ),
-      badgeTheme: BadgeThemeData(
+      badgeTheme: const BadgeThemeData(
         backgroundColor: Ind.primaryD,
         textColor: Ind.onPrimaryD,
       ),

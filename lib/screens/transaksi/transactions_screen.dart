@@ -487,7 +487,7 @@ class _TxHistorySection {
         sliver: txDaySliverList(
           context: context,
           items: shown,
-          buildRow: _txItem,
+          buildRow: (t) => _txItem(context, t),
         ),
       ),
     ];
@@ -496,7 +496,7 @@ class _TxHistorySection {
   /// Satu baris gaya baru: ikon pastel + nominal tabular. Ketuk = ubah.
   /// Chips/catatan TxRow lama tak tampil di list (baca via ketuk-ubah);
   /// nominal, tanggal, kode, kategori tetap sama.
-  Widget _txItem(SaasTransaction t) {
+  Widget _txItem(BuildContext context, SaasTransaction t) {
     final when = txWhenLabel(t.date, t.createdAt);
     final code = (t.code ?? '').isEmpty ? '' : t.code!;
     final date = when.isEmpty
