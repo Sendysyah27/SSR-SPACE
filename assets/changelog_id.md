@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.24+344
+
+1. Layar Profil kini full hitam-putih mengikuti mode gelap dan terang: kartu, chip Pro, chip pelacakan, dan sakelar Samarkan nominal tidak lagi hijau.
+2. Semua menu Profil memakai ikon clay hitam-putih hasil generate AI, dari Dompet sampai Keluar, dalam tile putih rapi yang terbaca di kedua mode. Fungsi dan urutan menu tetap sama persis.
+3. Ketuk avatar di Profil untuk ganti foto profil: pilih 8 maskot clay lucu, unggah foto pribadi dari galeri (tersimpan lokal di HP saja), atau kembali ke inisial. Pilihanmu ikut tampil di header Beranda dan tetap awet sesudah aplikasi ditutup.
+
+## What's new in 2.88.24+344
+
+1. The Profile screen is now fully black-and-white in both dark and light mode: cards, the Pro chip, the tracking chip, and the Hide amounts switch are no longer green.
+2. Every Profile menu now uses a black-and-white AI-generated clay icon, from Wallets to Log out, in tidy white tiles readable in both modes. Menu functions and order stay exactly the same.
+3. Tap your avatar in Profile to change your profile photo: pick from 8 cute clay mascots, upload a personal photo from your gallery (stored locally on your phone only), or go back to your initial. Your choice also shows in the Home header and stays after the app is closed.
+
 ## Yang baru di 2.88.23+343
 
 1. Masuk Beranda sesudah PIN kini jauh lebih ringan: Beranda tampil duluan begitu data inti siap, kartu-kartu lain menyusul di belakang, dan tab lain tidak lagi ikut dimuat diam-diam saat aplikasi dibuka.

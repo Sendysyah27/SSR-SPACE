@@ -2190,6 +2190,16 @@ const _t = <String, Map<String, String>>{
     'id': 'Periksa koneksi lalu coba lagi. Bila masih gagal, catat pesan galat yang muncul.',
     'en': 'Check your connection and try again. If it still fails, note the error message shown.',
   },
+  'pf_avatar_title': {'id': 'Foto profil', 'en': 'Profile photo'},
+  'pf_avatar_upload': {
+    'id': 'Unggah foto pribadi',
+    'en': 'Upload personal photo',
+  },
+  'pf_avatar_initial': {'id': 'Pakai inisial', 'en': 'Use initial'},
+  'pf_avatar_denied': {
+    'id': 'Tidak bisa membuka galeri. Periksa izin foto lalu coba lagi.',
+    'en': 'Could not open the gallery. Check photo permission and try again.',
+  },
   'ab_feedback': {'id': 'Kirim masukan', 'en': 'Send feedback'},
   'ab_share': {'id': 'Bagikan aplikasi', 'en': 'Share the app'},
   'ab_privacy': {'id': 'Privasi', 'en': 'Privacy'},

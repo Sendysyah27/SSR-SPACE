@@ -23,6 +23,11 @@ class LabeledSectionCard extends StatelessWidget {
   final Color? borderColor;
   final BoxDecoration? decoration;
 
+  /// Override warna ikon + label seksi (Profil monokrom). Null =
+  /// perilaku lama persis untuk pemakai lain.
+  final Color? iconColor;
+  final Color? labelColor;
+
   const LabeledSectionCard({
     super.key,
     required this.label,
@@ -32,12 +37,15 @@ class LabeledSectionCard extends StatelessWidget {
     this.color,
     this.borderColor,
     this.decoration,
+    this.iconColor,
+    this.labelColor,
   });
 
   @override
   Widget build(BuildContext context) {
     final ic = icon;
-    final labelStyle = Theme.of(context).textTheme.bodySmall;
+    final labelStyle = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: labelColor);
     final header = ic == null
         ? Text(
             label,
@@ -47,7 +55,11 @@ class LabeledSectionCard extends StatelessWidget {
           )
         : Row(
             children: [
-              DuoIcon(ic, size: 14, color: DribTokens.primaryOf(context)),
+              DuoIcon(
+                ic,
+                size: 14,
+                color: iconColor ?? DribTokens.primaryOf(context),
+              ),
               const SizedBox(width: SsrSpace.xs),
               Expanded(
                 child: Text(

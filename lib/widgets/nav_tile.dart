@@ -9,6 +9,11 @@ import 'package:ssr_space/widgets/status_chip.dart';
 /// existing tetap di trailing sebelum chevron.
 class NavTile extends StatelessWidget {
   final IconData icon;
+
+  /// Aset ikon clay (hasil generate image AI). Bila terisi, tile
+  /// memakai [ClayIconTile] putih kontras monokrom; null = tile
+  /// ikon font lama persis (pemakai di luar Profil tak berubah).
+  final String? clayAsset;
   final String title;
   final String? subtitle;
   final StatusChip? chip;
@@ -17,6 +22,7 @@ class NavTile extends StatelessWidget {
   const NavTile({
     super.key,
     required this.icon,
+    this.clayAsset,
     required this.title,
     this.subtitle,
     this.chip,
@@ -34,7 +40,9 @@ class NavTile extends StatelessWidget {
       type: MaterialType.transparency,
       child: ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: _NavIconTile(icon),
+        leading: clayAsset != null
+            ? ClayIconTile(clayAsset!)
+            : _NavIconTile(icon),
         title: Text(
           title,
           style: TextStyle(
@@ -103,17 +111,51 @@ class SsrBackButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final String? tooltip;
 
-  const SsrBackButton({super.key, this.onPressed, this.tooltip});
+  /// Override warna chevron (Profil monokrom). Null = primer lama.
+  final Color? color;
+
+  const SsrBackButton({super.key, this.onPressed, this.tooltip, this.color});
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      icon: Icon(Icons.chevron_left, color: DribTokens.primaryOf(context)),
+      icon: Icon(
+        Icons.chevron_left,
+        color: color ?? DribTokens.primaryOf(context),
+      ),
       iconSize: 24,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints.tightFor(width: 44, height: 44),
       tooltip: tooltip,
       onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
+    );
+  }
+}
+
+/// Tile ikon clay 36x36 radius 12 putih kontras (pola header
+/// Beranda +341): ikon clay hitam-putih terbaca di mode gelap
+/// dan terang. Decode dibatasi cacheWidth sesuai ukuran tampil.
+class ClayIconTile extends StatelessWidget {
+  final String asset;
+  const ClayIconTile(this.asset, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: dark ? const Color(0xFF38383A) : const Color(0xFFD9D9DE),
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(11),
+        child: Image.asset(asset, fit: BoxFit.cover, cacheWidth: 108),
+      ),
     );
   }
 }

@@ -56,6 +56,7 @@ import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/screens/budget/budgets_screen.dart';
 import 'package:ssr_space/screens/transaksi/transactions_screen.dart';
 import 'package:ssr_space/widgets/day_header.dart';
+import 'package:ssr_space/widgets/profile_avatar.dart';
 import 'package:ssr_space/widgets/mask_toggle.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/theme/glass.dart';
@@ -1599,7 +1600,6 @@ class BerandaScreenState extends State<BerandaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final initial = orgName.trim().isEmpty || orgName == '-'
         ? '?'
         : orgName.trim()[0].toUpperCase();
@@ -1614,17 +1614,9 @@ class BerandaScreenState extends State<BerandaScreen> {
             onTap: widget.onProfil,
             child: Padding(
               padding: const EdgeInsets.all(2),
-              child: CircleAvatar(
-                radius: 18,
-                backgroundColor: dark ? Colors.white : Colors.black,
-                child: Text(
-                  initial,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: dark ? Colors.black : Colors.white,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
+              // Avatar terpilih di Profil (maskot/foto/inisial)
+              // ikut tampil di header Beranda.
+              child: ProfileAvatar(size: 36, initial: initial),
             ),
           ),
         ),

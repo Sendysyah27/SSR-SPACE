@@ -58,6 +58,7 @@ import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
+import 'package:ssr_space/widgets/profile_avatar.dart';
 
 class _OtherMeta {
   final String orgName;
@@ -156,9 +157,7 @@ class _OtherScreenState extends State<OtherScreen> {
             child: Text(tr('cancel')),
           ),
           TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(ctx).colorScheme.error,
-            ),
+            style: TextButton.styleFrom(foregroundColor: DribTokens.inkOf(ctx)),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(tr('o_logout')),
           ),
@@ -257,9 +256,7 @@ class _OtherScreenState extends State<OtherScreen> {
             child: Text(tr('cancel')),
           ),
           TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(ctx).colorScheme.error,
-            ),
+            style: TextButton.styleFrom(foregroundColor: DribTokens.inkOf(ctx)),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(tr('tx_delete')),
           ),
@@ -335,7 +332,8 @@ class _OtherScreenState extends State<OtherScreen> {
     if (key == 'hub_about' || key == 'hub_privacy') {
       await _showHubInfo(key.substring(4));
       return;
-    }    if (key == 'hub_share') {
+    }
+    if (key == 'hub_share') {
       Share.share('${tr('au_title')} - ${tr('in_brand_sub')}');
       return;
     }
@@ -401,17 +399,15 @@ class _OtherScreenState extends State<OtherScreen> {
     return AppBar(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      leading: const SsrBackButton(),
+      leading: SsrBackButton(color: DribTokens.inkOf(context)),
       title: Text(
         tr('nav_profil'),
-        style: Theme.of(context)
-            .textTheme
-            .titleLarge
+        style: Theme.of(context).textTheme.titleLarge
             ?.copyWith(fontWeight: FontWeight.w800),
       ),
       actions: [
         IconButton(
-          icon: const DuoIcon(AppIcons.search),
+          icon: DuoIcon(AppIcons.search, color: DribTokens.inkOf(context)),
           tooltip: tr('search_settings_hint'),
           onPressed: _openSearch,
         ),
@@ -510,7 +506,7 @@ class _OtherScreenState extends State<OtherScreen> {
             onSave30: () => _push(const Save30Screen()),
             onArcade: () => _push(const ArcadeScreen()),
             onChat: () => _push(const AiChatScreen()),
-          onAiScanSettings: () => _push(const AiScanSettingsScreen()),
+            onAiScanSettings: () => _push(const AiScanSettingsScreen()),
             onNfc: () => _push(const NfcCardsScreen()),
             onTracking: () => _push(const NotifSettingsScreen()),
             onBackup: _backup,
@@ -616,11 +612,7 @@ class _HubList extends StatelessWidget {
 
   List<Widget> _upper() {
     return [
-      _HeaderCard(
-        orgName: orgName,
-        planLabel: planLabel,
-        tracking: tracking,
-      ),
+      _HeaderCard(orgName: orgName, planLabel: planLabel, tracking: tracking),
       _DataSection(
         onWallets: onWallets,
         onCategories: onCategories,
@@ -638,10 +630,7 @@ class _HubList extends StatelessWidget {
         onNfc: onNfc,
         budgetNonce: budgetNonce,
       ),
-      _TrackingSection(
-        tracking: tracking,
-        onOpen: onTracking,
-      ),
+      _TrackingSection(tracking: tracking, onOpen: onTracking),
       _BackupSection(
         backupBusy: backupBusy,
         onBackup: onBackup,
@@ -707,31 +696,17 @@ class _HeaderCard extends StatelessWidget {
         ? '?'
         : String.fromCharCode(orgName.trim().runes.first).toUpperCase();
     final isPro = planLabel == tr('o_pro');
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF0E4B44), Color(0xFF0A3B35)],
-              ),
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Text(
-                initial,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
+          // Ketuk avatar: ganti foto profil (maskot clay / foto
+          // pribadi lokal / inisial). Pilihan ikut header Beranda.
+          InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => showProfileAvatarSheet(context),
+            child: ProfileAvatar(size: 56, initial: initial, showBadge: true),
           ),
           const SizedBox(width: SsrSpace.md),
           Expanded(
@@ -761,19 +736,19 @@ class _HeaderCard extends StatelessWidget {
             ),
           ),
           Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              gradient: isPro ? DribTokens.balanceGradient : null,
-              color: isPro ? null : const Color(0xFFE3EEFD),
+              color: isPro
+                  ? (dark ? Colors.white : Colors.black)
+                  : (dark ? const Color(0xFF2C2C2E) : const Color(0xFFE9E9EB)),
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
               planLabel,
               style: TextStyle(
                 color: isPro
-                    ? const Color(0xFFFFD9AE)
-                    : DribTokens.primaryStrong,
+                    ? (dark ? Colors.black : Colors.white)
+                    : DribTokens.secondaryOf(context),
                 fontSize: 10.5,
                 fontWeight: FontWeight.w800,
               ),
@@ -863,16 +838,20 @@ class _DataSectionState extends State<_DataSection> {
     return LabeledSectionCard(
       label: tr('pf_data'),
       icon: AppIcons.transactions,
+      iconColor: DribTokens.secondaryOf(context),
+      labelColor: DribTokens.secondaryOf(context),
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
       children: [
         NavTile(
           icon: AppIcons.wallet,
+          clayAsset: 'assets/illustrations/clay_profil_dompet.png',
           title: tr('o_wallets'),
           onTap: widget.onWallets,
         ),
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.categoryFallback,
+          clayAsset: 'assets/illustrations/clay_profil_kategori.png',
           title: tr('o_cats'),
           subtitle: tr('o_cats_s'),
           onTap: widget.onCategories,
@@ -884,6 +863,7 @@ class _DataSectionState extends State<_DataSection> {
             final n = snap.data ?? 0;
             return NavTile(
               icon: AppIcons.budget,
+              clayAsset: 'assets/illustrations/clay_profil_budget.png',
               title: tr('nav_budget'),
               subtitle: n > 0 ? '$n ${tr('sp_new')}' : null,
               onTap: widget.onBudgets,
@@ -893,18 +873,21 @@ class _DataSectionState extends State<_DataSection> {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.transactions,
+          clayAsset: 'assets/illustrations/clay_profil_transaksi.png',
           title: tr('nav_transaksi'),
           onTap: widget.onHistory,
         ),
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.bills,
+          clayAsset: 'assets/illustrations/clay_profil_tagihan_rutin.png',
           title: tr('rb_title'),
           onTap: widget.onBills,
         ),
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.billing,
+          clayAsset: 'assets/illustrations/clay_profil_utang_piutang.png',
           title: tr('db_title'),
           subtitle: tr('db_sub'),
           onTap: widget.onDebts,
@@ -912,6 +895,7 @@ class _DataSectionState extends State<_DataSection> {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.transfer,
+          clayAsset: 'assets/illustrations/clay_profil_patungan.png',
           title: tr('bs_title'),
           subtitle: tr('bs_sub'),
           onTap: widget.onSplits,
@@ -919,6 +903,7 @@ class _DataSectionState extends State<_DataSection> {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.calendar,
+          clayAsset: 'assets/illustrations/clay_profil_langganan.png',
           title: tr('sub_title'),
           subtitle: tr('sub_sub'),
           onTap: widget.onSubs,
@@ -926,6 +911,7 @@ class _DataSectionState extends State<_DataSection> {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.topup,
+          clayAsset: 'assets/illustrations/clay_profil_target_nabung.png',
           title: tr('goal_title'),
           subtitle: tr('goal_sub'),
           onTap: widget.onGoals,
@@ -933,6 +919,7 @@ class _DataSectionState extends State<_DataSection> {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.success,
+          clayAsset: 'assets/illustrations/clay_profil_tantangan30.png',
           title: tr('sv30_title'),
           subtitle: tr('sv30_sub'),
           onTap: widget.onSave30,
@@ -940,6 +927,7 @@ class _DataSectionState extends State<_DataSection> {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.health,
+          clayAsset: 'assets/illustrations/clay_profil_pencapaian.png',
           title: tr('game_title'),
           subtitle: tr('game_sub'),
           onTap: widget.onArcade,
@@ -947,12 +935,14 @@ class _DataSectionState extends State<_DataSection> {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.autoBadge,
+          clayAsset: 'assets/illustrations/clay_profil_mang_ai.png',
           title: tr('chat_title'),
           onTap: widget.onChat,
         ),
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.scan,
+          clayAsset: 'assets/illustrations/clay_profil_ai_scan.png',
           title: tr('ai_scan_settings_title'),
           subtitle: tr('ai_scan_settings_sub'),
           onTap: widget.onAiScanSettings,
@@ -960,6 +950,7 @@ class _DataSectionState extends State<_DataSection> {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.scan,
+          clayAsset: 'assets/illustrations/clay_profil_emoney_nfc.png',
           title: tr('nfc_title'),
           subtitle: tr('nfc_sub'),
           onTap: widget.onNfc,
@@ -974,25 +965,35 @@ class _TrackingSection extends StatelessWidget {
   final bool tracking;
   final VoidCallback onOpen;
 
-  const _TrackingSection({
-    required this.tracking,
-    required this.onOpen,
-  });
+  const _TrackingSection({required this.tracking, required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
     return LabeledSectionCard(
       label: tr('pf_tracking'),
       icon: AppIcons.tracking,
+      iconColor: DribTokens.secondaryOf(context),
+      labelColor: DribTokens.secondaryOf(context),
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
       children: [
         NavTile(
           icon: AppIcons.tracking,
+          clayAsset: 'assets/illustrations/clay_profil_pelacakan.png',
           title: tr('o_tracking'),
           subtitle: tr('o_tracking_s'),
           chip: StatusChip(
             label: tracking ? tr('nt_on') : tr('nt_off'),
-            tone: tracking ? StatusTone.accent : StatusTone.neutral,
+            tone: StatusTone.neutral,
+            backgroundColor: tracking
+                ? (Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white
+                      : Colors.black)
+                : null,
+            foregroundColor: tracking
+                ? (Theme.of(context).brightness == Brightness.dark
+                      ? Colors.black
+                      : Colors.white)
+                : null,
           ),
           onTap: onOpen,
         ),
@@ -1024,10 +1025,13 @@ class _BackupSection extends StatelessWidget {
     return LabeledSectionCard(
       label: tr('pf_backup'),
       icon: AppIcons.backup,
+      iconColor: DribTokens.secondaryOf(context),
+      labelColor: DribTokens.secondaryOf(context),
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
       children: [
         NavTile(
           icon: AppIcons.backup,
+          clayAsset: 'assets/illustrations/clay_profil_cadangkan.png',
           title: tr('o_backup'),
           subtitle: tr('o_backup_s'),
           onTap: backupBusy ? null : onBackup,
@@ -1035,6 +1039,7 @@ class _BackupSection extends StatelessWidget {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.backup,
+          clayAsset: 'assets/illustrations/clay_profil_cadangan_json.png',
           title: tr('bx_title'),
           subtitle: tr('bx_sub'),
           onTap: onBackupJson,
@@ -1042,6 +1047,7 @@ class _BackupSection extends StatelessWidget {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.reports,
+          clayAsset: 'assets/illustrations/clay_profil_laporan.png',
           title: tr('nav_laporan'),
           subtitle: tr('r_dl').replaceFirst('{l}', 'CSV / PDF'),
           onTap: onExport,
@@ -1049,6 +1055,7 @@ class _BackupSection extends StatelessWidget {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.arrowDown,
+          clayAsset: 'assets/illustrations/clay_profil_impor_csv.png',
           title: tr('imp_title'),
           subtitle: tr('imp_title'),
           onTap: onImportP2,
@@ -1056,6 +1063,7 @@ class _BackupSection extends StatelessWidget {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.revoke,
+          clayAsset: 'assets/illustrations/clay_profil_hapus_cache.png',
           title: tr('o_clearcache_t'),
           onTap: onClearCache,
         ),
@@ -1105,10 +1113,13 @@ class _WorkspaceSection extends StatelessWidget {
     return LabeledSectionCard(
       label: tr('pf_workspace'),
       icon: AppIcons.workspace,
+      iconColor: DribTokens.secondaryOf(context),
+      labelColor: DribTokens.secondaryOf(context),
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
       children: [
         NavTile(
           icon: AppIcons.invite,
+          clayAsset: 'assets/illustrations/clay_profil_undang.png',
           title: tr('o_invite'),
           subtitle: tr('o_invite_s'),
           onTap: onInvite,
@@ -1116,6 +1127,7 @@ class _WorkspaceSection extends StatelessWidget {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.members,
+          clayAsset: 'assets/illustrations/clay_profil_anggota.png',
           title: tr('fam_title'),
           subtitle: tr('fam_sub'),
           onTap: onFamily,
@@ -1123,12 +1135,14 @@ class _WorkspaceSection extends StatelessWidget {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.workspaceSwitch,
+          clayAsset: 'assets/illustrations/clay_profil_ganti_workspace.png',
           title: tr('o_switch'),
           onTap: onSwitch,
         ),
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.workspace,
+          clayAsset: 'assets/illustrations/clay_profil_kelola.png',
           title: tr('wsm_detail'),
           subtitle: orgName,
           onTap: onDetail,
@@ -1140,6 +1154,7 @@ class _WorkspaceSection extends StatelessWidget {
             final n = snap.data ?? 0;
             return NavTile(
               icon: AppIcons.history,
+              clayAsset: 'assets/illustrations/clay_profil_aktivitas.png',
               title: tr('sp_activity'),
               subtitle: n > 0 ? '$n ${tr('sp_new')}' : null,
               onTap: onActivity,
@@ -1149,6 +1164,7 @@ class _WorkspaceSection extends StatelessWidget {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.billing,
+          clayAsset: 'assets/illustrations/clay_profil_billing.png',
           title: tr('o_billing'),
           subtitle: tr('o_plan').replaceFirst('{p}', planLabel),
           onTap: onBilling,
@@ -1169,21 +1185,59 @@ class _AppearanceSection extends StatelessWidget {
     return LabeledSectionCard(
       label: tr('pf_appearance'),
       icon: AppIcons.eye,
+      iconColor: DribTokens.secondaryOf(context),
+      labelColor: DribTokens.secondaryOf(context),
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
       children: [
         ValueListenableBuilder<bool>(
           valueListenable: maskAmounts,
-          builder: (context, masked, _) => SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(tr('o_mask')),
-            subtitle: Text(tr('o_mask_s')),
-            value: masked,
-            onChanged: setMaskAmounts,
-          ),
+          builder: (context, masked, _) {
+            final dark = Theme.of(context).brightness == Brightness.dark;
+            return Theme(
+              data: Theme.of(context).copyWith(
+                switchTheme: SwitchThemeData(
+                  thumbColor: WidgetStateProperty.resolveWith((states) {
+                    if (states.contains(WidgetState.selected)) {
+                      return dark ? Colors.black : Colors.white;
+                    }
+                    return null;
+                  }),
+                  trackColor: WidgetStateProperty.resolveWith((states) {
+                    if (states.contains(WidgetState.selected)) {
+                      return dark ? Colors.white : Colors.black;
+                    }
+                    return dark
+                        ? const Color(0xFF2C2C2E)
+                        : const Color(0xFFE9E9EB);
+                  }),
+                  trackOutlineColor: WidgetStateProperty.all(
+                    Colors.transparent,
+                  ),
+                ),
+              ),
+              child: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const ClayIconTile(
+                  'assets/illustrations/clay_profil_samarkan.png',
+                ),
+                title: Text(
+                  tr('o_mask'),
+                  style: TextStyle(color: DribTokens.inkOf(context)),
+                ),
+                subtitle: Text(
+                  tr('o_mask_s'),
+                  style: TextStyle(color: DribTokens.secondaryOf(context)),
+                ),
+                value: masked,
+                onChanged: setMaskAmounts,
+              ),
+            );
+          },
         ),
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.menu,
+          clayAsset: 'assets/illustrations/clay_profil_ukuran_huruf.png',
           title: tr('st_font'),
           onTap: () => onSettings('font'),
         ),
@@ -1203,10 +1257,13 @@ class _LangMoneySection extends StatelessWidget {
     return LabeledSectionCard(
       label: tr('pf_langmoney'),
       icon: AppIcons.billing,
+      iconColor: DribTokens.secondaryOf(context),
+      labelColor: DribTokens.secondaryOf(context),
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
       children: [
         NavTile(
           icon: AppIcons.menu,
+          clayAsset: 'assets/illustrations/clay_profil_bahasa.png',
           title: tr('st_lang'),
           onTap: () => onSettings('lang'),
         ),
@@ -1226,10 +1283,13 @@ class _ReminderSection extends StatelessWidget {
     return LabeledSectionCard(
       label: tr('pf_reminder'),
       icon: AppIcons.clock,
+      iconColor: DribTokens.secondaryOf(context),
+      labelColor: DribTokens.secondaryOf(context),
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
       children: [
         NavTile(
           icon: AppIcons.menu,
+          clayAsset: 'assets/illustrations/clay_profil_pengingat.png',
           title: tr('st_reminder_on'),
           onTap: () => onSettings('reminder'),
         ),
@@ -1250,15 +1310,23 @@ class _SecuritySection extends StatelessWidget {
     return LabeledSectionCard(
       label: tr('pf_security'),
       icon: AppIcons.lock,
+      iconColor: DribTokens.secondaryOf(context),
+      labelColor: DribTokens.secondaryOf(context),
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
       children: [
         NavTile(
           icon: AppIcons.lock,
+          clayAsset: 'assets/illustrations/clay_profil_pin.png',
           title: tr('st_pin'),
           onTap: () => onSettings('pin'),
         ),
         const Divider(height: 1, indent: 16, endIndent: 16),
-        NavTile(icon: AppIcons.logout, title: tr('o_logout'), onTap: onLogout),
+        NavTile(
+          icon: AppIcons.logout,
+          clayAsset: 'assets/illustrations/clay_profil_keluar.png',
+          title: tr('o_logout'),
+          onTap: onLogout,
+        ),
       ],
     );
   }
@@ -1310,16 +1378,27 @@ class _AboutSection extends StatelessWidget {
     return LabeledSectionCard(
       label: tr('pf_about'),
       icon: AppIcons.menu,
+      iconColor: DribTokens.secondaryOf(context),
+      labelColor: DribTokens.secondaryOf(context),
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
       children: [
         NavTile(
           icon: AppIcons.autoBadge,
+          clayAsset: 'assets/illustrations/clay_profil_pengumuman.png',
           title: tr('an_title'),
           chip: unreadCount > 0
               ? StatusChip(
                   label: '$unreadCount',
-                  tone: StatusTone.accent,
+                  tone: StatusTone.neutral,
                   isSmall: true,
+                  backgroundColor:
+                      Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white
+                      : Colors.black,
+                  foregroundColor:
+                      Theme.of(context).brightness == Brightness.dark
+                      ? Colors.black
+                      : Colors.white,
                 )
               : null,
           onTap: onAnnouncements,
@@ -1327,12 +1406,14 @@ class _AboutSection extends StatelessWidget {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.history,
+          clayAsset: 'assets/illustrations/clay_profil_roadmap.png',
           title: tr('rm_title'),
           onTap: onRoadmap,
         ),
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.menu,
+          clayAsset: 'assets/illustrations/clay_profil_tentang.png',
           title: tr('ab_about'),
           subtitle: AppInfo.version,
           onTap: () => _info(
@@ -1344,30 +1425,35 @@ class _AboutSection extends StatelessWidget {
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.reports,
+          clayAsset: 'assets/illustrations/clay_profil_catatan_perubahan.png',
           title: tr('ab_changelog'),
           onTap: onChangelog,
         ),
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.error,
+          clayAsset: 'assets/illustrations/clay_profil_tentang.png',
           title: tr('ab_help'),
           onTap: onHelp,
         ),
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.invite,
+          clayAsset: 'assets/illustrations/clay_profil_undang.png',
           title: tr('ab_feedback'),
           onTap: _feedback,
         ),
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.addUser,
+          clayAsset: 'assets/illustrations/clay_profil_anggota.png',
           title: tr('ab_share'),
           onTap: _shareApp,
         ),
         const Divider(height: 1, indent: 16, endIndent: 16),
         NavTile(
           icon: AppIcons.lock,
+          clayAsset: 'assets/illustrations/clay_profil_pin.png',
           title: tr('ab_privacy'),
           onTap: () => _info(context, 'ab_privacy', tr('ab_privacy_body')),
         ),
