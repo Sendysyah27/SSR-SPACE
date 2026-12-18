@@ -1521,7 +1521,7 @@ class BerandaScreenState extends State<BerandaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final initial = orgName.trim().isEmpty || orgName == '-'
         ? '?'
         : orgName.trim()[0].toUpperCase();
@@ -1537,11 +1537,12 @@ class BerandaScreenState extends State<BerandaScreen> {
             child: Padding(
               padding: const EdgeInsets.all(2),
               child: CircleAvatar(
-                backgroundColor: scheme.primaryContainer,
+                radius: 18,
+                backgroundColor: dark ? Colors.white : Colors.black,
                 child: Text(
                   initial,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: scheme.onPrimaryContainer,
+                    color: dark ? Colors.black : Colors.white,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1550,21 +1551,22 @@ class BerandaScreenState extends State<BerandaScreen> {
           ),
         ),
         actions: [
-          IconButton(
-            icon: const SsrIcon(AppIcons.chat),
-            tooltip: tr('chat_title'),
-            onPressed: widget.onMangAi ??
+          _clayAction(
+            'assets/illustrations/clay_chat.png',
+            tr('chat_title'),
+            widget.onMangAi ??
                 () => Navigator.of(context).push(
                       MaterialPageRoute(
                           builder: (_) => const AiChatScreen()),
                     ),
           ),
-          IconButton(
-            icon: const DuoIcon(AppIcons.settings, size: 22),
-            tooltip: tr('st_title'),
-            onPressed: _openSettings,
+          _clayAction(
+            'assets/illustrations/clay_theme.png',
+            tr('st_title'),
+            _openSettings,
           ),
           const MaskToggle(),
+          const SizedBox(width: 8),
         ],
       ),
       body: AnimatedSwitcher(
@@ -1575,6 +1577,34 @@ class BerandaScreenState extends State<BerandaScreen> {
         switchOutCurve: SsrMotion.exit,
         child: _body(),
       ),
+    );
+  }
+
+  /// Tombol ikon clay header (aset generate image AI, tile putih
+  /// kontras monokrom agar terbaca di mode gelap dan terang).
+  Widget _clayAction(String asset, String tooltip, VoidCallback onPressed) {
+    return IconButton(
+      tooltip: tooltip,
+      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+      padding: EdgeInsets.zero,
+      icon: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF38383A)
+                : const Color(0xFFD9D9DE),
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(11),
+          child: Image.asset(asset, fit: BoxFit.cover),
+        ),
+      ),
+      onPressed: onPressed,
     );
   }
 
@@ -1843,34 +1873,130 @@ class BerandaScreenState extends State<BerandaScreen> {
     return _content(key: const ValueKey('beranda-content'));
   }
 
-  /// Kartu sapaan fungsional: sapaan + ringkasan hari ini (masuk & keluar).
-  /// Tap -> sheet daftar transaksi hari ini.
+  /// Kartu sapaan monokrom N2/O2 (mockup FigCraft Sendy 18 Des
+  /// 2026): eyebrow BERANDA, sapaan besar + nama, sub-sapaan,
+  /// hairline, ringkasan hari ini, pill workspace. Tap -> sheet
+  /// daftar transaksi hari ini (perilaku lama dipertahankan).
   Widget _greetingCard(
     ThemeData theme,
     ColorScheme scheme,
     ({double inToday, double outToday, List<SaasTransaction> txs}) s,
   ) {
+    final dark = theme.brightness == Brightness.dark;
+    final fg = dark ? Colors.white : Colors.black;
+    final sub = dark ? const Color(0xFF98989D) : const Color(0xFF636366);
+    final raw = _greeting();
+    final cut = raw.indexOf('! ');
+    final head0 = cut > 0 ? raw.substring(0, cut) : raw;
+    final subText = cut > 0 ? raw.substring(cut + 2) : '';
+    final firstName = (orgName.trim().isEmpty || orgName == '-')
+        ? ''
+        : orgName.trim().split(RegExp(r'\s+')).first;
+    final prettyName = firstName.isEmpty
+        ? ''
+        : '${firstName[0].toUpperCase()}${firstName.substring(1)}';
+    final headline =
+        prettyName.isEmpty ? '$head0!' : '$head0, $prettyName';
     return GestureDetector(
       onTap: () =>
           _showTxListSheet(context, tr('beranda_today_tx'), s.txs),
       behavior: HitTestBehavior.opaque,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _greeting(),
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w600),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+        decoration: BoxDecoration(
+          color: dark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: dark ? const Color(0xFF38383A) : const Color(0xFFD9D9DE),
           ),
-          const SizedBox(height: 2),
-          Text(
-            "${tr('beranda_today')}: +${amt(s.inToday)} \u00b7 \u2212${amt(s.outToday)}",
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              tr('nav_beranda').toUpperCase(),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 2.2,
+                color: sub,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            Text(
+              headline,
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
+            ),
+            if (subText.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(subText, style: TextStyle(fontSize: 13, color: sub)),
+            ],
+            const SizedBox(height: 16),
+            Container(
+              height: 1,
+              color: dark
+                  ? const Color(0xFF38383A)
+                  : const Color(0xFFD9D9DE),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              "${tr('beranda_today')}: +${amt(s.inToday)} \u00b7 \u2212${amt(s.outToday)}",
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: fg,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            if (orgName.isNotEmpty && orgName != '-') ...[
+              const SizedBox(height: 16),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: dark
+                      ? const Color(0xFF2C2C2E)
+                      : Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: dark
+                        ? const Color(0xFF38383A)
+                        : const Color(0xFFD9D9DE),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: fg,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        orgName,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: fg,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -2015,11 +2141,6 @@ class BerandaScreenState extends State<BerandaScreen> {
         // konten saja — loading/error di _body tak membawanya).
         // Padding (0,0,0,8): padding ListView lg (16) sudah memberi
         // inset kiri/atas, jadi teks mendarat di 16dp sejajar kartu.
-        SsrLargeTitleBar(
-          title: tr('nav_beranda'),
-          padding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
-        ),
-        const SizedBox(height: SsrSpace.sm),
         Padding(
           padding: const EdgeInsets.only(bottom: SsrSpace.sm),
           child: _greetingCard(theme, scheme, _memoToday!),
@@ -2039,29 +2160,6 @@ class BerandaScreenState extends State<BerandaScreen> {
             ],
           ),
           const SizedBox(height: SsrSpace.sm),
-        ],
-        if (orgName.isNotEmpty && orgName != '-') ...[
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: scheme.primary,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: SsrSpace.sm),
-              Expanded(
-                child: Text(
-                  orgName,
-                  style: theme.textTheme.titleMedium,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: SsrSpace.md),
         ],
         _PeriodPills(onCalendarTap: _pickCustomRange),
         const SizedBox(height: SsrSpace.sm),
@@ -2430,9 +2528,12 @@ class _PeriodPills extends StatelessWidget {
           // GestureDetector pil ini (aksi lama pill GestureDetector).
           // Warna thumb/FG pil kalender dari token langsung.
           final dark = Theme.of(context).brightness == Brightness.dark;
-          final thumb = dark ? Ind.segmentThumbDark : Ind.surfaceL;
-          final selFg = dark ? Ind.labelD : Ind.labelL;
-          final unselFg = dark ? Ind.secondaryD : Ind.secondaryL;
+          // Monokrom N2/O2: pil terpilih putih teks hitam (dark),
+          // hitam teks putih (light). Nol aksen hijau di header.
+          final thumb = dark ? Colors.white : Colors.black;
+          final selFg = dark ? Colors.black : Colors.white;
+          final unselFg =
+              dark ? const Color(0xFF98989D) : const Color(0xFF636366);
           final calSelected = value == 'calendar';
           final calLabel = _label('calendar', value, custom);
           return SingleChildScrollView(
@@ -2442,8 +2543,15 @@ class _PeriodPills extends StatelessWidget {
             child: IntrinsicWidth(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: dark ? Ind.fillD : Ind.fillL,
-                  borderRadius: BorderRadius.circular(SsrRadius.pill),
+                  color: dark
+                      ? const Color(0xFF1C1C1E)
+                      : const Color(0xFFF2F2F7),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: dark
+                        ? const Color(0xFF38383A)
+                        : const Color(0xFFD9D9DE),
+                  ),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(2),
@@ -2452,6 +2560,10 @@ class _PeriodPills extends StatelessWidget {
                     children: [
                       SsrSegmented<String>(
                         embedded: true,
+                        thumbColor: thumb,
+                        selectedFgColor: selFg,
+                        unselectedFgColor: unselFg,
+                        segmentHeight: 36,
                         segments: [
                           for (final p in _periods)
                             if (p != 'calendar') (p, _label(p, value, custom)),
@@ -2467,7 +2579,7 @@ class _PeriodPills extends StatelessWidget {
                         child: GestureDetector(
                           onTap: onCalendarTap,
                           child: Container(
-                            height: 40,
+                            height: 36,
                             padding:
                                 const EdgeInsets.symmetric(horizontal: 12),
                             alignment: Alignment.center,

@@ -19,6 +19,13 @@ class SsrSegmented<T> extends StatefulWidget {
   final bool enabled;
   final bool embedded;
 
+  /// Override warna opsional (header monokrom Beranda); null =
+  /// token Ind bawaan, pemakai lama tidak berubah.
+  final Color? thumbColor;
+  final Color? selectedFgColor;
+  final Color? unselectedFgColor;
+  final double segmentHeight;
+
   const SsrSegmented({
     super.key,
     required this.segments,
@@ -27,6 +34,10 @@ class SsrSegmented<T> extends StatefulWidget {
     this.expand = false,
     this.enabled = true,
     this.embedded = false,
+    this.thumbColor,
+    this.selectedFgColor,
+    this.unselectedFgColor,
+    this.segmentHeight = 40,
   });
 
   @override
@@ -83,10 +94,13 @@ class _SsrSegmentedState<T> extends State<SsrSegmented<T>> {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final fill = dark ? Ind.fillD : Ind.fillL;
-    final thumb = dark ? Ind.segmentThumbDark : Ind.surfaceL;
+    final thumb =
+        widget.thumbColor ?? (dark ? Ind.segmentThumbDark : Ind.surfaceL);
     final separator = dark ? Ind.separatorD : Ind.separatorL;
-    final selectedFg = dark ? Ind.labelD : Ind.labelL;
-    final unselectedFg = dark ? Ind.secondaryD : Ind.secondaryL;
+    final selectedFg =
+        widget.selectedFgColor ?? (dark ? Ind.labelD : Ind.labelL);
+    final unselectedFg =
+        widget.unselectedFgColor ?? (dark ? Ind.secondaryD : Ind.secondaryL);
     final pill = BorderRadius.circular(SsrRadius.pill);
     final selIdx = widget.selected == null
         ? -1
@@ -107,7 +121,7 @@ class _SsrSegmentedState<T> extends State<SsrSegmented<T>> {
             : null,
         borderRadius: pill,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 40),
+          constraints: BoxConstraints(minHeight: widget.segmentHeight),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: AnimatedDefaultTextStyle(

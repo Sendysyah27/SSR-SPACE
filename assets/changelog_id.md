@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.21+341
+
+1. Header Beranda bergaya baru monokrom hitam-putih: kartu sapaan rapi dengan nama Anda, ringkasan hari ini, dan workspace dalam satu kartu, mengikuti mode gelap dan terang.
+2. Tiga ikon kanan atas (chat Mang AI, tema/pengaturan, mata sembunyi saldo) kini ikon clay hasil generate AI, dan pilihan periode Hari sampai Kalender tampil sebagai segmented ramping hitam-putih. Semua fungsi tetap sama.
+
+## What's new in 2.88.21+341
+
+1. A new monochrome black-and-white Beranda header: a tidy greeting card with your name, today's summary, and workspace in one card, following dark and light mode.
+2. The three top-right icons (Mang AI chat, theme/settings, hide-balance eye) are now AI-generated clay icons, and the Day-to-Calendar period picker is a slim black-and-white segmented control. Everything works the same as before.
+
 ## Yang baru di 2.88.20+340
 
 1. Header Mang AI lebih bersih: ikon kunci dan layar Pengaturan AI lama dihapus. Semua pengaturan AI tetap ada di ikon pengaturan Mang AI seperti biasa.
