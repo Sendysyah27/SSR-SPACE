@@ -77,10 +77,13 @@ void main() {
   testWidgets('panel liquid glass tampil dan menjepit saat memproses',
       (tester) async {
     Widget app(bool processing) => MaterialApp(
-          home: AiLiquidGlassPanel(
-            level: 0.8,
-            processing: processing,
-            active: true,
+          home: Align(
+            alignment: Alignment.topCenter,
+            child: AiLiquidGlassPanel(
+              level: 0.8,
+              processing: processing,
+              active: true,
+            ),
           ),
         );
     await tester.pumpWidget(app(false));
