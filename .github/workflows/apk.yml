@@ -2202,7 +2202,19 @@ jobs:
           import android.content.Intent;
           import android.net.Uri;
           import io.flutter.embedding.android.FlutterActivity;
-          public class CatatActivity extends FlutterActivity {
+          // +354: extends MainActivity, BUKAN FlutterActivity polos.
+          // Channel native (ssr_space/voice rekaman+recognizer, widget)
+          // diregistrasi di MainActivity.configureFlutterEngine; engine
+          // CatatActivity terpisah tanpa warisan itu = startRecord dan
+          // isAvailable dua-duanya false, mic gagal init (err vc_error/
+          // st:init di HP 19 Des 05:00). Warisi registrasi yang sama.
+          public class CatatActivity extends MainActivity {
+              @Override public FlutterActivity.BackgroundMode
+                      getBackgroundMode() {
+                  // Permukaan Flutter transparan: launcher terlihat di
+                  // belakang sheet, bukan hitam pekat (+354).
+                  return FlutterActivity.BackgroundMode.transparent;
+              }
               @Override public String getInitialRoute() {
                   try {
                       Uri d = getIntent() == null ? null : getIntent().getData();
@@ -2283,10 +2295,17 @@ jobs:
           assert 'voice-record' in _ca and 'receipt-scan' in _ca, \
               'intent-filter catat di luar CatatActivity'
           _cat_java = (jdir / 'CatatActivity.java').read_text()
-          for needle in ('extends FlutterActivity', 'getInitialRoute',
-                         '/catat-voice', '/catat-scan', 'recreate()'):
+          for needle in ('extends MainActivity', 'getInitialRoute',
+                         '/catat-voice', '/catat-scan', 'recreate()',
+                         'getBackgroundMode',
+                         'BackgroundMode.transparent'):
               assert needle in _cat_java, 'CatatActivity kehilangan: ' + needle
           assert 'MethodChannel' not in _cat_java, 'CatatActivity bocor channel'
+          _styles = (values / 'catat_activity_styles.xml').read_text()
+          for needle in ('Theme.Translucent', 'windowBackground',
+                         '@android:color/transparent',
+                         'windowIsTranslucent'):
+              assert needle in _styles, 'CatatTheme kehilangan: ' + needle
           assert t.count('<uses-permission') == perm_before, \
               'permission baru bocor'
           fs = (jdir / 'CatatWidgetProvider.java').read_text()
@@ -3371,6 +3390,10 @@ jobs:
           p.write_text(s)
           assert 'ssr_space/voice' in p.read_text(), 'voice channel hilang'
           assert 'registerVoiceChannel' in p.read_text(), 'voice register hilang'
+          _cats = glob.glob('android/app/src/main/java/**/CatatActivity.java',
+                            recursive=True)
+          assert len(_cats) == 1, f'CatatActivity tak ketemu: {_cats}'
+          assert 'extends MainActivity' in pathlib.Path(_cats[0]).read_text(),               'CatatActivity tak mewarisi channel voice MainActivity (+354)'
           print('voice channel ok')
           EOF
       # Patch AiFlutterBridge PALING AKHIR (setelah widget+voice step):
