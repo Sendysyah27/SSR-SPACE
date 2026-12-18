@@ -400,15 +400,15 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              width: 280,
-              height: 280,
+              width: 264,
+              height: 264,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
                   for (final (size, alpha, grow) in [
-                    (272.0, 0.07, 0.16),
-                    (222.0, 0.11, 0.12),
-                    (176.0, 0.16, 0.08),
+                    (258.0, 0.08, 0.16),
+                    (212.0, 0.13, 0.12),
+                    (170.0, 0.19, 0.08),
                   ])
                     AnimatedScale(
                       scale: 1 + level * grow,
@@ -432,28 +432,68 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                       const Duration(milliseconds: 90),
                     ),
                     child: Container(
-                      width: 140,
-                      height: 140,
+                      width: 148,
+                      height: 148,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
+                        // Cincin luar tipis menangkap cahaya (+338).
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.38),
+                          width: 1,
+                        ),
                         boxShadow: [
                           BoxShadow(
                             color: micColor.withValues(
-                              alpha: 0.18 + aiEnergyHaloAlpha(level),
+                              alpha: 0.22 + aiEnergyHaloAlpha(level),
                             ),
-                            blurRadius: 24 + 36 * level.clamp(0.0, 1.0),
+                            blurRadius: 28 + 44 * level.clamp(0.0, 1.0),
                             spreadRadius: 2,
                           ),
                         ],
+                        // Kaca berlapis: terang mint di kiri-atas,
+                        // jatuh ke teal gelap di kanan-bawah —
+                        // bukan lingkaran flat (+337).
                         gradient: RadialGradient(
+                          center: const Alignment(-0.38, -0.42),
+                          radius: 1.15,
                           colors: [
-                            micColor.withValues(alpha: 0.95),
-                            micColor.withValues(alpha: 0.72),
+                            Color.lerp(micColor, Colors.white, 0.42)!,
+                            micColor,
+                            Color.lerp(
+                              micColor,
+                              const Color(0xFF06382F),
+                              0.62,
+                            )!,
                           ],
+                          stops: const [0, 0.52, 1],
                         ),
                       ),
                       alignment: Alignment.center,
-                      child: _phase == _Phase.processing
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          // Highlight kaca kiri-atas orb.
+                          Positioned(
+                            top: 20,
+                            left: 24,
+                            child: Transform.rotate(
+                              angle: -0.6,
+                              child: Container(
+                                width: 56,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(999),
+                                  gradient: RadialGradient(
+                                    colors: [
+                                      Colors.white.withValues(alpha: 0.5),
+                                      Colors.white.withValues(alpha: 0),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          _phase == _Phase.processing
                           ? SizedBox(
                               width: 44,
                               height: 44,
@@ -462,20 +502,22 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                                 color: scheme.onPrimary,
                               ),
                             )
-                          : SsrIcon(
-                              AppIcons.voice,
-                              size: 60,
-                              color: scheme.onPrimary,
-                            ),
+                              : SsrIcon(
+                                  AppIcons.voice,
+                                  size: 62,
+                                  color: scheme.onPrimary,
+                                ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 26),
+            const SizedBox(height: 18),
             // Waveform: bar mengikuti riwayat level suara nyata.
             SizedBox(
-              height: 64,
+              height: 88,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -490,25 +532,35 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                                       ? _levels[i]
                                       : 0.22 + _pulse.value * 0.18))
                             .clamp(0.0, 1.0);
+                        final barAlpha =
+                            0.5 + 0.5 * (i / _barCount);
                         return AnimatedContainer(
                           duration: SsrMotion.dur(
                             context,
                             const Duration(milliseconds: 90),
                           ),
-                          width: 5,
-                          height: 6 + barLevel * 54,
+                          width: 6.5,
+                          height: 8 + barLevel * 76,
                           decoration: BoxDecoration(
-                            color: micColor.withValues(
-                              alpha: 0.45 + 0.55 * (i / _barCount),
+                            // Gradien mint -> cyan per bar (+338:
+                            // waveform +337 kecil dan datar).
+                            gradient: LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [
+                                micColor.withValues(alpha: barAlpha),
+                                const Color(0xFF38BDF8)
+                                    .withValues(alpha: barAlpha),
+                              ],
                             ),
-                            borderRadius: BorderRadius.circular(3),
+                            borderRadius: BorderRadius.circular(4),
                             // Halo mengikuti amplitudo bar ini.
                             boxShadow: [
                               BoxShadow(
                                 color: micColor.withValues(
                                   alpha: aiEnergyHaloAlpha(barLevel),
                                 ),
-                                blurRadius: 6 + 10 * barLevel,
+                                blurRadius: 8 + 14 * barLevel,
                               ),
                             ],
                           ),
@@ -582,12 +634,18 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
           ),
-          // Panggung animasi: tengah display, ruang terbesar sheet.
-          Expanded(child: Center(child: _stage(scheme, reduced))),
+          // Panggung animasi tengah-atas (+338: kurangi rasa
+          // kosong +337 yang panggungnya tenggelam di tengah).
+          Expanded(
+            child: Align(
+              alignment: const Alignment(0, -0.42),
+              child: _stage(scheme, reduced),
+            ),
+          ),
           // Caption live: satu teks terbaik saja (dulu dobel dengan
           // preview). Tinggi minimum agar layout tak melompat.
           Container(
-            constraints: const BoxConstraints(minHeight: 52),
+            constraints: const BoxConstraints(minHeight: 46),
             alignment: Alignment.center,
             child: AiStatusMorph(
               statusKey: _phase,
@@ -687,6 +745,22 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
           ),
         ],
       ),
+            ),
+          ),
+          // Membran liquid glass dari atas sheet (+338): gelombang
+          // mengikuti level PCM, menjepit saat memproses.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: AiLiquidGlassPanel(
+              level: _levelSeen ? _level : 0.2,
+              processing: _phase == _Phase.processing,
+              active: aiEdgeGlowActive(
+                listening: _phase == _Phase.listening,
+                processing: _phase == _Phase.processing,
+              ),
+              radius: DribTokens.sheetRadius,
             ),
           ),
           // Energi AI: hanya saat mendengar/memproses.

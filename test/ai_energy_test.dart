@@ -57,6 +57,42 @@ void main() {
     expect(find.text('mendengar'), findsNothing);
   });
 
+  test('amplitudo gelombang liquid mengikuti level PCM', () {
+    expect(aiLiquidWaveAmplitude(0), 7);
+    expect(aiLiquidWaveAmplitude(1), 34);
+    expect(aiLiquidWaveAmplitude(2), 34);
+    expect(aiLiquidWaveAmplitude(-1), 7);
+    // Memproses: panel menjepit, gelombang kecil berapa pun level.
+    expect(aiLiquidWaveAmplitude(1, processing: true), 5);
+    expect(aiLiquidPanelHeightFactor(), 1);
+    expect(aiLiquidPanelHeightFactor(processing: true), 0.4);
+  });
+
+  test('edge glow +338 lebih terasa, reduce-motion tetap tenang', () {
+    expect(aiEdgeGlowPeakAlpha(), closeTo(0.78, 0.001));
+    expect(aiEdgeGlowPeakAlpha(reduced: true), closeTo(0.312, 0.001));
+    expect(aiEdgeGlowLayers.first.$1, greaterThan(16));
+  });
+
+  testWidgets('panel liquid glass tampil dan menjepit saat memproses',
+      (tester) async {
+    Widget app(bool processing) => MaterialApp(
+          home: AiLiquidGlassPanel(
+            level: 0.8,
+            processing: processing,
+            active: true,
+          ),
+        );
+    await tester.pumpWidget(app(false));
+    await tester.pump(const Duration(milliseconds: 350));
+    final tall = tester.getSize(find.byType(AiLiquidGlassPanel)).height;
+    expect(tall, closeTo(200, 1));
+    await tester.pumpWidget(app(true));
+    await tester.pump(const Duration(milliseconds: 400));
+    final pinched = tester.getSize(find.byType(AiLiquidGlassPanel)).height;
+    expect(pinched, closeTo(80, 2));
+  });
+
   testWidgets('reduce-motion: headline tampil langsung', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(

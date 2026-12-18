@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.18+338
+
+1. Layar suara kini jauh lebih hidup: panel kaca cair turun dari atas dengan tepi bergelombang yang bergerak mengikuti keras-lembutnya suara Anda, lalu menyusut halus seperti tetesan saat AI memproses. Bola mikrofon jadi kaca berlapis bercahaya, gelombang suara lebih besar dan bergradasi, dan judulnya bergradasi warna.
+2. Cahaya spektrum di tepi layar saat AI bekerja kini lebih terasa, kotak ketik Mang AI bercahaya lebih jelas saat diketuk, dan cincin cahaya tombol kirim lebih terang. Semua tetap ringan dan menghormati pengaturan kurangi animasi.
+
+## What's new in 2.88.18+338
+
+1. The voice screen is far more alive: a liquid-glass panel descends from the top with a wavy edge that moves with the loudness of your voice, then pinches gently like a droplet while AI processes. The microphone orb is now layered glowing glass, the voice wave is bigger with a gradient, and the headline carries a colour gradient.
+2. The spectrum glow at the screen edge while AI works is now more present, the Mang AI typing box glows more clearly when tapped, and the send button's light ring is brighter. Everything stays light and respects reduce-animations.
+
 ## Yang baru di 2.88.17+337
 
 1. Motion energi AI: saat asisten suara mendengarkan/memproses dan saat Mang AI berpikir, tepi layar menyala cahaya spektrum yang berjalan pelan lalu memudar begitu selesai — penanda jelas AI sedang bekerja. Layar suara kini masuk dengan gerakan pegas halus, judulnya tersapu cahaya sekali, dan gelombang suara bercahaya mengikuti keras-lembutnya suara Anda.

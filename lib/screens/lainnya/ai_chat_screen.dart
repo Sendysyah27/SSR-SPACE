@@ -2163,9 +2163,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
                             ? [
                                 BoxShadow(
                                   color: DribTokens.primaryOf(context)
-                                      .withValues(alpha: 0.35),
-                                  blurRadius: 18,
-                                  offset: const Offset(0, 6),
+                                      .withValues(alpha: 0.5),
+                                  blurRadius: 26,
+                                  offset: const Offset(0, 8),
                                 ),
                               ]
                             : const [],
@@ -2202,7 +2202,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                           borderRadius:
                               const BorderRadius.all(Radius.circular(99)),
                           borderSide: BorderSide(
-                              color: DribTokens.primaryOf(context), width: 1.5),
+                              color: DribTokens.primaryOf(context), width: 2),
                         ),
                         isDense: true,
                       ),

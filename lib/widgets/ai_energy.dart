@@ -36,6 +36,32 @@ bool aiEdgeGlowActive({
 double aiEnergyHaloAlpha(double level) =>
     level.clamp(0.0, 1.0) * 0.55;
 
+/// Lapis stroke edge glow (lebar, alpha) +338: lebih tebal dan
+/// lebih terasa dari +337 (vonis HP: terlalu tipis/dim), tetap
+/// menipis ke luar agar teks di tepi tidak terganggu.
+const aiEdgeGlowLayers = <(double, double)>[
+  (30.0, 0.10),
+  (15.0, 0.18),
+  (5.5, 0.34),
+  (2.6, 0.78),
+];
+
+/// Alpha garis tepi terkuat edge glow; reduce-motion jauh lebih
+/// tenang dan statis.
+double aiEdgeGlowPeakAlpha({bool reduced = false}) =>
+    aiEdgeGlowLayers.last.$2 * (reduced ? 0.4 : 1);
+
+/// Amplitudo gelombang panel liquid glass dari level PCM (0..1):
+/// diam = riak kecil, suara keras = gelombang naik nyata. Saat
+/// memproses panel menjepit jadi lensa tipis: amplitudo kecil.
+double aiLiquidWaveAmplitude(double level, {bool processing = false}) =>
+    processing ? 5.0 : 7.0 + level.clamp(0.0, 1.0) * 27.0;
+
+/// Faktor tinggi panel liquid: penuh saat mendengar, menyusut
+/// (droplet/lens) saat memproses, membuka lagi sesudahnya.
+double aiLiquidPanelHeightFactor({bool processing = false}) =>
+    processing ? 0.40 : 1.0;
+
 /// Cahaya spektrum keliling tepi layar/sheet. Overlay
 /// [IgnorePointer] + [RepaintBoundary]; hue berjalan pelan hanya
 /// saat [active] dan reduce-motion mati. Reduce-motion = glow
@@ -147,7 +173,7 @@ class _AiEdgeGlowPainter extends CustomPainter {
     // Tiga lapis stroke: halo lebar sangat tipis, halo sedang,
     // garis tepi tegas. Blur hanya pada mask stroke ini (bukan
     // BackdropFilter), jadi biayanya satu path per frame.
-    for (final (width, alpha) in [(16.0, 0.08), (7.0, 0.15), (2.5, 0.5)]) {
+    for (final (width, alpha) in aiEdgeGlowLayers) {
       final paint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = width
@@ -159,7 +185,7 @@ class _AiEdgeGlowPainter extends CustomPainter {
           transform: GradientRotation(angle),
         ).createShader(rect);
       if (width > 3) {
-        paint.maskFilter = MaskFilter.blur(BlurStyle.normal, width / 2);
+        paint.maskFilter = MaskFilter.blur(BlurStyle.normal, width / 1.8);
       }
       canvas.drawRRect(rrect, paint);
     }
@@ -242,24 +268,31 @@ class AiHeadlineReveal extends StatelessWidget {
   Widget build(BuildContext context) {
     if (SsrMotion.reduced(context)) return Text(text, style: style);
     final scheme = Theme.of(context).colorScheme;
-    final base = style?.color ?? scheme.onSurface;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
       duration: SsrMotion.dur(context, SsrMotion.screen),
       curve: SsrMotion.enter,
       builder: (context, t, _) {
-        final sweep = -0.25 + 1.5 * t;
+        // Sapuan masuk dari kiri, lalu gradien mint->cyan->violet
+        // MENETAP di teks status (+338: headline +337 kembali
+        // polos sesudah sapuan, terasa kurang premium).
+        final shift = -0.55 * (1 - t);
         double stop(double v) => v.clamp(0.0, 1.0);
         final sigma = (1 - t) * 3;
         Widget child = ShaderMask(
           blendMode: BlendMode.srcIn,
           shaderCallback: (bounds) => LinearGradient(
-            colors: [base, scheme.primary, const Color(0xFFA78BFA), base],
+            colors: [
+              scheme.primary,
+              const Color(0xFF38BDF8),
+              const Color(0xFFA78BFA),
+              scheme.primary,
+            ],
             stops: [
-              stop(sweep - 0.3),
-              stop(sweep),
-              stop(sweep + 0.15),
-              stop(sweep + 0.45),
+              stop(shift),
+              stop(shift + 0.42),
+              stop(shift + 0.74),
+              stop(shift + 1.08),
             ],
           ).createShader(bounds),
           child: Text(
@@ -421,7 +454,7 @@ class _AiRingPainter extends CustomPainter {
     if (size.isEmpty) return;
     final rect = (Offset.zero & size).inflate(1);
     final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
-    for (final (width, alpha) in [(6.0, 0.18), (2.5, 0.85)]) {
+    for (final (width, alpha) in [(9.0, 0.28), (3.0, 1.0)]) {
       final paint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = width
@@ -433,7 +466,7 @@ class _AiRingPainter extends CustomPainter {
           transform: GradientRotation(angle),
         ).createShader(rect);
       if (width > 3) {
-        paint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+        paint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
       }
       canvas.drawRRect(rrect, paint);
     }
@@ -444,4 +477,263 @@ class _AiRingPainter extends CustomPainter {
       old.angle != angle ||
       old.alphaScale != alphaScale ||
       old.radius != radius;
+}
+
+
+/// Panel liquid glass (+338): membran kaca translucent turun dari
+/// atas sheet suara, tepi bawah bergelombang melengkung dengan rim
+/// iridescent cyan/violet. Gelombang mengikuti level PCM asli
+/// (keras = amplitudo naik, diam = riak tenang); saat memproses
+/// panel menyusut menjepit seperti lensa/tetesan, lalu membuka
+/// lagi. Ringan: satu CustomPaint gradien, TANPA BackdropFilter,
+/// RepaintBoundary, loop berhenti saat tidak aktif. Reduce-motion
+/// = panel statis tanpa gelombang berjalan.
+class AiLiquidGlassPanel extends StatefulWidget {
+  /// Level suara 0..1 dari PCM asli.
+  final double level;
+  final bool processing;
+  final bool active;
+
+  /// Radius sudut atas sheet yang ditempeli panel.
+  final double radius;
+
+  const AiLiquidGlassPanel({
+    super.key,
+    required this.level,
+    required this.processing,
+    required this.active,
+    this.radius = 20,
+  });
+
+  @override
+  State<AiLiquidGlassPanel> createState() => _AiLiquidGlassPanelState();
+}
+
+class _AiLiquidGlassPanelState extends State<AiLiquidGlassPanel>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    );
+  }
+
+  void _sync() {
+    final reduced = SsrMotion.reduced(context);
+    if (widget.active && !reduced) {
+      if (!_ctrl.isAnimating) _ctrl.repeat();
+    } else {
+      _ctrl.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(AiLiquidGlassPanel old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = SsrMotion.reduced(context);
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return IgnorePointer(
+      child: AnimatedOpacity(
+        opacity: widget.active ? 1 : 0,
+        duration: SsrMotion.dur(
+          context,
+          widget.active
+              ? SsrMotion.sheet
+              : SsrMotion.exitOf(SsrMotion.sheet),
+        ),
+        curve: widget.active ? SsrMotion.enter : SsrMotion.exit,
+        child: ClipRRect(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(widget.radius),
+          ),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(
+              begin: aiLiquidPanelHeightFactor(
+                processing: widget.processing,
+              ),
+              end: aiLiquidPanelHeightFactor(
+                processing: widget.processing,
+              ),
+            ),
+            duration: SsrMotion.dur(context, SsrMotion.sheet),
+            curve: SsrMotion.move,
+            builder: (context, factor, _) => RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _ctrl,
+                builder: (context, _) => SizedBox(
+                  width: double.infinity,
+                  height: 200 * factor,
+                  child: CustomPaint(
+                    painter: _AiLiquidPainter(
+                      level: reduced ? 0.18 : widget.level,
+                      processing: widget.processing,
+                      phase: reduced ? 0.8 : _ctrl.value * math.pi * 2,
+                      primary: scheme.primary,
+                      dark: dark,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AiLiquidPainter extends CustomPainter {
+  final double level;
+  final bool processing;
+  final double phase;
+  final Color primary;
+  final bool dark;
+
+  const _AiLiquidPainter({
+    required this.level,
+    required this.processing,
+    required this.phase,
+    required this.primary,
+    required this.dark,
+  });
+
+  Path _wavePath(Size size, double phaseShift, double ampScale) {
+    final amp = aiLiquidWaveAmplitude(level, processing: processing) *
+        ampScale;
+    final baseY = size.height - amp - 4;
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, baseY);
+    for (var x = size.width; x >= 0; x -= 6) {
+      final u = x / size.width;
+      // Envelope sin(pi*u): gelombang paling hidup di tengah,
+      // menempel tenang di kedua tepi (surface tension).
+      final envelope = 0.35 + 0.65 * math.sin(math.pi * u);
+      final y = baseY +
+          math.sin(u * math.pi * 3.2 + phase + phaseShift) *
+              amp *
+              envelope;
+      path.lineTo(x, y);
+    }
+    return path..close();
+  }
+
+  Path _rimPath(Size size) {
+    final amp = aiLiquidWaveAmplitude(level, processing: processing);
+    final baseY = size.height - amp - 4;
+    final path = Path();
+    for (var x = 0.0; x <= size.width; x += 6) {
+      final u = x / size.width;
+      final envelope = 0.35 + 0.65 * math.sin(math.pi * u);
+      final y = baseY +
+          math.sin(u * math.pi * 3.2 + phase) * amp * envelope;
+      if (x == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    // Isian membran: gradien vertikal mint -> cyan -> violet,
+    // makin transparan ke tepi gelombang.
+    final fill = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          primary.withValues(alpha: dark ? 0.34 : 0.24),
+          const Color(0xFF38BDF8).withValues(alpha: dark ? 0.20 : 0.15),
+          const Color(0xFFA78BFA).withValues(alpha: dark ? 0.10 : 0.07),
+        ],
+        stops: const [0, 0.62, 1],
+      ).createShader(rect);
+    canvas.drawPath(_wavePath(size, 0, 1), fill);
+    // Gelombang kedua lebih dangkal: kedalaman kaca berlapis.
+    final inner = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.white.withValues(alpha: dark ? 0.10 : 0.20),
+          Colors.white.withValues(alpha: 0),
+        ],
+      ).createShader(rect);
+    canvas.drawPath(_wavePath(size, 1.4, 0.62), inner);
+    // Sorotan kaca kiri-atas.
+    final gloss = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Colors.white.withValues(alpha: dark ? 0.20 : 0.34),
+          Colors.white.withValues(alpha: 0),
+        ],
+      ).createShader(
+        Rect.fromCenter(
+          center: Offset(size.width * 0.24, size.height * 0.16),
+          width: size.width * 0.72,
+          height: size.height * 0.62,
+        ),
+      );
+    canvas.drawRect(rect, gloss);
+    // Rim iridescent di tepi gelombang + garis putih tipis di
+    // atasnya: tepi cair yang menangkap cahaya.
+    final rim = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
+      ..shader = const LinearGradient(
+        colors: [
+          Color(0xFF5FCBB0),
+          Color(0xFF38BDF8),
+          Color(0xFFA78BFA),
+          Color(0xFFF472B6),
+        ],
+      ).createShader(rect)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.1);
+    canvas.drawPath(_rimPath(size), rim);
+    final rimLight = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = Colors.white.withValues(alpha: dark ? 0.38 : 0.55);
+    canvas.save();
+    canvas.translate(0, -1.6);
+    canvas.drawPath(_rimPath(size), rimLight);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_AiLiquidPainter old) =>
+      old.level != level ||
+      old.processing != processing ||
+      old.phase != phase ||
+      old.primary != primary ||
+      old.dark != dark;
 }
