@@ -532,7 +532,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                           color: Colors.white.withValues(alpha: 0.9),
                         ),
                       ] else
-                        SsrIcon(
+                        const SsrIcon(
                           AppIcons.voice,
                           size: 48,
                           color: Colors.white,

@@ -95,6 +95,7 @@ class VoiceDraftBody extends StatefulWidget {
   final VoidCallback onSaved;
   final VoidCallback onEdit;
   const VoiceDraftBody({
+    super.key,
     required this.draft,
     required this.onSaved,
     required this.onEdit,
