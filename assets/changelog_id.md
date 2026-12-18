@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.15+335
+
+1. Perbaikan asisten suara: sebelumnya ucapan bisa berakhir "Tak terdengar jelas" padahal Anda sudah bicara, karena perekam dan pengenal suara berebut mikrofon. Sekarang rekaman jadi sumber utama — gelombang di layar bergerak dari suara Anda sendiri, dan bila pengenal suara gagal, rekaman Anda langsung diproses AI tanpa harus mengulang.
+2. Tombol Stop & Proses tetap tersedia selama mendengarkan, dan Coba Lagi hanya muncul bila memang tidak ada suara tertangkap sama sekali.
+
+## What's new in 2.88.15+335
+
+1. Voice assistant fix: speech could end with "Not heard clearly" even though you spoke, because the recorder and the speech recognizer fought over the microphone. The recording is now the primary source — the on-screen wave moves with your actual voice, and if the recognizer fails, your recording goes straight to AI processing without making you repeat yourself.
+2. Stop & Process stays available while listening, and Try Again only appears when no sound was captured at all.
+
 ## Yang baru di 2.88.14+334
 
 1. Asisten suara sekarang benar-benar mendengarkan Bahasa Indonesia. Sebelumnya HP berbahasa Inggris membuat omongan Indonesia salah tangkap; sekarang bahasa Indonesia dicoba lebih dulu di semua permukaan suara.

@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:math' as math;
 
 // Ketik cepat: "makan siang 35rb" -> transaksi terstruktur.
 //
@@ -284,6 +286,72 @@ double normalizeVoiceRms(double rms) {
   final v = (rms + 2) / 12;
   if (v.isNaN) return 0;
   return v.clamp(0.0, 1.0);
+}
+
+/// Ambang rekaman bisu: peak PCM di bawah ini = tak ada suara
+/// tertangkap (mic konflik OEM / senyap). Sama seperti +334.
+const voiceSilentPeak = 600;
+
+bool voiceRecordingHasSignal(int peak) => peak > voiceSilentPeak;
+
+/// Keputusan saat recognizer error (fix 2.88.15+335): vonis HP
+/// Sendy atas +334 = no_match + waveform datar, mic direbut
+/// AudioRecord sehingga recognizer dengar senyap — tapi rekaman
+/// justru berisi suaranya. Error recognizer TIDAK boleh dead-end
+/// Coba Lagi membuang rekaman: rekaman bersinyal (atau caption
+/// sudah ada) -> proses AI/fallback; hanya rekaman bisu tanpa
+/// caption yang pantas Coba Lagi.
+enum VoiceErrorAction { processRecording, retry }
+
+VoiceErrorAction voiceErrorAction({
+  required int recordPeak,
+  required bool hasCaption,
+}) =>
+    (voiceRecordingHasSignal(recordPeak) || hasCaption)
+    ? VoiceErrorAction.processRecording
+    : VoiceErrorAction.retry;
+
+/// Petakan peak PCM satu buffer AudioRecord (0..32767) ke level
+/// animasi 0..1. Skala akar: suara bicara biasa (peak ribuan)
+/// sudah menggerakkan gelombang, teriakan mendekati 1. Ini sumber
+/// waveform sejak +335 — RMS recognizer terbukti datar saat mic
+/// direbut rekaman.
+double normalizePcmLevel(int peak) {
+  if (peak <= 0) return 0;
+  return math.sqrt(peak / 32767).clamp(0.0, 1.0);
+}
+
+/// Ambang rekaman bisu: peak PCM di bawah ini = tak ada suara
+/// tertangkap (mic konflik OEM / senyap). Sama seperti +334.
+const voiceSilentPeak = 600;
+
+bool voiceRecordingHasSignal(int peak) => peak > voiceSilentPeak;
+
+/// Keputusan saat recognizer error (fix 2.88.15+335): vonis HP
+/// Sendy atas +334 = no_match + waveform datar, mic direbut
+/// AudioRecord sehingga recognizer dengar senyap — tapi rekaman
+/// justru berisi suaranya. Error recognizer TIDAK boleh dead-end
+/// Coba Lagi membuang rekaman: rekaman bersinyal (atau caption
+/// sudah ada) -> proses AI/fallback; hanya rekaman bisu tanpa
+/// caption yang pantas Coba Lagi.
+enum VoiceErrorAction { processRecording, retry }
+
+VoiceErrorAction voiceErrorAction({
+  required int recordPeak,
+  required bool hasCaption,
+}) =>
+    (voiceRecordingHasSignal(recordPeak) || hasCaption)
+    ? VoiceErrorAction.processRecording
+    : VoiceErrorAction.retry;
+
+/// Petakan peak PCM satu buffer AudioRecord (0..32767) ke level
+/// animasi 0..1. Skala akar: suara bicara biasa (peak ribuan)
+/// sudah menggerakkan gelombang, teriakan mendekati 1. Ini sumber
+/// waveform sejak +335 — RMS recognizer terbukti datar saat mic
+/// direbut rekaman.
+double normalizePcmLevel(int peak) {
+  if (peak <= 0) return 0;
+  return math.sqrt(peak / 32767).clamp(0.0, 1.0);
 }
 
 /// Rincian diagnostik mic untuk pesan gagal (bukti, bukan untuk gaya).

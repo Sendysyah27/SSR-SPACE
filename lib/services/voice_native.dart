@@ -8,16 +8,20 @@ import 'package:flutter/services.dart';
 //   Dart -> native: isAvailable, start{locale?}, stop,
 //     startRecord, stopRecord, cancelRecord.
 //   Native -> Dart: onResult{words, final}, onError{code},
-//     onStatus{status}, onRms{rms} (level suara, throttle ~50ms).
+//     onStatus{status}, onLevel{peak} (level PCM rekaman,
+//     throttle ~50ms), onRms{rms} (recognizer, warisan).
 // Kode error: no_match, speech_timeout, permission, busy, service,
 //   network, language_not_supported, language_unavailable, client,
 //   audio.
 //
-// Rekaman (hybrid 2.88.14+334): AudioRecord WAV PCM 16kHz mono di
-// cache app, maks 30 dtk, untuk dikirim sekali ke model AI saat
-// Stop & Proses lalu dihapus pemanggil. Mic bisa konflik dengan
-// recognizer di sebagian OEM (rekaman bisu/gagal) — itu BUKAN
-// kegagalan alur; pemanggil jatuh ke hasil on-device.
+// Rekaman = sumber audio UTAMA (2.88.15+335): AudioRecord WAV PCM
+// 16kHz mono di cache app, maks 30 dtk, dikirim sekali ke model
+// AI saat proses lalu dihapus pemanggil. Vonis +334 membuktikan
+// mic konflik nyata: recognizer no_match + RMS datar karena mic
+// direbut rekaman — jadi level animasi kini dari PCM rekaman
+// sendiri (onLevel) dan error recognizer lanjut ke AI dari
+// rekaman, bukan dead-end. Caption live tetap bonus bila
+// recognizer kebagian mic di device lain.
 class VoiceNative {
   static const channelName = 'ssr_space/voice';
 
@@ -44,6 +48,7 @@ class VoiceNative {
     required void Function(String code) onError,
     required void Function(String status) onStatus,
     void Function(double rms)? onRms,
+    void Function(int peak)? onLevel,
     String? localeId,
   }) async {
     try {
@@ -62,6 +67,12 @@ class VoiceNative {
           case 'onRms':
             final r = args['rms'];
             if (r is num) onRms?.call(r.toDouble());
+          case 'onLevel':
+            final p = args['peak'];
+            if (p is num) onLevel?.call(p.toInt());
+          case 'onLevel':
+            final p = args['peak'];
+            if (p is num) onLevel?.call(p.toInt());
         }
       });
       final ok = await _ch.invokeMethod<bool>('start', {'locale': localeId});

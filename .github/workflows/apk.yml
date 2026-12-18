@@ -1486,6 +1486,8 @@ jobs:
               private var voiceRecordFile: java.io.File? = null
               @Volatile private var voiceRecordPeak = 0
               private var voiceLastRmsAt = 0L
+              private var voiceChannel: MethodChannel? = null
+              private var voiceLastLevelAt = 0L
 
               // Rekaman WAV PCM 16kHz mono pendamping caption live
               // (hybrid AI 2.88.14+334), maks 30 dtk di cache app.
@@ -1550,18 +1552,36 @@ jobs:
                                   samples < rate * 30) {
                                   val n = rec.read(buf, 0, buf.size)
                                   if (n <= 0) break
+                                  var bufPeak = 0
                                   for (i in 0 until n) {
                                       val v = buf[i].toInt()
                                       val a = if (v < 0) -v else v
                                       if (a > voiceRecordPeak) {
                                           voiceRecordPeak = a
                                       }
+                                      if (a > bufPeak) bufPeak = a
                                       bytes[i * 2] = (v and 0xff).toByte()
                                       bytes[i * 2 + 1] =
                                           ((v shr 8) and 0xff).toByte()
                                   }
                                   out.write(bytes, 0, n * 2)
                                   samples += n
+                                  // Level PCM rekaman -> waveform
+                                  // (+335; RMS recognizer datar saat
+                                  // mic direbut rekaman). Main thread.
+                                  val nowMs =
+                                      System.currentTimeMillis()
+                                  if (nowMs - voiceLastLevelAt >= 50) {
+                                      voiceLastLevelAt = nowMs
+                                      val pk = bufPeak
+                                      android.os.Handler(
+                                          android.os.Looper
+                                              .getMainLooper()).post {
+                                          voiceChannel?.invokeMethod(
+                                              "onLevel",
+                                              mapOf("peak" to pk))
+                                      }
+                                  }
                               }
                           } catch (e: Exception) {
                           } finally {
@@ -1647,8 +1667,11 @@ jobs:
               }
 
               private fun registerVoiceChannel(flutterEngine: FlutterEngine) {
-                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
-                          "ssr_space/voice").setMethodCallHandler { call, result ->
+                  val voiceCh = MethodChannel(
+                          flutterEngine.dartExecutor.binaryMessenger,
+                          "ssr_space/voice")
+                  voiceChannel = voiceCh
+                  voiceCh.setMethodCallHandler { call, result ->
                       when (call.method) {
                           "isAvailable" -> {
                               try {
@@ -1828,6 +1851,8 @@ jobs:
               private java.io.File voiceRecordFile;
               private volatile int voiceRecordPeak = 0;
               private long voiceLastRmsAt = 0;
+              private io.flutter.plugin.common.MethodChannel voiceChannel;
+              private long voiceLastLevelAt = 0;
 
               private void writeWavHeader(java.io.OutputStream out)
                       throws Exception {
@@ -1891,18 +1916,44 @@ jobs:
                               while (voiceRecording && samples < rate * 30) {
                                   int n = rec.read(buf, 0, buf.length);
                                   if (n <= 0) break;
+                                  int bufPeak = 0;
                                   for (int i = 0; i < n; i++) {
                                       int v = buf[i];
                                       int a = v < 0 ? -v : v;
                                       if (a > voiceRecordPeak) {
                                           voiceRecordPeak = a;
                                       }
+                                      if (a > bufPeak) bufPeak = a;
                                       bytes[i * 2] = (byte) (v & 0xff);
                                       bytes[i * 2 + 1] =
                                           (byte) ((v >> 8) & 0xff);
                                   }
                                   out.write(bytes, 0, n * 2);
                                   samples += n;
+                                  // Level PCM rekaman -> waveform
+                                  // (+335). Post ke main thread.
+                                  long nowMs =
+                                          System.currentTimeMillis();
+                                  if (nowMs - voiceLastLevelAt >= 50) {
+                                      voiceLastLevelAt = nowMs;
+                                      final int pk = bufPeak;
+                                      new android.os.Handler(
+                                              android.os.Looper
+                                                      .getMainLooper())
+                                              .post(() -> {
+                                                  if (voiceChannel != null) {
+                                                      java.util.Map<String,
+                                                              Object> m =
+                                                              new java.util
+                                                                      .HashMap<>();
+                                                      m.put("peak", pk);
+                                                      voiceChannel
+                                                              .invokeMethod(
+                                                                      "onLevel",
+                                                                      m);
+                                                  }
+                                              });
+                                  }
                               }
                           } catch (Exception e) {
                           } finally {
@@ -2005,6 +2056,7 @@ jobs:
                           new io.flutter.plugin.common.MethodChannel(
                                   flutterEngine.getDartExecutor().getBinaryMessenger(),
                                   "ssr_space/voice");
+                  voiceChannel = ch;
                   ch.setMethodCallHandler((call, result) -> {
                       if (call.method.equals("isAvailable")) {
                           try {

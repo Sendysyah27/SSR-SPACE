@@ -83,6 +83,49 @@ void main() {
     expect(normalizeVoiceRms(99), 1);
   });
 
+  test('error recognizer + rekaman bersinyal -> proses AI (+335)', () {
+    expect(
+      voiceErrorAction(recordPeak: 5000, hasCaption: false),
+      VoiceErrorAction.processRecording,
+    );
+    expect(
+      voiceErrorAction(recordPeak: voiceSilentPeak + 1, hasCaption: false),
+      VoiceErrorAction.processRecording,
+    );
+    // Caption ada walau rekaman bisu: tetap proses (fallback parse).
+    expect(
+      voiceErrorAction(recordPeak: 0, hasCaption: true),
+      VoiceErrorAction.processRecording,
+    );
+  });
+
+  test('error recognizer + rekaman bisu tanpa caption -> Coba Lagi', () {
+    expect(
+      voiceErrorAction(recordPeak: 0, hasCaption: false),
+      VoiceErrorAction.retry,
+    );
+    expect(
+      voiceErrorAction(recordPeak: voiceSilentPeak, hasCaption: false),
+      VoiceErrorAction.retry,
+    );
+    expect(voiceRecordingHasSignal(voiceSilentPeak), isFalse);
+    expect(voiceRecordingHasSignal(voiceSilentPeak + 1), isTrue);
+  });
+
+  test('level PCM rekaman -> waveform 0..1 skala akar', () {
+    expect(normalizePcmLevel(0), 0);
+    expect(normalizePcmLevel(-100), 0);
+    expect(normalizePcmLevel(32767), 1);
+    expect(normalizePcmLevel(99999), 1);
+    // Suara bicara biasa sudah menggerakkan gelombang nyata.
+    expect(normalizePcmLevel(3000), greaterThan(0.25));
+    expect(normalizePcmLevel(10000), greaterThan(0.5));
+    expect(
+      normalizePcmLevel(1000) < normalizePcmLevel(10000),
+      isTrue,
+    );
+  });
+
   test('format diagnostik mic', () {
     expect(formatMicDiagnostic(null, null), 'err:-/st:-');
     expect(

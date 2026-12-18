@@ -63,7 +63,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
   static const _barCount = 28;
   final List<double> _levels = List.filled(_barCount, 0.08);
   double _level = 0.08;
-  bool _rmsSeen = false;
+  bool _levelSeen = false;
 
   @override
   void initState() {
@@ -113,11 +113,11 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
     _startListening();
   }
 
-  void _onRms(double rms) {
+  void _onLevel(int peak) {
     if (!mounted || _phase != _Phase.listening) return;
-    final v = normalizeVoiceRms(rms);
+    final v = normalizePcmLevel(peak);
     setState(() {
-      _rmsSeen = true;
+      _levelSeen = true;
       // Haluskan: naik cepat, turun pelan (rasa gelombang nyata).
       _level = v > _level ? v : _level * 0.72 + v * 0.28;
       _levels.removeAt(0);
@@ -132,12 +132,17 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
       _errKey = '';
       _caption.reset();
       _attempt = 0;
-      _rmsSeen = false;
+      _levelSeen = false;
       _level = 0.08;
       for (var i = 0; i < _barCount; i++) {
         _levels[i] = 0.08;
       }
     });
+    // Rekaman sumber utama: mulai DULU, sebelum recognizer.
+    if (!_recording) {
+      _recording = await _voice.startRecord();
+    }
+    if (!mounted) return;
     await _startAttempt();
   }
 
@@ -151,7 +156,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
       onResult: (words, isFinal) {
         if (mounted) setState(() => _caption.apply(words, isFinal));
       },
-      onRms: _onRms,
+      onLevel: _onLevel,
       onError: (code) {
         if (!mounted || _phase != _Phase.listening) return;
         // Bahasa tak tersedia sebelum ada caption: coba locale
@@ -166,14 +171,19 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
           _startAttempt();
           return;
         }
-        _fail(voiceErrorKey(code), code: code, phase: 'dengar');
+        // Error recognizer bukan dead-end (+335): rekaman yang
+        // merebut mic kemungkinan berisi suara user — proses AI
+        // dari rekaman. _process yang memutuskan Coba Lagi hanya
+        // bila rekaman bisu + caption kosong.
+        _process(errCode: code, errKey: voiceErrorKey(code));
+        return;
       },
       onStatus: (s) {
         if (mounted &&
             s == 'done' &&
             _phase == _Phase.listening &&
             _caption.displayText.trim().isEmpty) {
-          _fail('vc_hear', phase: 'dengar');
+          _process(errCode: 'no_match', errKey: 'vc_hear');
         }
       },
     );
@@ -183,14 +193,10 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
         _attempt++;
         await _startAttempt();
       } else if (_phase == _Phase.listening) {
-        _fail('vc_error', phase: 'start');
+        // Recognizer tak pernah start: rekaman tetap bisa ke AI.
+        _process(errCode: 'start_failed', errKey: 'vc_error');
       }
       return;
-    }
-    // Rekaman pendamping untuk AI: mulai sesudah recognizer jalan.
-    // Gagal/bisu = tetap lanjut on-device, bukan error.
-    if (!_recording) {
-      _recording = await _voice.startRecord();
     }
   }
 
@@ -208,14 +214,25 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
     });
   }
 
-  Future<void> _onStop() async {
+  Future<void> _onStop() => _process();
+
+  /// Proses akhir dari rekaman (+335): dipanggil Stop & Proses
+  /// maupun error recognizer. [errCode]/[errKey] terisi bila dari
+  /// error — diagnostik dipertahankan untuk vonis berikutnya, dan
+  /// Coba Lagi hanya bila rekaman bisu + caption kosong.
+  Future<void> _process({String? errCode, String? errKey}) async {
     if (_busy) return;
     _busy = true;
     setState(() => _phase = _Phase.processing);
-    final heard = await waitForVoiceFinal(
-      stop: () => _voice.stop(),
-      caption: _caption,
-    );
+    final heard = errCode == null
+        ? await waitForVoiceFinal(
+            stop: () => _voice.stop(),
+            caption: _caption,
+          )
+        : await () async {
+            await _voice.stop();
+            return _caption.latestText;
+          }();
     // Rekaman: ambil, baca, hapus file apa pun hasilnya.
     List<int>? wavBytes;
     var peak = 0;
@@ -244,11 +261,23 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
       _busy = false;
       return;
     }
+    // Dari error recognizer: rekaman bisu + caption kosong saja
+    // yang pantas Coba Lagi; selain itu lanjut proses di bawah.
+    if (errCode != null &&
+        voiceErrorAction(
+              recordPeak: peak,
+              hasCaption: heard.trim().isNotEmpty,
+            ) ==
+            VoiceErrorAction.retry) {
+      _busy = false;
+      _fail(errKey ?? 'vc_hear', code: errCode, phase: 'dengar');
+      return;
+    }
     // AI hasil akhir: hanya bila rekaman ada isinya (bukan bisu
     // karena mic konflik). Gagal apa pun -> fallback on-device.
     VoiceAiResult? ai;
     var aiRaw = '';
-    if (wavBytes != null && peak > 600) {
+    if (wavBytes != null && voiceRecordingHasSignal(peak)) {
       ai = await aiVoiceParse(
         wavBytes: wavBytes,
         categories: appCategories.value,
@@ -276,7 +305,13 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
     _busy = false;
     if (!mounted) return;
     if (chosen == null) {
-      _fail('voice_err_empty', phase: 'stop');
+      // AI gagal + caption kosong / rekaman bisu: baru Coba Lagi,
+      // pesan + diagnostik error asal dipertahankan.
+      _fail(
+        errKey ?? 'voice_err_empty',
+        code: errCode ?? 'empty',
+        phase: errCode == null ? 'stop' : 'dengar',
+      );
       return;
     }
     final q = chosen.q;
@@ -307,7 +342,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
       builder: (context, _) {
         final level = reduced
             ? 0.18
-            : (_rmsSeen ? _level : 0.22 + _pulse.value * 0.18);
+            : (_levelSeen ? _level : 0.22 + _pulse.value * 0.18);
         final micColor = scheme.primary;
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -396,7 +431,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                           6 +
                           (reduced
                                       ? 0.18
-                                      : (_rmsSeen
+                                      : (_levelSeen
                                             ? _levels[i]
                                             : 0.22 + _pulse.value * 0.18))
                                   .clamp(0.0, 1.0) *
