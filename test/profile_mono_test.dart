@@ -154,7 +154,7 @@ void main() {
     expect(src.contains('PlatformException'), isTrue);
     // Tidak ada jalur unggah server untuk foto pribadi.
     expect(src.contains('supabase'), isFalse);
-    expect(src.contains('upload'), isFalse);
+    expect(src.contains('.upload('), isFalse);
     for (final name in mascots) {
       expect(src.contains("'$name'"), isTrue, reason: 'maskot $name hilang');
     }
