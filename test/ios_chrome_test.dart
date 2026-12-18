@@ -202,7 +202,7 @@ void main() {
       );
       expect(
         dark.switchTheme.thumbColor!.resolve({WidgetState.selected}),
-        Colors.white,
+        Colors.black,
       );
       expect(dark.switchTheme.trackColor!.resolve(<WidgetState>{}), Ind.fillD);
       expect(
