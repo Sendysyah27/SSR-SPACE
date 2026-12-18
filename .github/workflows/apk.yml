@@ -698,7 +698,7 @@ jobs:
           m = pathlib.Path('android/app/src/main/AndroidManifest.xml')
           s = m.read_text()
           if 'TodayWidgetProvider' not in s:
-              rcv = """          <receiver android:name=".TodayWidgetProvider" android:exported="false">
+              rcv = """          <receiver android:name=".TodayWidgetProvider" android:exported="true">
                     <intent-filter>
                         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                     </intent-filter>
@@ -719,14 +719,21 @@ jobs:
           m.write_text(s)
           t = m.read_text()
           assert 'TodayWidgetProvider' in t, 'receiver widget hilang'
-          assert 'android:name=".SsrApp"' not in t, 'SsrApp masih di manifest (hotfix)'
           assert 'SsrQsTile' in t, 'qs tile hilang'
           assert (pkgdir / 'TodayWidgetProvider.java').exists()
-          # --- 2.61.5+175: SsrApp Application penangkap crash Java ---
+          # --- +351: SsrApp crash capture in-app ---
+          # +350 widget load tapi dialog "has stopped" tiap menerapkan
+          # widget; stack trace tak terjangkau (bugreport MIUI ter-debloat,
+          # logcat/dropbox ketahan izin, rish timeout) dan body onUpdate
+          # provider try-catch Throwable penuh, jadi crash di luar onUpdate.
+          # SsrApp extends FlutterApplication (perilaku Flutter utuh) +
+          # UncaughtExceptionHandler menulis stack lengkap ke
+          # getExternalFilesDir(null)/ssr_crash.log (append, tanpa izin)
+          # dan coba /sdcard/ssr_crash.log, lalu chain ke handler default.
           app_cls = pkgdir / 'SsrApp.java'
           app_cls.write_text('''package %s;
 
-          import android.app.Application;
+          import java.io.File;
           import java.io.FileWriter;
           import java.io.PrintWriter;
           import java.io.StringWriter;
@@ -734,28 +741,49 @@ jobs:
           import java.util.Date;
           import java.util.Locale;
 
-          public class SsrApp extends Application {
+          public class SsrApp extends io.flutter.app.FlutterApplication {
+              private static void appendLog(File f, String report) {
+                  try {
+                      if (f == null) return;
+                      FileWriter w = new FileWriter(f, true);
+                      w.write(report);
+                      w.close();
+                  } catch (Throwable ignored) {}
+              }
+
               @Override
               public void onCreate() {
                   super.onCreate();
+                  final File extDir;
+                  try {
+                      extDir = getExternalFilesDir(null);
+                  } catch (Throwable ignored) {
+                      return;
+                  }
                   final Thread.UncaughtExceptionHandler def =
                       Thread.getDefaultUncaughtExceptionHandler();
                   Thread.setDefaultUncaughtExceptionHandler((thread, ex) -> {
                       try {
-                          FileWriter w = new FileWriter("/sdcard/ssr_crash.log", true);
                           String ts = new SimpleDateFormat(
-                              "yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.US).format(new Date());
-                          w.write("[" + ts + "] CRASH thread=" + thread.getName()
-                              + " ex=" + ex.toString() + "\n");
+                              "yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.US)
+                              .format(new Date());
                           StringWriter sw = new StringWriter();
                           ex.printStackTrace(new PrintWriter(sw));
-                          w.write(sw.toString() + "\n");
-                          w.close();
+                          String report = "[" + ts + "] CRASH thread="
+                              + thread.getName() + " ex=" + ex.toString()
+                              + (char) 10 + sw.toString() + (char) 10;
+                          if (extDir != null) {
+                              appendLog(new File(extDir, "ssr_crash.log"),
+                                  report);
+                          }
+                          appendLog(new File("/sdcard/ssr_crash.log"),
+                              report);
                       } catch (Throwable ignored) {}
                       if (def != null) {
                           def.uncaughtException(thread, ex);
                       } else {
-                          android.os.Process.killProcess(android.os.Process.myPid());
+                          android.os.Process.killProcess(
+                              android.os.Process.myPid());
                           System.exit(10);
                       }
                   });
@@ -763,6 +791,22 @@ jobs:
           }
           ''' % dotted)
           assert app_cls.exists()
+          assert 'extends io.flutter.app.FlutterApplication' in app_cls.read_text()
+          # Daftarkan .SsrApp sebagai application class (ganti
+          # ${applicationName}/android.app.Application bawaan template).
+          import re as _re
+          ms = m.read_text()
+          _app_pat = _re.compile(
+              r'(<application\b[^>]*?android:name=")[^"]*(")')
+          if _app_pat.search(ms):
+              ms = _app_pat.sub(r'\g<1>.SsrApp\g<2>', ms, count=1)
+          else:
+              assert '<application' in ms, 'application tag tak ketemu'
+              ms = ms.replace('<application',
+                  '<application android:name=".SsrApp"', 1)
+          m.write_text(ms)
+          assert 'android:name=".SsrApp"' in m.read_text(), \
+              'SsrApp tak terdaftar di manifest'
           print('SsrApp.java ok')
 
 
@@ -1105,7 +1149,7 @@ jobs:
                               ('BalanceWidgetProvider', 'balance_widget')):
               if cls not in s:
                   rcv = ('          <receiver android:name=".' + cls +
-                         '" android:exported="false">\n'
+                         '" android:exported="true">\n'
                          '              <intent-filter>\n'
                          '                  <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n'
                          '              </intent-filter>\n'
@@ -1702,6 +1746,9 @@ jobs:
           t = m.read_text()
           for cls, layout, key, label, pl, r1, r2, desc in widgets:
               assert 'android:label="' + label + '"' in t, label + ' hilang'
+              assert ('<receiver android:name=".' + cls + '" android:label="'
+                  + label + '" android:exported="true">') in t, \
+                  cls + ' receiver belum exported=true'
               assert '@xml/' + layout + '_info' in t, layout + ' info hilang'
               fs = (pkgdir / (cls + '.java')).read_text()
               for needle in ('wg_primary_value', 'wg_bar7', 'wg_btn_out',
