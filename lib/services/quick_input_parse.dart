@@ -320,6 +320,54 @@ double normalizePcmLevel(int peak) {
   return math.sqrt(peak / 32767).clamp(0.0, 1.0);
 }
 
+/// Ambang peak dianggap bicara untuk auto-stop (+336): di atas
+/// ambang bisu, cukup rendah untuk suara biasa dekat HP.
+const voiceSpeechPeak = 1200;
+
+/// Hening sesudah bicara selama ini -> berhenti + proses otomatis.
+const voiceSilenceStopMs = 1600;
+
+/// Batas maks satu rekaman suara transaksi.
+const voiceMaxRecordMs = 20000;
+
+/// Pelacak hening mode rekaman-saja (+336): vonis HP atas +335
+/// membuktikan AudioRecord + SpeechRecognizer bersamaan di
+/// POCO/MIUI membuat dua-duanya bisu, jadi sheet utama kini
+/// merekam sendiri dan berhenti otomatis — sesudah bicara
+/// terdeteksi lalu hening [voiceSilenceStopMs], atau mentok
+/// [voiceMaxRecordMs] apa pun yang terjadi. Murni + teruji unit:
+/// beri peak + waktu (ms monotonik), jawab boleh stop atau belum.
+class VoiceSilenceTracker {
+  VoiceSilenceTracker({
+    this.speechPeak = voiceSpeechPeak,
+    this.silenceMs = voiceSilenceStopMs,
+    this.maxMs = voiceMaxRecordMs,
+  });
+
+  final int speechPeak;
+  final int silenceMs;
+  final int maxMs;
+
+  int? _startMs;
+  int? _lastSpeechMs;
+
+  bool get speechSeen => _lastSpeechMs != null;
+
+  void reset() {
+    _startMs = null;
+    _lastSpeechMs = null;
+  }
+
+  /// Catat satu sampel level; true = berhenti sekarang.
+  bool add(int peak, int nowMs) {
+    _startMs ??= nowMs;
+    if (peak > speechPeak) _lastSpeechMs = nowMs;
+    if (nowMs - _startMs! >= maxMs) return true;
+    final last = _lastSpeechMs;
+    return last != null && nowMs - last >= silenceMs;
+  }
+}
+
 /// Rincian diagnostik mic untuk pesan gagal (bukti, bukan untuk gaya).
 String formatMicDiagnostic(String? errorMsg, String? status) =>
     'err:${errorMsg ?? '-'}/st:${status ?? '-'}';

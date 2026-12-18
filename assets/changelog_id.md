@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.16+336
+
+1. Perbaikan asisten suara putaran ketiga: ternyata di sebagian HP, perekam dan pengenal suara yang jalan bersamaan membuat keduanya sama-sama tidak mendengar apa pun. Sekarang perekam jalan sendiri tanpa berebut mikrofon — gelombang di layar bergerak dari suara Anda, dan rekaman berhenti otomatis begitu Anda selesai bicara, lalu langsung diproses AI. Tombol Stop & Proses tetap bisa diketuk kapan saja.
+2. Bila proses AI gagal (mis. tidak ada koneksi), layar sekarang jujur memberi tahu bahwa suara Anda terekam tapi belum bisa diproses, bukan lagi menyalahkan ucapan Anda.
+
+## What's new in 2.88.16+336
+
+1. Voice assistant fix, round three: on some phones, running the recorder and the speech recognizer at the same time made both of them hear nothing. The recorder now runs on its own without fighting over the microphone — the on-screen wave moves with your voice, and recording stops automatically when you finish speaking, then goes straight to AI processing. Stop & Process can still be tapped anytime.
+2. If AI processing fails (e.g. no connection), the screen now honestly says your voice was recorded but could not be processed yet, instead of blaming your speech.
+
 ## Yang baru di 2.88.15+335
 
 1. Perbaikan asisten suara: sebelumnya ucapan bisa berakhir "Tak terdengar jelas" padahal Anda sudah bicara, karena perekam dan pengenal suara berebut mikrofon. Sekarang rekaman jadi sumber utama — gelombang di layar bergerak dari suara Anda sendiri, dan bila pengenal suara gagal, rekaman Anda langsung diproses AI tanpa harus mengulang.

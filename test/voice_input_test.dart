@@ -133,4 +133,57 @@ void main() {
       'err:error_no_match/st:notListening',
     );
   });
+
+  test('auto-stop: belum bicara tidak berhenti karena hening', () {
+    final t = VoiceSilenceTracker();
+    expect(t.add(0, 0), isFalse);
+    expect(t.add(300, 5000), isFalse);
+    expect(t.add(0, 10000), isFalse);
+    expect(t.speechSeen, isFalse);
+  });
+
+  test('auto-stop: bicara lalu hening 1,6 dtk berhenti', () {
+    final t = VoiceSilenceTracker();
+    expect(t.add(5000, 0), isFalse);
+    expect(t.add(4000, 500), isFalse);
+    expect(t.speechSeen, isTrue);
+    expect(t.add(100, 1500), isFalse);
+    expect(t.add(100, 2099), isFalse);
+    expect(t.add(100, 2100), isTrue);
+  });
+
+  test('auto-stop: bicara lagi menggeser jendela hening', () {
+    final t = VoiceSilenceTracker();
+    expect(t.add(5000, 0), isFalse);
+    expect(t.add(100, 1500), isFalse);
+    expect(t.add(6000, 1550), isFalse);
+    expect(t.add(100, 3000), isFalse);
+    expect(t.add(100, 3150), isTrue);
+  });
+
+  test('auto-stop: ambang bicara ketat di atas 1200', () {
+    final t = VoiceSilenceTracker();
+    expect(t.add(voiceSpeechPeak, 0), isFalse);
+    expect(t.speechSeen, isFalse);
+    expect(t.add(voiceSpeechPeak + 1, 100), isFalse);
+    expect(t.speechSeen, isTrue);
+  });
+
+  test('auto-stop: batas maks 20 dtk apa pun yang terjadi', () {
+    final bisu = VoiceSilenceTracker();
+    expect(bisu.add(0, 0), isFalse);
+    expect(bisu.add(0, voiceMaxRecordMs - 1), isFalse);
+    expect(bisu.add(0, voiceMaxRecordMs), isTrue);
+    final ramai = VoiceSilenceTracker();
+    expect(ramai.add(9000, 0), isFalse);
+    expect(ramai.add(9000, voiceMaxRecordMs), isTrue);
+  });
+
+  test('auto-stop: reset mengosongkan riwayat', () {
+    final t = VoiceSilenceTracker();
+    t.add(5000, 0);
+    t.reset();
+    expect(t.speechSeen, isFalse);
+    expect(t.add(100, 5000), isFalse);
+  });
 }

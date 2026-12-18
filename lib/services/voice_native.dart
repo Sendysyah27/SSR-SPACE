@@ -88,10 +88,23 @@ class VoiceNative {
     _listening = false;
   }
 
-  /// Mulai rekam WAV pendamping caption live. False = tak bisa
-  /// rekam (mic konflik/izin) — alur suara tetap jalan on-device.
-  Future<bool> startRecord() async {
+  /// Mulai rekam WAV. Sejak +336 ini mode UTAMA sheet suara:
+  /// recognizer TIDAK dijalankan bersamaan (vonis HP: di
+  /// POCO/MIUI dua-duanya jadi bisu). [onLevel] menerima peak
+  /// PCM per buffer untuk waveform + deteksi hening, didaftarkan
+  /// SEBELUM native mulai supaya tak ada level yang hilang.
+  /// False = tak bisa rekam — pemanggil fallback recognizer-saja.
+  Future<bool> startRecord({void Function(int peak)? onLevel}) async {
     try {
+      if (onLevel != null) {
+        _ch.setMethodCallHandler((call) async {
+          if (call.method != 'onLevel') return;
+          final args =
+              Map<String, dynamic>.from((call.arguments as Map?) ?? {});
+          final p = args['peak'];
+          if (p is num) onLevel(p.toInt());
+        });
+      }
       return await _ch.invokeMethod<bool>('startRecord') ?? false;
     } catch (_) {
       return false;

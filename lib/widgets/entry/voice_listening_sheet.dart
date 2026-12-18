@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -16,12 +17,15 @@ import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/entry/voice_draft_sheet.dart';
 
-/// Bottom sheet dengar suara hybrid (2.88.14+334): panggung animasi
-/// besar di tengah display — orb + waveform bereaksi level suara
-/// nyata (RMS recognizer) — caption live Bahasa Indonesia (locale
-/// id-ID dicoba DULU), rekaman WAV pendamping dikirim sekali ke
-/// model AI saat Stop & Proses untuk hasil akhir; AI gagal/offline
-/// -> hasil on-device. Draft membawa label sumber (AI/perangkat).
+/// Bottom sheet dengar suara (2.88.16+336): panggung animasi besar
+/// di tengah display — orb + waveform dari level PCM rekaman.
+/// Mode utama REKAMAN-SAJA: recognizer tidak dijalankan bersamaan
+/// (vonis HP +334/+335: AudioRecord + SpeechRecognizer bareng di
+/// POCO/MIUI = dua-duanya bisu). Berhenti otomatis saat selesai
+/// bicara (hening) / maks 20 dtk / Stop & Proses, lalu rekaman
+/// dikirim sekali ke model AI. Recognizer caption id-ID hanya
+/// fallback sequential bila rekaman gagal start. Draft membawa
+/// label sumber (AI/perangkat).
 Future<VoiceDraft?> showVoiceListeningSheet(BuildContext context) {
   return showModalBottomSheet<VoiceDraft?>(
     context: context,
@@ -56,6 +60,10 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
   bool _busy = false;
   bool _cancelled = false;
   bool _recording = false;
+  bool _recordMode = false;
+  bool _recognizerAvailable = true;
+  final _silence = VoiceSilenceTracker();
+  Timer? _maxTimer;
   int _attempt = 0;
   late final AnimationController _pulse;
 
@@ -77,6 +85,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
 
   @override
   void dispose() {
+    _maxTimer?.cancel();
     _voice.stop();
     if (_phase != _Phase.processing) _voice.cancelRecord();
     _pulse.dispose();
@@ -104,12 +113,10 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
       _fail('vc_denied', phase: 'izin');
       return;
     }
-    final ok = await _voice.isAvailable();
+    // Recognizer hanya fallback bila rekaman gagal start (+336),
+    // jadi ketiadaannya bukan kegagalan selama rekaman bisa jalan.
+    _recognizerAvailable = await _voice.isAvailable();
     if (!mounted) return;
-    if (!ok) {
-      _fail('vc_error', phase: 'init');
-      return;
-    }
     _startListening();
   }
 
@@ -123,6 +130,11 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
       _levels.removeAt(0);
       _levels.add(_level);
     });
+    // Auto-stop hening / batas maks (mode rekaman-saja).
+    if (_recordMode &&
+        _silence.add(peak, DateTime.now().millisecondsSinceEpoch)) {
+      _process();
+    }
   }
 
   Future<void> _startListening() async {
@@ -131,6 +143,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
       _phase = _Phase.listening;
       _errKey = '';
       _caption.reset();
+      _recordMode = false;
       _attempt = 0;
       _levelSeen = false;
       _level = 0.08;
@@ -138,11 +151,33 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
         _levels[i] = 0.08;
       }
     });
-    // Rekaman sumber utama: mulai DULU, sebelum recognizer.
+    // +336 mode rekaman-saja: recognizer TIDAK dijalankan selama
+    // rekaman jalan — bersamaan terbukti membisukan dua-duanya.
+    _silence.reset();
     if (!_recording) {
-      _recording = await _voice.startRecord();
+      _recording = await _voice.startRecord(onLevel: _onLevel);
     }
     if (!mounted) return;
+    if (_recording) {
+      _recordMode = true;
+      _lastLocale = 'rekam';
+      _maxTimer?.cancel();
+      // Jaring pengaman batas maks bila level berhenti datang.
+      _maxTimer = Timer(
+        const Duration(milliseconds: voiceMaxRecordMs),
+        () {
+          if (mounted && _phase == _Phase.listening) _process();
+        },
+      );
+      return;
+    }
+    // Rekaman gagal start: fallback SEQUENTIAL recognizer-saja
+    // (caption id-ID lama), tetap tidak pernah bersamaan.
+    _recordMode = false;
+    if (!_recognizerAvailable) {
+      _fail('vc_error', phase: 'init');
+      return;
+    }
     await _startAttempt();
   }
 
@@ -202,6 +237,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
 
   void _fail(String key, {String? code, required String phase}) {
     if (!mounted) return;
+    _maxTimer?.cancel();
     _voice.stop();
     _voice.cancelRecord();
     _recording = false;
@@ -223,16 +259,21 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
   Future<void> _process({String? errCode, String? errKey}) async {
     if (_busy) return;
     _busy = true;
+    _maxTimer?.cancel();
     setState(() => _phase = _Phase.processing);
-    final heard = errCode == null
-        ? await waitForVoiceFinal(
-            stop: () => _voice.stop(),
-            caption: _caption,
-          )
-        : await () async {
-            await _voice.stop();
-            return _caption.latestText;
-          }();
+    final String heard;
+    if (_recordMode) {
+      // Rekaman-saja: tak ada recognizer, tak ada caption.
+      heard = '';
+    } else if (errCode == null) {
+      heard = await waitForVoiceFinal(
+        stop: () => _voice.stop(),
+        caption: _caption,
+      );
+    } else {
+      await _voice.stop();
+      heard = _caption.latestText;
+    }
     // Rekaman: ambil, baca, hapus file apa pun hasilnya.
     List<int>? wavBytes;
     var peak = 0;
@@ -305,13 +346,22 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
     _busy = false;
     if (!mounted) return;
     if (chosen == null) {
-      // AI gagal + caption kosong / rekaman bisu: baru Coba Lagi,
-      // pesan + diagnostik error asal dipertahankan.
-      _fail(
-        errKey ?? 'voice_err_empty',
-        code: errCode ?? 'empty',
-        phase: errCode == null ? 'stop' : 'dengar',
-      );
+      // Coba Lagi dengan diagnostik berangka peak asli (+336)
+      // supaya vonis berikutnya tak menebak: bisu total, file
+      // rekaman gagal dibaca, atau AI gagal padahal ada suara.
+      if (_recordMode && !voiceRecordingHasSignal(peak)) {
+        _fail('vc_hear', code: 'bisu/peak:$peak', phase: 'rekam');
+      } else if (_recordMode && wavBytes == null) {
+        _fail('vc_error', code: 'rekam_gagal/peak:$peak', phase: 'rekam');
+      } else if (_recordMode) {
+        _fail('voice_err_ai', code: 'ai_gagal/peak:$peak', phase: 'ai');
+      } else {
+        _fail(
+          errKey ?? 'voice_err_empty',
+          code: errCode ?? 'empty',
+          phase: errCode == null ? 'stop' : 'dengar',
+        );
+      }
       return;
     }
     final q = chosen.q;
@@ -330,6 +380,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
 
   void _onClose() {
     _cancelled = true;
+    _maxTimer?.cancel();
     if (_phase != _Phase.processing) _voice.cancelRecord();
     Navigator.of(context).pop();
   }
@@ -513,7 +564,16 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
             constraints: const BoxConstraints(minHeight: 52),
             alignment: Alignment.center,
             child: _caption.displayText.isEmpty
-                ? const SizedBox.shrink()
+                ? (_phase == _Phase.listening && _recordMode
+                      ? Text(
+                          tr('voice_record_status'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        )
+                      : const SizedBox.shrink())
                 : Text(
                     _caption.displayText,
                     textAlign: TextAlign.center,

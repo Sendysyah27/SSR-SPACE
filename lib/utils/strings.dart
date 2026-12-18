@@ -883,6 +883,18 @@ const _t = <String, Map<String, String>>{
     'id': 'Tidak terdengar jelas, coba lagi',
     'en': "Couldn't hear you clearly, try again",
   },
+  'voice_record_status': {
+    'id': 'Berhenti otomatis saat Anda selesai bicara, '
+        'atau ketuk Stop & Proses.',
+    'en': 'Stops automatically when you finish speaking, '
+        'or tap Stop & Process.',
+  },
+  'voice_err_ai': {
+    'id': 'Suara Anda terekam, tapi AI gagal memprosesnya. '
+        'Periksa koneksi lalu coba lagi.',
+    'en': 'Your voice was recorded, but AI failed to process it. '
+        'Check your connection and try again.',
+  },
   'voice_draft_title': {'id': 'Draft Siap', 'en': 'Draft Ready'},
   'voice_d_title': {'id': 'Judul', 'en': 'Title'},
   'voice_d_amount': {'id': 'Nominal', 'en': 'Amount'},
