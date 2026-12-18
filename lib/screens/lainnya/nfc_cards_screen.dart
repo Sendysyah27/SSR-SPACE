@@ -320,6 +320,17 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final lastCheck = checks.isEmpty ? null : checks.first;
+    String? cardLabel;
+    if (lastCheck != null) {
+      cardLabel = lastCheck.bank;
+      for (final c in cards) {
+        if (c.uid == lastCheck.uid && c.last4.isNotEmpty) {
+          cardLabel = '•••• ${c.last4} · ${c.bank}';
+        }
+      }
+    }
     return Scaffold(
       appBar: AppBar(
         leading: const SsrBackButton(),
@@ -327,7 +338,28 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
       ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
+          : Stack(
+              children: [
+                // Background ilustrasi HP + kartu tap, mengikuti tema:
+                // terang garis hitam, gelap invert garis putih.
+                Positioned(
+                  top: -30,
+                  right: -70,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: dark ? 0.13 : 0.10,
+                      child: Image.asset(
+                        dark
+                            ? 'assets/illustrations/nfc_tap_bg_dark.png'
+                            : 'assets/illustrations/nfc_tap_bg_light.png',
+                        width: 380,
+                        fit: BoxFit.contain,
+                        cacheWidth: 760,
+                      ),
+                    ),
+                  ),
+                ),
+                ListView(
               padding: const EdgeInsets.all(SsrSpace.lg),
               children: [
                 if (nfcAv == NFCAvailability.not_supported)
@@ -338,6 +370,9 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
                   _ScanCard(
                     scanning: scanning,
                     scanState: scanState,
+                    balanceText:
+                        lastCheck == null ? null : amt(lastCheck.balance),
+                    cardLabel: cardLabel,
                     onTap: _scan,
                     onStop: nfcStop,
                     autoRecord: autoRecord,
@@ -350,6 +385,8 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
                   onRemove: _remove,
                 ),
                 _ChecksCard(checks: checks),
+                ],
+              ),
               ],
             ),
     );
@@ -406,6 +443,8 @@ class _NfcOffBanner extends StatelessWidget {
 class _ScanCard extends StatelessWidget {
   final bool scanning;
   final NfcScanState scanState;
+  final String? balanceText;
+  final String? cardLabel;
   final VoidCallback onTap;
   final Future<void> Function() onStop;
   final bool autoRecord;
@@ -414,6 +453,8 @@ class _ScanCard extends StatelessWidget {
   const _ScanCard({
     required this.scanning,
     required this.scanState,
+    required this.balanceText,
+    required this.cardLabel,
     required this.onTap,
     required this.onStop,
     required this.autoRecord,
@@ -424,10 +465,17 @@ class _ScanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SectionCard(
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
+      // Sedikit tembus supaya background ilustrasi tetap terasa,
+      // teks/tombol tetap terbaca penuh.
+      color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.94),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          NfcScanHero(state: scanState),
+          NfcScanHero(
+            state: scanState,
+            balanceText: balanceText,
+            cardLabel: cardLabel,
+          ),
           Text(tr('nfc_lib_ready')),
           const SizedBox(height: SsrSpace.sm),
           FilledButton(

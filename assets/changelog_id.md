@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.28+348
+
+1. E-Money NFC kini memakai kartu FULL DATAR selebar layar: kartu putih di tema terang, kartu hitam di tema gelap, dengan kucing berkacamata yang sama seperti Beranda dan ikon aplikasi. Saldo dan nomor kartu asli hasil cek terakhir tampil di atas kartu. Animasi scan tetap jalan: ring bentuk kartu berdenyut dan garis scan menyapu saat menunggu, tanda centang saat berhasil, diam bila kurangi animasi aktif.
+2. Menu NFC kini punya background ilustrasi HP + kartu tap yang mengikuti tema aktif (terang versi terang, gelap versi gelap), tampil lembut di belakang konten tanpa mengganggu keterbacaan.
+
+## What's new in 2.88.28+348
+
+1. E-Money NFC now uses a FULL FLAT card spanning the screen width: white card in light theme, black card in dark theme, with the same glasses cat as Home and the app icon. Your real balance and card number from the last check show on the card. The scan animation stays: pulsing card-shaped rings and a sweeping scan line while waiting, a check mark on success, still when reduce-motion is on.
+2. The NFC menu now has a phone + tap-card illustration background that follows the active theme (light version in light, dark version in dark), sitting softly behind the content without hurting readability.
+
 ## Yang baru di 2.88.27+347
 
 1. Utang & Piutang dan Langganan Terdeteksi kini memakai ilustrasi clay hitam-putih gaya baru (dompet clay dan kalender clay), menggantikan ilustrasi hijau lama. Tombol Catatan Baru, Muat Ulang, tombol +, dan tombol kembali hitam-putih mengikuti tema.

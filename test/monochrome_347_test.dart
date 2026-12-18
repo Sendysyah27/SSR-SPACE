@@ -121,7 +121,10 @@ void main() {
     for (final name in [
       "clay_debts_wallet.png",
       "clay_subscriptions_calendar.png",
-      "clay_emoney_card.png",
+      "emoney_card_flat_light.png",
+      "emoney_card_flat_dark.png",
+      "nfc_tap_bg_light.png",
+      "nfc_tap_bg_dark.png",
       "gen_budget.png",
       "gen_dompet.png",
       "gen_laporan.png",
