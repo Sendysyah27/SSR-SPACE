@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/services/today_widget.dart';
 import 'package:ssr_space/services/widget_snapshot.dart';
+import 'package:ssr_space/utils/mask.dart';
 
 void main() {
   test('format dan parse balik', () {
@@ -179,6 +180,111 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('widget_snapshot_budget'), isNull);
       expect(prefs.getString('widget_snapshot_balance'), isNull);
+    });
+  });
+
+  group('Ledger Editorial (+349)', () {
+    test('field terstruktur round-trip + tema + bars', () {
+      final raw = formatSnapshot(
+        date: '2026-12-18',
+        text: 'Total aset Rp2.450.000',
+        text2: '6 dompet · 2026-12-18',
+        masked: false,
+        dateLabel: 'Jumat, 18 Des 2026',
+        theme: 'dark',
+        pLabel: 'TOTAL SALDO',
+        pValue: 'Rp2.450.000',
+        pMeta: '6 dompet aktif',
+        r1Label: 'HARI INI',
+        r1Value: '−200 rb',
+        r2Label: 'BUDGET',
+        r2Value: '850 rb',
+        bars: const [10, 20, 30, 40, 50, 100, 60],
+        chartLabel: 'Keluar 7 hari',
+      );
+      final s = parseSnapshot(raw)!;
+      expect(s.enriched, isTrue);
+      expect(s.dateLabel, 'Jumat, 18 Des 2026');
+      expect(s.theme, 'dark');
+      expect(s.pLabel, 'TOTAL SALDO');
+      expect(s.pValue, 'Rp2.450.000');
+      expect(s.pMeta, '6 dompet aktif');
+      expect(s.r1Value, '−200 rb');
+      expect(s.r2Value, '850 rb');
+      expect(s.bars, [10, 20, 30, 40, 50, 100, 60]);
+      expect(s.chartLabel, 'Keluar 7 hari');
+      // Kontrak lama tetap ada untuk QS tile + fallback provider.
+      expect(s.text, 'Total aset Rp2.450.000');
+      expect(s.text2, '6 dompet · 2026-12-18');
+    });
+
+    test('snapshot lama: field baru kosong, bars kosong', () {
+      final s = parseSnapshot(
+        '{"date":"2026-10-11","text":"Keluar Rp1","text2":"","masked":0}',
+      )!;
+      expect(s.enriched, isFalse);
+      expect(s.theme, '');
+      expect(s.pValue, '');
+      expect(s.bars, isEmpty);
+    });
+
+    test('mask: nominal asli tidak bocor ke snapshot terstruktur', () {
+      final raw = formatSnapshot(
+        date: '2026-12-18',
+        text: 'Total aset $maskPlaceholder',
+        masked: true,
+        theme: 'light',
+        pLabel: 'TOTAL SALDO',
+        pValue: maskPlaceholder,
+        pMeta: '6 dompet aktif',
+        r1Label: 'HARI INI',
+        r1Value: maskPlaceholder,
+        r2Label: 'BUDGET',
+        r2Value: maskPlaceholder,
+        bars: const [0, 0, 0, 0, 0, 0, 0],
+      );
+      expect(raw, isNot(contains('2450000')));
+      expect(raw, isNot(contains('2.450.000')));
+      expect(parseSnapshot(raw)!.masked, isTrue);
+      expect(parseSnapshot(raw)!.pValue, maskPlaceholder);
+    });
+
+    test('bars: pad nol, clamp, semua nol baseline', () {
+      expect(normalizeWidgetBars([50, 100]), [0, 0, 0, 0, 0, 50, 100]);
+      expect(
+        normalizeWidgetBars([0, 0, 0, 0, 0, 0, 0]),
+        [0, 0, 0, 0, 0, 0, 0],
+      );
+      expect(
+        normalizeWidgetBars([-5, 10, 20, 30, 40, 50, 60, 70]),
+        [14, 29, 43, 57, 71, 86, 100],
+      );
+    });
+
+    test('chart 7 hari menyeberang bulan, hanya keluar', () {
+      final sums = widgetOutByDay(
+        [
+          (date: '2026-11-29', type: 'out', amount: 10000.0),
+          (date: '2026-11-30', type: 'in', amount: 999000.0),
+          (date: '2026-12-01', type: 'out', amount: 30000.0),
+          (date: '2026-12-01', type: 'transfer', amount: 50000.0),
+          (date: '2026-12-05', type: 'out', amount: 20000.0),
+          (date: '2026-12-06', type: 'out', amount: 70000.0),
+          (date: null, type: 'out', amount: 123000.0),
+        ],
+        DateTime(2026, 12, 5),
+      );
+      // 29 Nov s/d 5 Des; 6 Des di luar jendela.
+      expect(sums, [10000, 0, 30000, 0, 0, 0, 20000]);
+    });
+
+    test('label tanggal Indonesia + Inggris', () {
+      expect(widgetDateLabel(DateTime(2026, 12, 18)), 'Jumat, 18 Des 2026');
+      expect(
+        widgetDateLabel(DateTime(2026, 12, 18), english: true),
+        'Friday, 18 Dec 2026',
+      );
+      expect(widgetDateLabel(DateTime(2027, 1, 1)), 'Jumat, 1 Jan 2027');
     });
   });
 }

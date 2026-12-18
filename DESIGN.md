@@ -101,6 +101,18 @@ warna tersisa merah/rust semantik untuk keluar + destruktif.
 E-Money NFC: hero kartu clay + animasi scan (ring denyut, float,
 garis sapu; sukses ring solid + centang; reduce-motion diam).
 
+### Widget Ledger Editorial (2026-12-18, +349)
+
+Tiga widget homescreen 3x2 (Hari Ini/Budget/Saldo) memakai style C
+Ledger Editorial pilihan owner dari mockup FigCraft: permukaan datar
+radius 24 (terang putih/teks hitam, gelap #111111/teks putih mengikuti
+tema app), wordmark + tanggal, medallion kucing clay yang sama,
+hairline, metrik besar kiri, kolom metrik kanan dipisah garis
+vertikal, chart keluar 7 hari tangga abu (bar tertinggi ink), aksi
+− Keluar primer invers / + Masuk / NFC. Nol hijau/emas; merah tidak
+dipakai di widget. Picker membedakan ketiganya lewat label +
+previewLayout.
+
 ## Dials
 
 Dial: ENERGY 1 / RHYTHM 2 / MOTION 1.

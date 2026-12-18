@@ -1254,11 +1254,9 @@ class BerandaScreenState extends State<BerandaScreen> {
         loading = false;
         refreshing = false;
       });
-      _pushTodaySnapshot(txs ?? items);
-      // Fan-out varian widget fase 2 (fire-and-forget, fail-open tiap
-      // penulis; toggle-off no-op di dalam penulis).
-      unawaited(refreshWidgetBudgetSnapshot(orgId).catchError((_) {}));
-      unawaited(refreshWidgetBalanceSnapshot(orgId).catchError((_) {}));
+      // Snapshot widget Ledger Editorial: satu fetch gabungan menulis
+      // Hari Ini + Budget + Saldo (fire-and-forget, fail-open).
+      unawaited(refreshBudgetWidgetSnapshot(orgId).catchError((_) {}));
       DiagLog.write('DIAG Beranda _load done');
     } catch (_) {
       DiagLog.write('DIAG Beranda _load error');
@@ -1504,41 +1502,6 @@ class BerandaScreenState extends State<BerandaScreen> {
       );
     }
     return rows;
-  }
-
-  /// Snapshot widget home: keluar hari ini + sisa budget periode berjalan.
-  /// Ditulis fire-and-forget agar UI tak menunggu IO prefs. Fail-open
-  /// total (2.13.1 FC dari trigger widget di path ini): body sync
-  /// dibungkus try-catch + future tak pernah rethrow ke zone.
-  /// Tanpa channel refresh di sini (hanya jalur simpan) + hanya periode
-  /// berjalan (snapshot widget selalu soal hari ini — periode lampau
-  /// tak berisi transaksi hari ini, jadi jangan dorong angka 0).
-  void _pushTodaySnapshot(List<SaasTransaction> txs) {
-    try {
-      if (!_period().containsToday()) return;
-      final now = DateTime.now();
-      final today =
-          '${now.year.toString().padLeft(4, '0')}-'
-          '${now.month.toString().padLeft(2, '0')}-'
-          '${now.day.toString().padLeft(2, '0')}';
-      var tOut = 0.0;
-      for (final t in txs) {
-        if (t.date != today) continue;
-        if (t.type == 'out') tOut += t.amount;
-      }
-      final left = snapBudgetLeft;
-      unawaited(
-        refreshTodayWidget(
-          date: today,
-          text: tr('wg_out_today').replaceFirst('{m}', amt(tOut)),
-          text2: left == null
-              ? ''
-              : tr('wg_budget_left').replaceFirst('{m}', amt(left)),
-        ).catchError((_) {}),
-      );
-    } catch (_) {
-      // Diam: widget snapshot tak boleh ganggu Beranda.
-    }
   }
 
   /// Lewati: majukan nextDue satu periode tanpa insert.

@@ -204,7 +204,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ValueListenableBuilder<String>(
             valueListenable: themeChoice,
             builder: (context, theme, _) => _ThemeCard(
-                value: theme, onChanged: (v) { setThemeChoice(v); }),
+                value: theme,
+                onChanged: (v) {
+                  setThemeChoice(v);
+                  // Widget mengikuti tema app: tulis ulang snapshot
+                  // (provider baca prefs, tanpa channel native).
+                  unawaited(refreshWidgetSnapshotsForActiveOrg()
+                      .catchError((_) {}));
+                }),
           ),
           const SizedBox(height: SsrSpace.md),
           Container(key: _cardThemeKey, child: const _CardThemeCard()),
@@ -1168,6 +1175,11 @@ class _WidgetCard extends StatelessWidget {
 
   Future<void> _toggle(bool v) async {
     await setWidgetToday(v);
+    if (v) {
+      // Baru dinyalakan: isi snapshot sekarang, jangan tunggu Beranda.
+      unawaited(
+          refreshWidgetSnapshotsForActiveOrg().catchError((_) {}));
+    }
     if (!v) {
       try {
         await clearTodaySnapshot();

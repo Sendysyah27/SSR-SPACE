@@ -1219,6 +1219,507 @@ jobs:
           EOF
       - run: |
           python3 - <<'EOF'
+          import glob, pathlib, re, shutil
+          # Widget Ledger Editorial (+349, style C pilihan Sendy):
+          # timpa provider/layout/info Hari Ini + Budget + Saldo dengan
+          # permukaan datar radius 24 monokrom ikut tema app (snapshot
+          # field theme), medallion kucing clay yang sama, metrik besar
+          # kiri + kolom kanan, chart keluar 7 hari, aksi Keluar/Masuk/NFC.
+          # Label receiver + previewLayout (xml-v31) membedakan picker.
+          # Provider tetap hanya baca prefs; TANPA MethodChannel refresh.
+          mains = glob.glob('android/app/src/main/kotlin/**/MainActivity.*',
+                             recursive=True)
+          mains += glob.glob('android/app/src/main/java/**/MainActivity.*',
+                              recursive=True)
+          assert len(mains) == 1, f'MainActivity tak ketemu: {mains}'
+          pkgdir = pathlib.Path(mains[0]).parent
+          dotted = '.'.join(pkgdir.parts[pkgdir.parts.index('kotlin' if 'kotlin' in pkgdir.parts else 'java') + 1:])
+          assert dotted, 'package kosong'
+          res = pathlib.Path('android/app/src/main/res')
+          draw = res / 'drawable'
+          draw.mkdir(parents=True, exist_ok=True)
+          nodpi = res / 'drawable-nodpi'
+          nodpi.mkdir(parents=True, exist_ok=True)
+          cat_src = pathlib.Path('assets/illustrations/clay_maskot_kucing.png')
+          assert cat_src.exists(), 'aset kucing clay hilang'
+          shutil.copyfile(cat_src, nodpi / 'ssr_widget_cat.png')
+
+          def shape(name, radius, solid, stroke=None):
+              stroke_xml = ''
+              if stroke:
+                  stroke_xml = ('    <stroke android:width="1dp" '
+                                'android:color="' + stroke + '" />\n')
+              (draw / (name + '.xml')).write_text(
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<shape xmlns:android="http://schemas.android.com/apk/res/android"'
+                  ' android:shape="rectangle">\n'
+                  '    <corners android:radius="' + radius + '" />\n'
+                  '    <solid android:color="' + solid + '" />\n'
+                  + stroke_xml + '</shape>\n')
+
+          shape('widget_bg_light', '24dp', '#FFFFFF', '#1F000000')
+          shape('widget_bg_dark', '24dp', '#111111', '#2EFFFFFF')
+          shape('widget_chip_primary_light', '999dp', '#000000')
+          shape('widget_chip_primary_dark', '999dp', '#FFFFFF')
+          shape('widget_chip_light', '999dp', '#F5F5F5', '#14000000')
+          shape('widget_chip_dark', '999dp', '#222222', '#29FFFFFF')
+          shape('widget_bar_on_light', '3dp', '#000000')
+          shape('widget_bar_off_light', '3dp', '#D4D4D4')
+          shape('widget_bar_on_dark', '3dp', '#FFFFFF')
+          shape('widget_bar_off_dark', '3dp', '#333333')
+          (draw / 'widget_cat_bg.xml').write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<shape xmlns:android="http://schemas.android.com/apk/res/android"'
+              ' android:shape="oval">\n'
+              '    <solid android:color="#000000" />\n'
+              '    <stroke android:width="1dp" android:color="#40FFFFFF" />\n'
+              '</shape>\n')
+
+          bars_xml = '\n'.join(
+              '                    <TextView android:id="@+id/wg_bar%d"'
+              ' android:layout_width="6dp" android:layout_height="wrap_content"'
+              ' android:layout_marginEnd="3dp" android:minHeight="4dp"'
+              ' android:text="" android:textSize="1sp"'
+              ' android:includeFontPadding="false"'
+              ' android:background="@drawable/widget_bar_off_light" />' % i
+              for i in range(1, 8))
+
+          layout_tpl = """<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/wg_root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:paddingLeft="14dp" android:paddingRight="14dp"
+              android:paddingTop="10dp" android:paddingBottom="10dp"
+              android:background="@drawable/widget_bg_light">
+              <LinearLayout android:layout_width="match_parent"
+                  android:layout_height="30dp" android:orientation="horizontal"
+                  android:gravity="center_vertical">
+                  <LinearLayout android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1" android:orientation="vertical">
+                      <TextView android:id="@+id/wg_wordmark"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="SSR SPACE" android:textSize="11sp"
+                          android:textStyle="bold" android:letterSpacing="0.18"
+                          android:textColor="#000000" android:maxLines="1" />
+                      <TextView android:id="@+id/wg_date"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="—" android:textSize="10sp"
+                          android:textColor="#525252" android:maxLines="1"
+                          android:ellipsize="end" />
+                  </LinearLayout>
+                  <ImageView android:id="@+id/wg_cat"
+                      android:layout_width="30dp" android:layout_height="30dp"
+                      android:padding="3dp"
+                      android:background="@drawable/widget_cat_bg"
+                      android:src="@drawable/ssr_widget_cat"
+                      android:scaleType="centerInside"
+                      android:contentDescription="SSR SPACE" />
+              </LinearLayout>
+              <View android:id="@+id/wg_hairline"
+                  android:layout_width="match_parent" android:layout_height="1dp"
+                  android:layout_marginTop="5dp" android:layout_marginBottom="6dp"
+                  android:background="#1A000000" />
+              <LinearLayout android:layout_width="match_parent"
+                  android:layout_height="0dp" android:layout_weight="1"
+                  android:orientation="horizontal">
+                  <LinearLayout android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1.9" android:orientation="vertical">
+                      <TextView android:id="@+id/wg_primary_label"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:text="__P_LABEL__" android:textSize="9sp"
+                          android:textStyle="bold" android:letterSpacing="0.14"
+                          android:textColor="#737373" android:maxLines="1"
+                          android:ellipsize="end" />
+                      <TextView android:id="@+id/wg_primary_value"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:text="—" android:textSize="22sp"
+                          android:textStyle="bold" android:textColor="#000000"
+                          android:maxLines="1" android:ellipsize="end"
+                          android:autoSizeTextType="uniform"
+                          android:autoSizeMinTextSize="14sp"
+                          android:autoSizeMaxTextSize="22sp"
+                          android:autoSizeStepGranularity="1sp" />
+                      <TextView android:id="@+id/wg_primary_meta"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:text="Buka app untuk memuat"
+                          android:textSize="11sp" android:textColor="#525252"
+                          android:maxLines="1" android:ellipsize="end" />
+                  </LinearLayout>
+                  <View android:id="@+id/wg_divider"
+                      android:layout_width="1dp" android:layout_height="match_parent"
+                      android:layout_marginLeft="10dp"
+                      android:layout_marginRight="10dp"
+                      android:background="#1A000000" />
+                  <LinearLayout android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1" android:orientation="vertical">
+                      <TextView android:id="@+id/wg_right1_label"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:text="__R1_LABEL__" android:textSize="9sp"
+                          android:textStyle="bold" android:letterSpacing="0.12"
+                          android:textColor="#737373" android:maxLines="1" />
+                      <TextView android:id="@+id/wg_right1_value"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:text="—" android:textSize="14sp"
+                          android:textStyle="bold" android:textColor="#000000"
+                          android:maxLines="1" android:ellipsize="end"
+                          android:autoSizeTextType="uniform"
+                          android:autoSizeMinTextSize="11sp"
+                          android:autoSizeMaxTextSize="14sp"
+                          android:autoSizeStepGranularity="1sp" />
+                      <View android:layout_width="match_parent"
+                          android:layout_height="0dp" android:layout_weight="1" />
+                      <TextView android:id="@+id/wg_right2_label"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:text="__R2_LABEL__" android:textSize="9sp"
+                          android:textStyle="bold" android:letterSpacing="0.12"
+                          android:textColor="#737373" android:maxLines="1" />
+                      <TextView android:id="@+id/wg_right2_value"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:text="—" android:textSize="14sp"
+                          android:textStyle="bold" android:textColor="#000000"
+                          android:maxLines="1" android:ellipsize="end"
+                          android:autoSizeTextType="uniform"
+                          android:autoSizeMinTextSize="11sp"
+                          android:autoSizeMaxTextSize="14sp"
+                          android:autoSizeStepGranularity="1sp" />
+                  </LinearLayout>
+              </LinearLayout>
+              <LinearLayout android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="6dp" android:orientation="horizontal"
+                  android:gravity="bottom">
+                  <LinearLayout android:layout_width="76dp"
+                      android:layout_height="wrap_content"
+                      android:orientation="vertical">
+                      <LinearLayout android:layout_width="match_parent"
+                          android:layout_height="28dp"
+                          android:orientation="horizontal"
+                          android:gravity="bottom">
+          __BARS__
+                      </LinearLayout>
+                      <TextView android:id="@+id/wg_chart_label"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:text="Keluar 7 hari" android:textSize="9sp"
+                          android:textColor="#737373" android:maxLines="1" />
+                  </LinearLayout>
+                  <View android:layout_width="0dp" android:layout_height="1dp"
+                      android:layout_weight="1" />
+                  <TextView android:id="@+id/wg_btn_out"
+                      android:layout_width="wrap_content"
+                      android:layout_height="32dp" android:minWidth="62dp"
+                      android:gravity="center"
+                      android:paddingLeft="10dp" android:paddingRight="10dp"
+                      android:text="− Keluar" android:textSize="11sp"
+                      android:textStyle="bold" android:textColor="#FFFFFF"
+                      android:background="@drawable/widget_chip_primary_light" />
+                  <TextView android:id="@+id/wg_btn_in"
+                      android:layout_width="wrap_content"
+                      android:layout_height="32dp" android:minWidth="62dp"
+                      android:layout_marginLeft="8dp" android:gravity="center"
+                      android:paddingLeft="10dp" android:paddingRight="10dp"
+                      android:text="+ Masuk" android:textSize="11sp"
+                      android:textStyle="bold" android:textColor="#000000"
+                      android:background="@drawable/widget_chip_light" />
+                  <TextView android:id="@+id/wg_btn_nfc"
+                      android:layout_width="wrap_content"
+                      android:layout_height="32dp" android:minWidth="46dp"
+                      android:layout_marginLeft="8dp" android:gravity="center"
+                      android:paddingLeft="10dp" android:paddingRight="10dp"
+                      android:text="NFC" android:textSize="11sp"
+                      android:textStyle="bold" android:textColor="#000000"
+                      android:background="@drawable/widget_chip_light" />
+              </LinearLayout>
+          </LinearLayout>
+          """
+
+          prov_tpl = """package __PKG__;
+
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.res.Configuration;
+          import android.net.Uri;
+          import android.widget.RemoteViews;
+
+          public class __CLS__ extends AppWidgetProvider {
+              @Override
+              public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+                  // Seluruh body try-catch Throwable: satu widget rusak
+                  // tidak boleh menjatuhkan provider. Hanya baca prefs.
+                  try {
+                  if (ids == null || ids.length == 0) return;
+                  String dateLabel = "—";
+                  String theme = "";
+                  String pLabel = "__P_LABEL__";
+                  String pValue = "—";
+                  String pMeta = "Buka app untuk memuat";
+                  String r1Label = "__R1_LABEL__";
+                  String r1Value = "—";
+                  String r2Label = "__R2_LABEL__";
+                  String r2Value = "—";
+                  String chartLabel = "Keluar 7 hari";
+                  int[] bars = new int[7];
+                  try {
+                      SharedPreferences p = c.getSharedPreferences(
+                              "FlutterSharedPreferences", Context.MODE_PRIVATE);
+                      String raw = p.getString("__KEY__", null);
+                      if (raw != null) {
+                          org.json.JSONObject o = new org.json.JSONObject(raw);
+                          theme = o.optString("theme", "");
+                          String pv = o.optString("pValue", "");
+                          if (!pv.isEmpty()) {
+                              dateLabel = o.optString("dateLabel",
+                                      o.optString("date", "—"));
+                              pLabel = o.optString("pLabel", pLabel);
+                              pValue = pv;
+                              pMeta = o.optString("pMeta", "");
+                              r1Label = o.optString("r1Label", r1Label);
+                              r1Value = o.optString("r1Value", "—");
+                              r2Label = o.optString("r2Label", r2Label);
+                              r2Value = o.optString("r2Value", "—");
+                              chartLabel = o.optString("chartLabel", chartLabel);
+                              org.json.JSONArray arr = o.optJSONArray("bars");
+                              if (arr != null) {
+                                  for (int i = 0; i < 7 && i < arr.length(); i++) {
+                                      bars[i] = Math.max(0, Math.min(100,
+                                              arr.optInt(i, 0)));
+                                  }
+                              }
+                          } else {
+                              // Snapshot lama: text/text2 apa adanya.
+                              String text = o.optString("text", "");
+                              if (!text.isEmpty()) {
+                                  dateLabel = o.optString("date", "—");
+                                  pValue = text;
+                                  pMeta = o.optString("text2", "");
+                              }
+                          }
+                      }
+                  } catch (Throwable ignored) {
+                  }
+                  boolean night = (c.getResources().getConfiguration().uiMode
+                          & Configuration.UI_MODE_NIGHT_MASK)
+                          == Configuration.UI_MODE_NIGHT_YES;
+                  boolean dark = "dark".equals(theme)
+                          || (!"light".equals(theme) && night);
+                  int ink = dark ? 0xFFFFFFFF : 0xFF000000;
+                  int sub = dark ? 0xFFA3A3A3 : 0xFF525252;
+                  int faint = dark ? 0xFFA3A3A3 : 0xFF737373;
+                  int hair = dark ? 0x24FFFFFF : 0x1A000000;
+                  float density = c.getResources()
+                          .getDisplayMetrics().density;
+                  int maxBar = 0;
+                  for (int b : bars) maxBar = Math.max(maxBar, b);
+                  int[] barIds = {R.id.wg_bar1, R.id.wg_bar2, R.id.wg_bar3,
+                      R.id.wg_bar4, R.id.wg_bar5, R.id.wg_bar6, R.id.wg_bar7};
+                  for (int id : ids) {
+                      RemoteViews v = new RemoteViews(
+                              c.getPackageName(), R.layout.__LAYOUT__);
+                      v.setInt(R.id.wg_root, "setBackgroundResource",
+                              dark ? R.drawable.widget_bg_dark
+                                   : R.drawable.widget_bg_light);
+                      v.setTextViewText(R.id.wg_date, dateLabel);
+                      v.setTextViewText(R.id.wg_primary_label, pLabel);
+                      v.setTextViewText(R.id.wg_primary_value, pValue);
+                      v.setTextViewText(R.id.wg_primary_meta, pMeta);
+                      v.setTextViewText(R.id.wg_right1_label, r1Label);
+                      v.setTextViewText(R.id.wg_right1_value, r1Value);
+                      v.setTextViewText(R.id.wg_right2_label, r2Label);
+                      v.setTextViewText(R.id.wg_right2_value, r2Value);
+                      v.setTextViewText(R.id.wg_chart_label, chartLabel);
+                      v.setTextColor(R.id.wg_wordmark, ink);
+                      v.setTextColor(R.id.wg_date, sub);
+                      v.setTextColor(R.id.wg_primary_label, faint);
+                      v.setTextColor(R.id.wg_primary_value, ink);
+                      v.setTextColor(R.id.wg_primary_meta, sub);
+                      v.setTextColor(R.id.wg_right1_label, faint);
+                      v.setTextColor(R.id.wg_right1_value, ink);
+                      v.setTextColor(R.id.wg_right2_label, faint);
+                      v.setTextColor(R.id.wg_right2_value, ink);
+                      v.setTextColor(R.id.wg_chart_label, faint);
+                      v.setInt(R.id.wg_hairline, "setBackgroundColor", hair);
+                      v.setInt(R.id.wg_divider, "setBackgroundColor", hair);
+                      v.setInt(R.id.wg_btn_out, "setBackgroundResource",
+                              dark ? R.drawable.widget_chip_primary_dark
+                                   : R.drawable.widget_chip_primary_light);
+                      v.setTextColor(R.id.wg_btn_out,
+                              dark ? 0xFF000000 : 0xFFFFFFFF);
+                      int chip = dark ? R.drawable.widget_chip_dark
+                                      : R.drawable.widget_chip_light;
+                      v.setInt(R.id.wg_btn_in, "setBackgroundResource", chip);
+                      v.setInt(R.id.wg_btn_nfc, "setBackgroundResource", chip);
+                      v.setTextColor(R.id.wg_btn_in, ink);
+                      v.setTextColor(R.id.wg_btn_nfc, ink);
+                      for (int i = 0; i < 7; i++) {
+                          int hDp = 4 + (bars[i] * 24 / 100);
+                          v.setInt(barIds[i], "setMinHeight",
+                                  Math.round(hDp * density));
+                          boolean on = maxBar > 0 && bars[i] == maxBar;
+                          v.setInt(barIds[i], "setBackgroundResource",
+                                  dark ? (on ? R.drawable.widget_bar_on_dark
+                                             : R.drawable.widget_bar_off_dark)
+                                       : (on ? R.drawable.widget_bar_on_light
+                                             : R.drawable.widget_bar_off_light));
+                      }
+                      try {
+                          Intent launch = c.getPackageManager()
+                                  .getLaunchIntentForPackage(c.getPackageName());
+                          if (launch != null) {
+                              PendingIntent pi = PendingIntent.getActivity(
+                                      c, 0, launch,
+                                      PendingIntent.FLAG_UPDATE_CURRENT
+                                              | PendingIntent.FLAG_IMMUTABLE);
+                              v.setOnClickPendingIntent(R.id.wg_root, pi);
+                          }
+                      } catch (Throwable ignored) {
+                      }
+                      String[] uris = {"ssrspace://quick-entry?type=out",
+                          "ssrspace://quick-entry?type=in",
+                          "ssrspace://nfc-scan"};
+                      int[] btns = {R.id.wg_btn_out, R.id.wg_btn_in,
+                          R.id.wg_btn_nfc};
+                      for (int i = 0; i < 3; i++) {
+                          try {
+                              Intent qi = new Intent(Intent.ACTION_VIEW,
+                                      Uri.parse(uris[i]));
+                              qi.setPackage(c.getPackageName());
+                              PendingIntent pi = PendingIntent.getActivity(
+                                      c, i + 1, qi,
+                                      PendingIntent.FLAG_UPDATE_CURRENT
+                                              | PendingIntent.FLAG_IMMUTABLE);
+                              v.setOnClickPendingIntent(btns[i], pi);
+                          } catch (Throwable ignored) {
+                          }
+                      }
+                      try {
+                          m.updateAppWidget(id, v);
+                      } catch (Throwable ignored) {
+                      }
+                  }
+                  } catch (Throwable ignored) {
+                  }
+              }
+          }
+          """
+
+          widgets = (
+              ('TodayWidgetProvider', 'today_widget',
+               'flutter.widget_snapshot', 'SSR Hari Ini',
+               'KELUAR HARI INI', 'SALDO', 'BUDGET',
+               'Keluar hari ini, saldo, dan sisa budget'),
+              ('BudgetWidgetProvider', 'budget_widget',
+               'flutter.widget_snapshot_budget', 'SSR Budget',
+               'SISA BUDGET', 'HARI INI', 'SALDO',
+               'Sisa budget bulan ini dan status pace'),
+              ('BalanceWidgetProvider', 'balance_widget',
+               'flutter.widget_snapshot_balance', 'SSR Saldo',
+               'TOTAL SALDO', 'HARI INI', 'BUDGET',
+               'Total saldo semua dompet'),
+          )
+          laydir = res / 'layout'
+          laydir.mkdir(parents=True, exist_ok=True)
+          xmldir = res / 'xml'
+          xmldir.mkdir(parents=True, exist_ok=True)
+          xml31 = res / 'xml-v31'
+          xml31.mkdir(parents=True, exist_ok=True)
+          for cls, layout, key, label, pl, r1, r2, desc in widgets:
+              src = (prov_tpl.replace('__PKG__', dotted)
+                     .replace('__CLS__', cls).replace('__KEY__', key)
+                     .replace('__LAYOUT__', layout)
+                     .replace('__P_LABEL__', pl)
+                     .replace('__R1_LABEL__', r1)
+                     .replace('__R2_LABEL__', r2))
+              assert 'MethodChannel' not in src, cls + ' bocor channel'
+              (pkgdir / (cls + '.java')).write_text(src)
+              lay = (layout_tpl.replace('__P_LABEL__', pl)
+                     .replace('__R1_LABEL__', r1)
+                     .replace('__R2_LABEL__', r2)
+                     .replace('__BARS__', bars_xml))
+              (laydir / (layout + '.xml')).write_text(lay)
+              (xmldir / (layout + '_info.xml')).write_text(
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<appwidget-provider'
+                  ' xmlns:android="http://schemas.android.com/apk/res/android"\n'
+                  '    android:minWidth="180dp"\n'
+                  '    android:minHeight="140dp"\n'
+                  '    android:updatePeriodMillis="1800000"\n'
+                  '    android:initialLayout="@layout/' + layout + '"\n'
+                  '    android:previewImage="@drawable/ssr_widget_cat"\n'
+                  '    android:resizeMode="horizontal"\n'
+                  '    android:widgetCategory="home_screen" />\n')
+              (xml31 / (layout + '_info.xml')).write_text(
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<appwidget-provider'
+                  ' xmlns:android="http://schemas.android.com/apk/res/android"\n'
+                  '    android:minWidth="180dp"\n'
+                  '    android:minHeight="140dp"\n'
+                  '    android:targetCellWidth="3"\n'
+                  '    android:targetCellHeight="2"\n'
+                  '    android:updatePeriodMillis="1800000"\n'
+                  '    android:initialLayout="@layout/' + layout + '"\n'
+                  '    android:previewLayout="@layout/' + layout + '"\n'
+                  '    android:description="' + desc + '"\n'
+                  '    android:resizeMode="horizontal"\n'
+                  '    android:widgetCategory="home_screen" />\n')
+
+          m = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          s = m.read_text()
+          for cls, layout, key, label, pl, r1, r2, desc in widgets:
+              pat = re.compile(
+                  r'(<receiver android:name="\.' + cls + r'")'
+                  r'(?:\s+android:label="[^"]*")?')
+              assert pat.search(s), cls + ' receiver tak ketemu'
+              s = pat.sub(r'\1 android:label="' + label + '"', s, count=1)
+          m.write_text(s)
+          t = m.read_text()
+          for cls, layout, key, label, pl, r1, r2, desc in widgets:
+              assert 'android:label="' + label + '"' in t, label + ' hilang'
+              assert '@xml/' + layout + '_info' in t, layout + ' info hilang'
+              fs = (pkgdir / (cls + '.java')).read_text()
+              for needle in ('wg_primary_value', 'wg_bar7', 'wg_btn_out',
+                             'wg_btn_in', 'wg_btn_nfc', 'widget_bg_dark',
+                             'widget_bg_light', key,
+                             'ssrspace://quick-entry?type=out',
+                             'ssrspace://quick-entry?type=in',
+                             'ssrspace://nfc-scan', 'FLAG_IMMUTABLE'):
+                  assert needle in fs, cls + ' kehilangan: ' + needle
+              ls = (laydir / (layout + '.xml')).read_text()
+              for needle in ('wg_cat', 'ssr_widget_cat', 'wg_hairline',
+                             'wg_divider', 'wg_chart_label', pl, r1, r2):
+                  assert needle in ls, layout + ' kehilangan: ' + needle
+              assert 'previewLayout="@layout/' + layout + '"' in (
+                  xml31 / (layout + '_info.xml')).read_text()
+              assert 'targetCellWidth="3"' in (
+                  xml31 / (layout + '_info.xml')).read_text()
+          assert (nodpi / 'ssr_widget_cat.png').exists()
+          # Monokrom: semua hex drawable widget harus R==G==B.
+          for f in draw.glob('widget_*.xml'):
+              for hx in re.findall(r'#(?:[0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})',
+                                   f.read_text()):
+                  assert hx[0:2].lower() == hx[2:4].lower() == hx[4:6].lower(), \
+                      f.name + ' warna non-monokrom #' + hx
+          print('widget ledger editorial inject ok:', dotted)
+          EOF
+      - run: |
+          python3 - <<'EOF'
           import glob, pathlib
           # Trampoline NFC (Task 5): NfcTapActivity menangkap
           # ACTION_TECH_DISCOVERED lalu membuka deep-link
