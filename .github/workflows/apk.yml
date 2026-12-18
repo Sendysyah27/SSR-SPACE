@@ -543,7 +543,15 @@ jobs:
           assert len(mains) == 1, f'MainActivity tak ketemu: {mains}'
           pkgdir = pathlib.Path(mains[0]).parent
           dotted = '.'.join(pkgdir.parts[pkgdir.parts.index('kotlin' if 'kotlin' in pkgdir.parts else 'java') + 1:])
-          prov = pkgdir / 'TodayWidgetProvider.java'
+          # +351: file .java generate WAJIB di src/main/java, BUKAN
+          # folder kotlin MainActivity — kotlinc baca .java untuk
+          # simbol tapi tak emit bytecode-nya dan javac tak melihat
+          # folder kotlin, jadi kelasnya hilang dari dex
+          # (ClassNotFoundException provider, terbukti stack trace
+          # HP Sendy 19 Des 02:37 WIB).
+          jdir = pathlib.Path('android/app/src/main/java') / pathlib.Path(*dotted.split('.'))
+          jdir.mkdir(parents=True, exist_ok=True)
+          prov = jdir / 'TodayWidgetProvider.java'
           prov.write_text('''package %s;
 
           import android.app.PendingIntent;
@@ -610,7 +618,7 @@ jobs:
               }
           }
           ''' % dotted)
-          tile = pkgdir / 'SsrQsTile.java'
+          tile = jdir / 'SsrQsTile.java'
           tile.write_text('''package %s;
 
           import android.content.SharedPreferences;
@@ -720,7 +728,7 @@ jobs:
           t = m.read_text()
           assert 'TodayWidgetProvider' in t, 'receiver widget hilang'
           assert 'SsrQsTile' in t, 'qs tile hilang'
-          assert (pkgdir / 'TodayWidgetProvider.java').exists()
+          assert (jdir / 'TodayWidgetProvider.java').exists()
           # --- +351: SsrApp crash capture in-app ---
           # +350 widget load tapi dialog "has stopped" tiap menerapkan
           # widget; stack trace tak terjangkau (bugreport MIUI ter-debloat,
@@ -730,7 +738,7 @@ jobs:
           # UncaughtExceptionHandler menulis stack lengkap ke
           # getExternalFilesDir(null)/ssr_crash.log (append, tanpa izin)
           # dan coba /sdcard/ssr_crash.log, lalu chain ke handler default.
-          app_cls = pkgdir / 'SsrApp.java'
+          app_cls = jdir / 'SsrApp.java'
           app_cls.write_text('''package %s;
 
           import java.io.File;
@@ -810,7 +818,7 @@ jobs:
           print('SsrApp.java ok')
 
 
-          assert (pkgdir / 'SsrQsTile.java').exists()
+          assert (jdir / 'SsrQsTile.java').exists()
           assert lay.exists() and info.exists()
           print('widget+qs-tile inject ok:', dotted)
           EOF
@@ -840,6 +848,14 @@ jobs:
           assert len(mains) == 1, f'MainActivity tak ketemu: {mains}'
           pkgdir = pathlib.Path(mains[0]).parent
           dotted = '.'.join(pkgdir.parts[pkgdir.parts.index('kotlin' if 'kotlin' in pkgdir.parts else 'java') + 1:])
+          # +351: file .java generate WAJIB di src/main/java, BUKAN
+          # folder kotlin MainActivity — kotlinc baca .java untuk
+          # simbol tapi tak emit bytecode-nya dan javac tak melihat
+          # folder kotlin, jadi kelasnya hilang dari dex
+          # (ClassNotFoundException provider, terbukti stack trace
+          # HP Sendy 19 Des 02:37 WIB).
+          jdir = pathlib.Path('android/app/src/main/java') / pathlib.Path(*dotted.split('.'))
+          jdir.mkdir(parents=True, exist_ok=True)
           assert dotted, 'package kosong'
           prov_tpl = '''package __PKG__;
 
@@ -953,7 +969,7 @@ jobs:
               src = src.replace('__LAYOUT__', layout)
               src = src.replace('__KEY__', key)
               assert 'MethodChannel' not in src, cls + ' bocor channel'
-              (pkgdir / (cls + '.java')).write_text(src)
+              (jdir / (cls + '.java')).write_text(src)
           wg_layout = '''<?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:id="@+id/wg_root"
@@ -1016,7 +1032,7 @@ jobs:
           for layout in ('budget_widget', 'balance_widget'):
               (xmldir / (layout + '_info.xml')).write_text(
                   info_tpl.replace('__LAYOUT__', layout))
-          tp = pkgdir / 'TodayWidgetProvider.java'
+          tp = jdir / 'TodayWidgetProvider.java'
           assert tp.exists(), 'TodayWidgetProvider.java hilang (step widget?)'
           ts = tp.read_text()
           if 'import android.net.Uri;' not in ts:
@@ -1068,7 +1084,7 @@ jobs:
               '''
               ts = ts.replace(anchor, btns + anchor, 1)
               tp.write_text(ts)
-          tile = pkgdir / 'SsrQsTile.java'
+          tile = jdir / 'SsrQsTile.java'
           assert tile.exists(), 'SsrQsTile.java hilang (step widget?)'
           tile.write_text('''package __QS_PKG__;
 
@@ -1212,7 +1228,7 @@ jobs:
           assert t.count('<uses-permission') == perm_before, \
               'permission baru bocor'
           for cls in ('BudgetWidgetProvider', 'BalanceWidgetProvider'):
-              f = pkgdir / (cls + '.java')
+              f = jdir / (cls + '.java')
               assert f.exists(), cls + ' hilang'
               fs = f.read_text()
               for needle in ('setOnClickPendingIntent', 'setPackage',
@@ -1279,6 +1295,14 @@ jobs:
           assert len(mains) == 1, f'MainActivity tak ketemu: {mains}'
           pkgdir = pathlib.Path(mains[0]).parent
           dotted = '.'.join(pkgdir.parts[pkgdir.parts.index('kotlin' if 'kotlin' in pkgdir.parts else 'java') + 1:])
+          # +351: file .java generate WAJIB di src/main/java, BUKAN
+          # folder kotlin MainActivity — kotlinc baca .java untuk
+          # simbol tapi tak emit bytecode-nya dan javac tak melihat
+          # folder kotlin, jadi kelasnya hilang dari dex
+          # (ClassNotFoundException provider, terbukti stack trace
+          # HP Sendy 19 Des 02:37 WIB).
+          jdir = pathlib.Path('android/app/src/main/java') / pathlib.Path(*dotted.split('.'))
+          jdir.mkdir(parents=True, exist_ok=True)
           assert dotted, 'package kosong'
           res = pathlib.Path('android/app/src/main/res')
           draw = res / 'drawable'
@@ -1702,7 +1726,7 @@ jobs:
                      .replace('__R1_LABEL__', r1)
                      .replace('__R2_LABEL__', r2))
               assert 'MethodChannel' not in src, cls + ' bocor channel'
-              (pkgdir / (cls + '.java')).write_text(src)
+              (jdir / (cls + '.java')).write_text(src)
               lay = (layout_tpl.replace('__P_LABEL__', pl)
                      .replace('__R1_LABEL__', r1)
                      .replace('__R2_LABEL__', r2)
@@ -1750,7 +1774,7 @@ jobs:
                   + label + '" android:exported="true">') in t, \
                   cls + ' receiver belum exported=true'
               assert '@xml/' + layout + '_info' in t, layout + ' info hilang'
-              fs = (pkgdir / (cls + '.java')).read_text()
+              fs = (jdir / (cls + '.java')).read_text()
               for needle in ('wg_primary_value', 'wg_bar7', 'wg_btn_out',
                              'wg_btn_in', 'wg_btn_nfc', 'widget_bg_dark',
                              'widget_bg_light', key,
@@ -1809,6 +1833,14 @@ jobs:
           assert len(mains) == 1, f'MainActivity tak ketemu: {mains}'
           pkgdir = pathlib.Path(mains[0]).parent
           dotted = '.'.join(pkgdir.parts[pkgdir.parts.index('kotlin' if 'kotlin' in pkgdir.parts else 'java') + 1:])
+          # +351: file .java generate WAJIB di src/main/java, BUKAN
+          # folder kotlin MainActivity — kotlinc baca .java untuk
+          # simbol tapi tak emit bytecode-nya dan javac tak melihat
+          # folder kotlin, jadi kelasnya hilang dari dex
+          # (ClassNotFoundException provider, terbukti stack trace
+          # HP Sendy 19 Des 02:37 WIB).
+          jdir = pathlib.Path('android/app/src/main/java') / pathlib.Path(*dotted.split('.'))
+          jdir.mkdir(parents=True, exist_ok=True)
           assert dotted, 'package kosong'
           xmldir = pathlib.Path('android/app/src/main/res/xml')
           xmldir.mkdir(parents=True, exist_ok=True)
@@ -1820,7 +1852,7 @@ jobs:
               <tech-list><tech>android.nfc.tech.MifareClassic</tech></tech-list>
           </resources>
           ''')
-          tap = pkgdir / 'NfcTapActivity.java'
+          tap = jdir / 'NfcTapActivity.java'
           tap.write_text('''package __PKG__;
           import android.app.Activity;
           import android.content.Intent;
@@ -3060,6 +3092,10 @@ jobs:
               '-dontwarn com.google.mlkit.vision.text.japanese.**\n'
               '-dontwarn com.google.mlkit.vision.text.korean.**\n'
               '-keep class io.flutter.plugins.sharedpreferences.** { *; }\n'
+              # +351 belt-and-braces: kelas native generate app sendiri
+              # (provider widget/QS tile/NfcTapActivity/SsrApp) jangan
+              # pernah di-strip/di-rename R8.
+              '-keep class com.ssr.space.ssr_space.** { *; }\n'
           )
           existing = rules.read_text() if rules.exists() else ''
           missing = [ln for ln in want.splitlines(keepends=True)
@@ -3089,6 +3125,7 @@ jobs:
           assert 'proguard-rules.pro' in t, 'proguard wiring gagal'
           assert 'com.google.mlkit' in rules.read_text()
           assert 'io.flutter.plugins.sharedpreferences' in rules.read_text()
+          assert 'com.ssr.space.ssr_space' in rules.read_text()
           print('mlkit+shared_preferences proguard ok:', target)
           EOF
       - name: Gate catch senyap (audit P1-5)
@@ -3110,6 +3147,31 @@ jobs:
           SSR_KEYSTORE_PASS: ${{ secrets.SSR_KEYSTORE_PASS }}
           SSR_KEY_ALIAS: ${{ secrets.SSR_KEY_ALIAS }}
           SSR_KEY_PASS: ${{ secrets.SSR_KEY_PASS }}
+      - name: Assert kelas native generate ada di dex (+351)
+        run: |
+          python3 - <<'EOF'
+          import pathlib, zipfile
+          # +351: provider widget/QS tile/NfcTapActivity/SsrApp pernah
+          # hilang total dari dex (file .java di folder kotlin) ->
+          # ClassNotFoundException saat widget diterapkan. Assertion ini
+          # WAJIB merah bila kelasnya hilang lagi.
+          apk = pathlib.Path(
+              'build/app/outputs/flutter-apk/app-arm64-v8a-release.apk')
+          assert apk.exists(), 'APK arm64 tak ketemu'
+          blob = b''
+          with zipfile.ZipFile(apk) as z:
+              dexes = [n for n in z.namelist()
+                       if n.startswith('classes') and n.endswith('.dex')]
+              assert dexes, 'classes*.dex tak ada di APK'
+              for n in dexes:
+                  blob += z.read(n)
+          for cls in ('TodayWidgetProvider', 'BudgetWidgetProvider',
+                      'BalanceWidgetProvider', 'SsrQsTile',
+                      'NfcTapActivity', 'SsrApp'):
+              assert cls.encode() in blob, cls + \
+                  ' HILANG dari dex (.java generate harus di src/main/java)'
+              print('dex ok:', cls)
+          EOF
       - name: Size report
         run: |
           ls -lh build/app/outputs/flutter-apk/
