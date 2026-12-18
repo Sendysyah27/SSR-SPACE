@@ -1640,6 +1640,16 @@ jobs:
           xmldir.mkdir(parents=True, exist_ok=True)
           xml31 = res / 'xml-v31'
           xml31.mkdir(parents=True, exist_ok=True)
+          values = res / 'values'
+          values.mkdir(parents=True, exist_ok=True)
+          # android:description wajib reference, bukan literal.
+          (values / 'widget_strings.xml').write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<resources>\n'
+              + chr(10).join(
+                  '    <string name="' + lay + '_desc">' + d + '</string>'
+                  for _c, lay, _k, _l, _p, _r1, _r2, d in widgets)
+              + '\n</resources>\n')
           for cls, layout, key, label, pl, r1, r2, desc in widgets:
               src = (prov_tpl.replace('__PKG__', dotted)
                      .replace('__CLS__', cls).replace('__KEY__', key)
@@ -1676,7 +1686,7 @@ jobs:
                   '    android:updatePeriodMillis="1800000"\n'
                   '    android:initialLayout="@layout/' + layout + '"\n'
                   '    android:previewLayout="@layout/' + layout + '"\n'
-                  '    android:description="' + desc + '"\n'
+                  '    android:description="@string/' + layout + '_desc"\n'
                   '    android:resizeMode="horizontal"\n'
                   '    android:widgetCategory="home_screen" />\n')
 
