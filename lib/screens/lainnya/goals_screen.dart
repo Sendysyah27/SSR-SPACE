@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:uuid/uuid.dart';
 import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/services/billing_service.dart';
-import 'package:ssr_space/services/category_icons.dart';
+import 'package:ssr_space/widgets/category_clay_icon.dart';
 import 'package:ssr_space/services/category_meta.dart';
 import 'package:ssr_space/services/currency.dart';
 import 'package:ssr_space/services/goal_forecast.dart';
@@ -428,7 +427,7 @@ class _GoalCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              SvgPicture.asset(svgForCategory(g.icon), height: 32),
+              CategoryClayIcon(category: g.icon, size: 38),
               const SizedBox(width: SsrSpace.sm),
               Expanded(
                 child: Text(

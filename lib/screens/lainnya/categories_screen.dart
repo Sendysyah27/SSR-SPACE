@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:ssr_space/services/app_categories.dart';
 import 'package:ssr_space/services/category_icons.dart';
 import 'package:ssr_space/services/category_meta.dart';
@@ -9,16 +8,18 @@ import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/primary_button.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
+import 'package:ssr_space/widgets/category_clay_icon.dart';
 
-/// Palet 12 warna kategori (dikurasi, bukan color wheel bebas).
-/// Slot 0..2 memakai varian ledger yang hidup di kedua mode
-/// (primary/error/gold; dulu emerald/rust/gold);
-/// urutan slot tetap sehingga indeks tersimpan tidak bergeser makna.
+/// Palet 12 slot kategori hitam-putih (+345): tangga abu murni
+/// ikut tema; urutan slot tetap sehingga indeks tersimpan tidak
+/// bergeser makna posisi.
 List<Color> _metaPalette(BuildContext context) {
   return List<Color>.generate(12, (i) => metaSlotColor(context, i));
 }
 
-/// Ikon terkurasi untuk picker (kunci = nama field AppIcons).
+/// Ikon terkurasi untuk picker (kunci meta -> tile clay +345;
+/// kunci lama topup/income/transfer/wallet tetap terbaca sebagai
+/// Lainnya, tidak ditawarkan lagi agar tak ada tile kembar).
 const _kMetaIcons = <String>[
   'food',
   'transport',
@@ -27,41 +28,8 @@ const _kMetaIcons = <String>[
   'health',
   'education',
   'entertainment',
-  'topup',
-  'income',
-  'transfer',
-  'wallet',
   'categoryFallback',
 ];
-
-IconData _metaIconData(String key) {
-  switch (key) {
-    case 'food':
-      return AppIcons.food;
-    case 'transport':
-      return AppIcons.transport;
-    case 'shopping':
-      return AppIcons.shopping;
-    case 'bills':
-      return AppIcons.bills;
-    case 'health':
-      return AppIcons.health;
-    case 'education':
-      return AppIcons.education;
-    case 'entertainment':
-      return AppIcons.entertainment;
-    case 'topup':
-      return AppIcons.topup;
-    case 'income':
-      return AppIcons.income;
-    case 'transfer':
-      return AppIcons.transfer;
-    case 'wallet':
-      return AppIcons.wallet;
-    default:
-      return AppIcons.categoryFallback;
-  }
-}
 
 /// Atur daftar kategori global: tambah, hapus, simpan, kembalikan bawaan.
 /// Dipakai form catat dan saran kategori.
@@ -200,11 +168,16 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         borderRadius: BorderRadius.circular(SsrRadius.chip),
                         border: Border.all(
                           color: k == cur.icon
-                              ? Theme.of(ctx).colorScheme.primary
+                              ? Theme.of(ctx).colorScheme.onSurface
                               : Theme.of(ctx).colorScheme.outline,
+                          width: k == cur.icon ? 2 : 1,
                         ),
                       ),
-                      child: DuoIcon(_metaIconData(k)),
+                      child: CategoryClayIcon(
+                        category: null,
+                        metaIcon: k,
+                        size: 46,
+                      ),
                     ),
                   ),
               ],
@@ -222,9 +195,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = dark ? Colors.white : Colors.black;
     return Scaffold(
       appBar: AppBar(
-        leading: const SsrBackButton(),
+        leading: SsrBackButton(color: fg),
         title: Text(tr('o_cats')),
       ),
       body: ListView(
@@ -240,9 +215,16 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           const SizedBox(height: SsrSpace.md),
           _AddRow(controller: addC, onAdd: _add),
           const SizedBox(height: SsrSpace.md),
-          PrimaryButton(label: tr('save'), loading: saving, onPressed: _save),
+          PrimaryButton(
+            label: tr('save'),
+            loading: saving,
+            onPressed: _save,
+            backgroundColor: fg,
+            foregroundColor: dark ? Colors.black : Colors.white,
+          ),
           TextButton(
             onPressed: () => setState(() => items = [...kDefaultCategories]),
+            style: TextButton.styleFrom(foregroundColor: fg),
             child: Text(tr('c_reset')),
           ),
         ],
@@ -293,9 +275,9 @@ class _CatCard extends StatelessWidget {
   }
 }
 
-/// Satu baris kategori: dot warna + badge ikon + nama + hapus.
-/// Badge ikon WYSIWYG: resolusi sama persis dengan TxRow (meta lokal
-/// -> svg kustom + warna; tanpa meta -> svg kata kunci + tint primer).
+/// Satu baris kategori: dot abu + tile clay + nama + hapus.
+/// Tile WYSIWYG: resolusi sama persis dengan TxRow (meta lokal ->
+/// kunci ikon kustom; tanpa meta -> kata kunci nama kategori).
 class _CatRow extends StatelessWidget {
   final String name;
   final CatMeta? meta;
@@ -314,11 +296,8 @@ class _CatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = meta;
-    final base = m == null
-        ? Theme.of(context).colorScheme.primary
-        : metaSlotColor(context, m.color);
-    final svg = m == null ? svgForCategory(name) : svgForMetaIcon(m.icon);
-    final dot = m == null ? metaSlotColor(context, 7) : base;
+    final dot = metaSlotColor(context, m?.color ?? 7);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       children: [
         InkWell(
@@ -329,6 +308,10 @@ class _CatRow extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: dot,
+              border: Border.all(
+                color: (dark ? Colors.white : Colors.black)
+                    .withValues(alpha: 0.25),
+              ),
             ),
           ),
         ),
@@ -336,20 +319,10 @@ class _CatRow extends StatelessWidget {
         InkWell(
           onTap: () => onIcon(name),
           borderRadius: BorderRadius.circular(11),
-          child: Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: base.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Center(
-              child: SvgPicture.asset(
-                svg,
-                width: 19,
-                colorFilter: ColorFilter.mode(base, BlendMode.srcIn),
-              ),
-            ),
+          child: CategoryClayIcon(
+            category: name,
+            metaIcon: m?.icon,
+            size: 38,
           ),
         ),
         Expanded(
@@ -365,7 +338,10 @@ class _CatRow extends StatelessWidget {
           ),
         ),
         IconButton(
-          icon: const DuoIcon(AppIcons.trash),
+          icon: DuoIcon(
+            AppIcons.trash,
+            color: dark ? Colors.white : Colors.black,
+          ),
           tooltip: tr('tx_delete'),
           onPressed: onDelete,
         ),
@@ -394,7 +370,21 @@ class _AddRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: SsrSpace.sm),
-        IconButton.filled(icon: const DuoIcon(AppIcons.add), onPressed: onAdd),
+        IconButton.filled(
+          icon: DuoIcon(
+            AppIcons.add,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.black
+                : Colors.white,
+          ),
+          style: IconButton.styleFrom(
+            backgroundColor:
+                Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black,
+          ),
+          onPressed: onAdd,
+        ),
       ],
     );
   }

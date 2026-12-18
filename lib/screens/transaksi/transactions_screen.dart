@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/services/app_settings.dart';
-import 'package:ssr_space/services/category_icons.dart';
 import 'package:ssr_space/services/tx_filter.dart';
 import 'package:ssr_space/theme/cool_icons.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
@@ -529,7 +528,7 @@ class _TxHistorySection {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: SsrSpace.lg),
       child: TransactionItem(
-        iconSvg: svgForCategory(t.category),
+        category: t.category ?? '',
         tint: tint,
         title: title,
         date: date,

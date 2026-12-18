@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:ssr_space/widgets/category_clay_icon.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 
 /// Baris transaksi gaya referensi TAHAP 3 (baru, belum dipakai layar).
@@ -7,8 +7,8 @@ import 'package:ssr_space/theme/dribbble_tokens.dart';
 /// Ikon kategori dalam kotak membulat pastel + nama + tanggal, nominal
 /// tabular rata kanan (hijau masuk / merah keluar).
 class TransactionItem extends StatelessWidget {
-  /// Path aset SVG ikon kategori (lihat svgForCategory).
-  final String iconSvg;
+  /// Nama kategori untuk tile clay hitam-putih (+345).
+  final String category;
 
   /// Warna ikon di atas kotak pastel (kotak = warna 14% alpha).
   final Color tint;
@@ -32,7 +32,7 @@ class TransactionItem extends StatelessWidget {
 
   const TransactionItem({
     super.key,
-    required this.iconSvg,
+    required this.category,
     required this.tint,
     required this.title,
     required this.date,
@@ -41,13 +41,6 @@ class TransactionItem extends StatelessWidget {
     this.neutral = false,
     this.onTap,
   });
-
-  /// Cerahkan tint di dark mode agar ikon tetap terbaca.
-  /// Light mode: tint asli (identik seperti sebelumnya).
-  Color _adaptiveTint(BuildContext context, Color tint) {
-    if (Theme.of(context).brightness != Brightness.dark) return tint;
-    return Color.lerp(tint, Colors.white, 0.35) ?? tint;
-  }
 
   /// Warna nominal sadar-tema: teks makna uang mengikuti primer /
   /// destruktif per tema (fill success/error hanya untuk grafik).
@@ -59,7 +52,6 @@ class TransactionItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = _adaptiveTint(context, this.tint);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -70,22 +62,7 @@ class TransactionItem extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: tint.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Center(
-                  child: SvgPicture.asset(
-                    iconSvg,
-                    width: 20,
-                    height: 20,
-                    colorFilter: ColorFilter.mode(tint, BlendMode.srcIn),
-                  ),
-                ),
-              ),
+              CategoryClayIcon(category: category, size: 38),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

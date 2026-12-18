@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:csv/csv.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,6 +28,7 @@ import 'package:ssr_space/services/report_xlsx.dart';
 import 'package:ssr_space/services/xlsx_layout.dart';
 import 'package:ssr_space/services/reports_topn.dart';
 import 'package:ssr_space/services/category_icons.dart';
+import 'package:ssr_space/widgets/category_clay_icon.dart';
 import 'package:ssr_space/services/transaction_service.dart';
 import 'package:ssr_space/services/transfer_detect.dart';
 import 'package:ssr_space/services/tx_day_group.dart';
@@ -1173,7 +1173,6 @@ class _RecapRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final pastel = catTileFor(context, name);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(13),
@@ -1184,25 +1183,7 @@ class _RecapRow extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: pastel.bg,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Center(
-                    child: SvgPicture.asset(
-                      svgForCategory(name),
-                      width: 18,
-                      height: 18,
-                      colorFilter: ColorFilter.mode(
-                        pastel.fg,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                  ),
-                ),
+                CategoryClayIcon(category: name, size: 38),
                 const SizedBox(width: SsrSpace.sm),
                 Expanded(
                   child: Text(

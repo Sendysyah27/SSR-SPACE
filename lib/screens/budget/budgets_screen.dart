@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/mask.dart';
@@ -13,7 +12,7 @@ import 'package:ssr_space/services/plan_limits.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/services/today_widget.dart';
 import 'package:ssr_space/services/category_meta.dart';
-import 'package:ssr_space/services/category_icons.dart';
+import 'package:ssr_space/widgets/category_clay_icon.dart';
 import 'package:ssr_space/services/app_categories.dart';
 import 'package:ssr_space/services/saving.dart';
 import 'package:ssr_space/services/month.dart';
@@ -24,7 +23,6 @@ import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/app_typography.dart';
-import 'package:ssr_space/theme/category_emoji.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/theme/glass.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
@@ -850,25 +848,7 @@ class _BudgetCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: catTileFor(context, b.category).bg,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Center(
-                  child: SvgPicture.asset(
-                    svgForCategory(b.category),
-                    width: 18,
-                    height: 18,
-                    colorFilter: ColorFilter.mode(
-                      catTileFor(context, b.category).fg,
-                      BlendMode.srcIn,
-                    ),
-                  ),
-                ),
-              ),
+              CategoryClayIcon(category: b.category, size: 38),
               const SizedBox(width: SsrSpace.sm),
               Expanded(
                 child: Column(
@@ -1207,7 +1187,7 @@ class _BudgetAddSheetState extends State<_BudgetAddSheet> {
               decoration: InputDecoration(labelText: tr('b_f_cat')),
               items: [
                 for (final c in widget.options)
-                  DropdownMenuItem(value: c, child: Text('${categoryEmoji(c)} $c')),
+                  DropdownMenuItem(value: c, child: Text(c)),
               ],
               onChanged: (v) => setState(() => _cat = v),
             ),

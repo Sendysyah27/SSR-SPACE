@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:ssr_space/services/category_icons.dart';
 import 'package:ssr_space/services/category_meta.dart';
 import 'package:ssr_space/services/brand_icon.dart';
@@ -17,8 +16,8 @@ import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
 import 'package:ssr_space/widgets/brand_icon.dart';
+import 'package:ssr_space/widgets/category_clay_icon.dart';
 import 'package:ssr_space/widgets/wallet_art.dart';
-import 'package:ssr_space/theme/category_emoji.dart';
 import 'package:ssr_space/theme/tokens.dart';
 import 'package:ssr_space/widgets/premium/glass_sheet.dart';
 import 'package:ssr_space/services/receipt_scan_parse.dart';
@@ -115,8 +114,8 @@ class TxRow extends StatelessWidget {
   }
 
   /// Tile ikon kategori: logo brand asli menang bila brand terdeteksi
-  /// dari catatan/kategori; selain itu meta kustom user, lalu tile
-  /// kategori sadar tema `catTileFor` dengan ikon `svgForCategory`.
+  /// dari catatan/kategori; selain itu tile clay hitam-putih
+  /// [CategoryClayIcon] (meta kustom user menang atas kata kunci).
   /// Kategori kosong = tile arah (masuk/keluar/transfer) bertint
   /// warna nominal, supaya SETIAP baris selalu punya tile seukuran.
   Widget _tile(BuildContext context, double size) {
@@ -149,36 +148,10 @@ class TxRow extends StatelessWidget {
       valueListenable: categoryMeta,
       builder: (context, metas, _) {
         final meta = metas[cat];
-        final Color bg;
-        final Color fg;
-        final String svg;
-        if (meta != null) {
-          fg = metaSlotColor(context, meta.color);
-          bg = fg.withValues(alpha: 0.14);
-          svg = svgForMetaIcon(meta.icon);
-        } else {
-          final t = catTileFor(context, cat);
-          bg = t.bg;
-          fg = t.fg;
-          svg = svgForCategory(cat);
-        }
-        return Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(SsrRadius.tile),
-          ),
-          child: Center(
-            child: SvgPicture.asset(
-              svg,
-              width: size / 2,
-              height: size / 2,
-              colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),
-              errorBuilder: (_, _, _) =>
-                  DuoIcon(iconForCategory(cat), size: size / 2, color: fg),
-            ),
-          ),
+        return CategoryClayIcon(
+          category: cat,
+          metaIcon: meta?.icon,
+          size: size,
         );
       },
     );
@@ -360,7 +333,7 @@ class TxRow extends StatelessWidget {
     if (tx.category != null && tx.category!.isNotEmpty) {
       chips.add(
         StatusChip(
-          label: "${categoryEmoji(tx.category!)} ${tx.category!}",
+          label: tx.category!,
           tone: StatusTone.neutral,
         ),
       );

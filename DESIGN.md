@@ -68,6 +68,18 @@ hari berisi net harian. Token, radius, dan warna uang tidak berubah;
 varian poster hanya di Beranda pada rilis ini, layar lain memakai baris
 default. Bottom nav shell dan seksi Beranda lain tidak berubah.
 
+### Kartu debit + clay hitam-putih (2026-12-18, +345)
+
+Permukaan uang utama hitam-putih mengikuti tema (perintah owner,
+gelap DAN terang): kartu surplus Beranda adalah kartu debit datar
+(gelap hitam/teks putih, terang putih/teks hitam, serif Fraunces,
+maskot kucing clay, gelombang halus, nol hijau), daftar Dompet
+tumpukan kartu vertikal overlap dengan logo brand monokrom di
+lingkaran pojok kanan atas, ikon app kucing clay lingkaran latar
+hitam, dan 10 ikon kategori clay hitam-putih varian per tema di
+semua permukaan kategori. Warna arti uang di luar permukaan ini
+tidak berubah.
+
 ## Dials
 
 Dial: ENERGY 1 / RHYTHM 2 / MOTION 1.

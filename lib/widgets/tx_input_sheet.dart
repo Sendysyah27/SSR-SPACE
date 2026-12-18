@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/models/wallet.dart';
@@ -12,7 +11,7 @@ import 'package:ssr_space/services/app_categories.dart';
 import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/services/budget_alert_notify.dart';
 import 'package:ssr_space/services/guest_store.dart';
-import 'package:ssr_space/services/category_icons.dart';
+import 'package:ssr_space/widgets/category_clay_icon.dart';
 import 'package:ssr_space/services/category_meta.dart';
 import 'package:ssr_space/services/currency.dart';
 import 'package:ssr_space/services/offline_cache.dart';
@@ -1488,21 +1487,7 @@ class _CatCell extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: DribTokens.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Center(
-                child: SvgPicture.asset(
-                  svgForCategory(label),
-                  width: 20,
-                  colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),
-                ),
-              ),
-            ),
+            CategoryClayIcon(category: label, size: 36),
             const SizedBox(width: SsrSpace.sm),
             Expanded(
               child: Text(

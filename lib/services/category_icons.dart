@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:ssr_space/theme/app_icons.dart';
-import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/cool_icons.dart';
 
 IconData iconForCategory(String? category) {
@@ -116,36 +115,17 @@ String svgForMetaIcon(String key) {
   }
 }
 
-/// Palet 8 warna kategori (sama persis dengan picker layar kategori).
-/// Slot 0..2 ikut tema (primary/error/gold), sisanya fixed.
+/// Palet 12 slot kategori hitam-putih (+345): tangga abu murni,
+/// urutan dibalik di tema gelap agar slot awal tetap kontras.
+/// Indeks tersimpan user tidak bergeser makna posisi.
 Color metaSlotColor(BuildContext context, int index) {
-  final scheme = Theme.of(context).colorScheme;
-  switch (index) {
-    case 0:
-      return scheme.primary;
-    case 1:
-      return scheme.error;
-    case 2:
-      return AppColors.gold;
-    case 3:
-      return const Color(0xFF2563EB);
-    case 4:
-      return const Color(0xFF0D9488); // teal (ganti ungu)
-    case 5:
-      return const Color(0xFFE07B39); // oranye (ganti pink)
-    case 6:
-      return const Color(0xFF65A30D);
-    case 8:
-      return const Color(0xFF0891B2); // cyan
-    case 9:
-      return const Color(0xFF1F3C88); // navy
-    case 10:
-      return const Color(0xFFD9541E); // oranye tua
-    case 11:
-      return const Color(0xFF14957F); // hijau teal
-    default:
-      return const Color(0xFF64748B);
-  }
+  const shades = <int>[
+    0, 36, 64, 92, 120, 148, 168, 188, 204, 218, 230, 242,
+  ];
+  final i = index < 0 ? 0 : (index >= shades.length ? shades.length - 1 : index);
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final v = dark ? 255 - shades[i] : shades[i];
+  return Color.fromARGB(255, v, v, v);
 }
 
 /// Pasangan pastel (latar + ikon) per kategori ala mockup Batch 287:
@@ -197,16 +177,87 @@ Color metaSlotColor(BuildContext context, int index) {
   return (bg: const Color(0xFFD6E7FF), fg: const Color(0xFF2E6BE6));
 }
 
-/// Pasangan warna tile kategori sadar tema: terang = pastel
-/// [catPastelFor] apa adanya; gelap = tint gelap dari warna ikon +
-/// ikon diterangkan, supaya tile menyatu dengan permukaan gelap
-/// (bukan "lubang terang" pastel di layar hitam).
+/// Pasangan warna tile kategori hitam-putih sadar tema (+345):
+/// terang tile abu muda ikon hitam, gelap tile charcoal ikon putih.
+/// (Tile clay sendiri sudah membawa latar sheet-nya; pasangan ini
+/// untuk permukaan yang masih butuh warna tile/ikon polos.)
 ({Color bg, Color fg}) catTileFor(BuildContext context, String? category) {
-  final p = catPastelFor(category);
-  if (Theme.of(context).brightness != Brightness.dark) return p;
-  final hsl = HSLColor.fromColor(p.fg);
-  final fg = hsl
-      .withLightness((hsl.lightness + 0.22).clamp(0.0, 0.80))
-      .toColor();
-  return (bg: p.fg.withValues(alpha: 0.20), fg: fg);
+  if (Theme.of(context).brightness == Brightness.dark) {
+    return (bg: const Color(0xFF2C2C2E), fg: Colors.white);
+  }
+  return (bg: const Color(0xFFF2F2F7), fg: Colors.black);
+}
+
+/// Kunci ikon clay kategori (+345): 10 kategori bawaan persis urutan
+/// sheet generate. Kata kunci mengikuti [svgForCategory], dengan
+/// pulsa/internet dicek sebelum tagihan (tile sendiri di sheet).
+/// Custom/tak dikenal (termasuk gaji/transfer/topup) -> 'lainnya'.
+String clayKeyForCategory(String? category) {
+  final c = (category ?? '').toLowerCase();
+  if (c.contains('makan') ||
+      c.contains('minum') ||
+      c.contains('jajan') ||
+      c.contains('kuliner') ||
+      c.contains('kopi')) {
+    return 'makanan';
+  }
+  if (c.contains('transport') ||
+      c.contains('bensin') ||
+      c.contains('parkir') ||
+      c.contains('ojek') ||
+      c.contains('tol')) {
+    return 'transportasi';
+  }
+  if (c.contains('belanja')) return 'belanja';
+  if (c.contains('pulsa') || c.contains('internet') || c.contains('wifi')) {
+    return 'pulsa';
+  }
+  if (c.contains('tagihan') ||
+      c.contains('listrik') ||
+      c.contains('air') ||
+      c.contains('kuota')) {
+    return 'tagihan';
+  }
+  if (c.contains('sehat') || c.contains('obat') || c.contains('dokter')) {
+    return 'kesehatan';
+  }
+  if (c.contains('pendidikan') ||
+      c.contains('didik') ||
+      c.contains('sekolah') ||
+      c.contains('kuliah') ||
+      c.contains('kursus') ||
+      c.contains('buku')) {
+    return 'pendidikan';
+  }
+  if (c.contains('hiburan') ||
+      c.contains('film') ||
+      c.contains('game') ||
+      c.contains('musik')) {
+    return 'hiburan';
+  }
+  if (c.contains('tabungan') || c.contains('saving')) return 'tabungan';
+  return 'lainnya';
+}
+
+/// Path aset clay kategori: varian gelap di tema gelap, terang di
+/// tema terang. Tile ikut sheet (abu muda / charcoal), grayscale murni.
+String clayAssetForCategory(String? category, {required bool dark}) {
+  final key = clayKeyForCategory(category);
+  return 'assets/illustrations/clay_cat_${key}_${dark ? 'dark' : 'light'}.png';
+}
+
+/// Aset clay untuk kunci ikon kustomisasi user (picker kategori).
+/// Kunci di luar 10 tile clay jatuh ke Lainnya (tag).
+String clayAssetForMetaIcon(String key, {required bool dark}) {
+  final clayKey = switch (key) {
+    'food' => 'makanan',
+    'transport' => 'transportasi',
+    'shopping' => 'belanja',
+    'bills' => 'tagihan',
+    'health' => 'kesehatan',
+    'education' => 'pendidikan',
+    'entertainment' => 'hiburan',
+    _ => 'lainnya',
+  };
+  return 'assets/illustrations/clay_cat_${clayKey}_${dark ? 'dark' : 'light'}.png';
 }

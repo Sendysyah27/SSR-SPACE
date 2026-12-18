@@ -71,6 +71,7 @@ import 'package:ssr_space/widgets/tx_detail_sheet.dart';
 import 'package:ssr_space/theme/tokens.dart';
 import 'package:ssr_space/widgets/premium/premium_section_header.dart';
 import 'package:ssr_space/widgets/tx_type_selector.dart';
+import 'package:ssr_space/widgets/debit_card.dart';
 
 /// Cache memori TTL 60 dtk untuk limit budget bulan berjalan — pola
 /// [WalletCache]. Beranda satu-satunya pemakai; diisi sesudah fetch,
@@ -207,17 +208,6 @@ Future<GamificationStatus?> _gamificationCached(
   final s = await fetchGamification(orgId);
   if (s != null) _GamificationCache.store(orgId, s);
   return s;
-}
-
-/// Gradient hero kartu saldo sesuai [cardTheme] — pemetaan sama dengan
-/// BalanceCard._gradientFor (widget restyle itu tak dipakai layar mana
-/// pun; hero Beranda kini jadi konsumen tema ini). Teks di atasnya
-/// selalu DribTokens.onNavy.
-LinearGradient _heroGradient(String themeId) {
-  if (themeId == 'ocean') return DribTokens.oceanDeep;
-  if (themeId == 'midnight') return DribTokens.midnightBlue;
-  if (themeId == 'steel') return DribTokens.steelBlue;
-  return DribTokens.balanceGradient;
 }
 
 class BerandaScreen extends StatefulWidget {
@@ -2324,15 +2314,11 @@ class BerandaScreenState extends State<BerandaScreen> {
     return rows;
   }
 
-  /// Hero Paper Ledger: satu permukaan terangkat, nominal sebagai fokus.
-  /// Data & copy tidak berubah (surplus/defisit, selisih, pctOut, bar share).
-  /// Hero gradient sesuai tema kartu saldo (temuan #2, opsi B):
-  /// latar gradient navy/ocean/midnight/steel dari [cardTheme],
-  /// teks selalu DribTokens.onNavy (kontras aman di semua varian —
-  /// keempat gradient gelap, di light maupun dark mode; di dark mode
-  /// border + bayangan memisahkan kartu dari latar). Data & copy
-  /// tidak berubah (surplus/defisit, selisih, pctOut, bar share).
-  /// Sheet rincian Masuk/Keluar kini query sendiri per tipe (#5).
+  /// Kartu debit datar hitam-putih (+345): permukaan SURPLUS periode
+  /// aktif di bawah pill periode. Gelap kartu hitam teks putih,
+  /// terang kartu putih teks hitam. Data/copy/hitungan sama persis
+  /// (surplus/defisit, selisih, pctOut, bar share, sheet Masuk/Keluar,
+  /// ketuk nominal ke Laporan); hanya permukaan yang berganti.
   Widget _surplusCard(
     double totalIn,
     double totalOut,
@@ -2340,209 +2326,28 @@ class BerandaScreenState extends State<BerandaScreen> {
     double inShare,
     int? pctOut,
   ) {
-    final theme = Theme.of(context);
     final positive = surplus >= 0;
-    // Teks terang di atas gradient gelap (bukan warna tema terang).
-    const moneyIn = Color(0xFF5FCBB0);
-    const moneyOut = Color(0xFFE88A79);
-    final share = inShare < 0 ? 0.0 : (inShare > 1 ? 1.0 : inShare);
-    return ValueListenableBuilder<String>(
-      valueListenable: cardTheme,
-      builder: (context, themeId, _) {
-        const onGrad = DribTokens.onNavy;
-        final onGradDim = onGrad.withValues(alpha: 0.75);
-        final onGradFaint = onGrad.withValues(alpha: 0.25);
-        return Container(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-          decoration: BoxDecoration(
-            gradient: _heroGradient(themeId),
-            borderRadius: BorderRadius.circular(SsrRadius.hero),
-            border: Border.all(
-              color: theme.brightness == Brightness.dark
-                  ? Ind.glassBorderD
-                  : Ind.glassBorderL,
-            ),
-            boxShadow: DribTokens.cardShadow,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                (positive ? tr('beranda_surplus') : tr('beranda_defisit'))
-                    .toUpperCase(),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: onGradDim,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.1,
-                ),
-              ),
-              const SizedBox(height: 6),
-              GestureDetector(
-                onTap: widget.onLaporan == null
-                    ? null
-                    : () => widget.onLaporan!(),
-                behavior: widget.onLaporan == null
-                    ? null
-                    : HitTestBehavior.opaque,
-                child: AnimatedAmount(
-                  value: surplus,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -1.2,
-                    height: 1.15,
-                    color: onGrad,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                tr('beranda_diff').replaceFirst('{m}', _periodLower()),
-                textAlign: TextAlign.center,
-                style:
-                    theme.textTheme.bodySmall?.copyWith(color: onGradDim),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                _periodLabel(),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: onGradDim,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Container(height: 1, color: onGradFaint),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _heroFlowCard(
-                      tr('tx_in'),
-                      totalIn,
-                      AppIcons.arrowDown,
-                      moneyIn,
-                      labelColor: onGradDim,
-                      onTap: () => _showHeroTxSheet('in'),
-                    ),
-                  ),
-                  const SizedBox(width: SsrSpace.sm),
-                  Expanded(
-                    child: _heroFlowCard(
-                      tr('tx_out'),
-                      totalOut,
-                      AppIcons.arrowUp,
-                      moneyOut,
-                      labelColor: onGradDim,
-                      onTap: () => _showHeroTxSheet('out'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: SizedBox(
-                  height: 4,
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: ColoredBox(color: onGradFaint),
-                      ),
-                      Positioned.fill(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween<double>(begin: share, end: share),
-                            duration:
-                                SsrMotion.dur(context, SsrMotion.standard),
-                            curve: SsrMotion.enter,
-                            builder: (context, v, _) => FractionallySizedBox(
-                              widthFactor: v.clamp(0.0, 1.0),
-                              heightFactor: 1,
-                              child: const ColoredBox(color: moneyIn),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (pctOut != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  tr('beranda_vs_out').replaceFirst(
-                      '{p}', '${pctOut >= 0 ? '+' : ''}$pctOut'),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: onGradDim),
-                ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  /// Kartu masuk/keluar di hero ala poster: tile ikon tint di atas,
-  /// label kecil, nominal berwarna tabular. Tap membuka sheet rincian.
-  Widget _heroFlowCard(
-    String label,
-    double value,
-    IconData icon,
-    Color tint, {
-    VoidCallback? onTap,
-    Color? labelColor,
-  }) {
-    final theme = Theme.of(context);
-    return SsrPressable(
-      onTap: onTap,
-      wide: true,
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(SsrRadius.card),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: tint.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(SsrRadius.tile),
-              ),
-              child: Center(child: DuoIcon(icon, size: 16, color: tint)),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                  color:
-                      labelColor ?? theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 3),
-            AnimatedAmount(
-              value: value,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
-                color: tint,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
-        ),
-      ),
+    final holder = (orgName.trim().isEmpty || orgName.trim() == '-')
+        ? 'SENDY SYAH'
+        : orgName.trim();
+    return DebitSurplusCard(
+      surplus: surplus,
+      totalIn: totalIn,
+      totalOut: totalOut,
+      inShare: inShare,
+      label: positive ? tr('beranda_surplus') : tr('beranda_defisit'),
+      diffLabel: tr('beranda_diff').replaceFirst('{m}', _periodLower()),
+      periodLabel: _periodLabel(),
+      pctLabel: pctOut == null
+          ? null
+          : tr('beranda_vs_out')
+              .replaceFirst('{p}', '${pctOut >= 0 ? '+' : ''}$pctOut'),
+      inLabel: tr('tx_in'),
+      outLabel: tr('tx_out'),
+      holderName: holder,
+      onAmountTap: widget.onLaporan == null ? null : () => widget.onLaporan!(),
+      onInTap: () => _showHeroTxSheet('in'),
+      onOutTap: () => _showHeroTxSheet('out'),
     );
   }
 }

@@ -6,8 +6,7 @@ import 'package:ssr_space/models/wallet_balance.dart';
 import 'package:ssr_space/services/app_categories.dart';
 import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/services/budget_alert_notify.dart';
-import 'package:ssr_space/services/category_icons.dart';
-import 'package:ssr_space/services/category_meta.dart';
+import 'package:ssr_space/widgets/category_clay_icon.dart';
 import 'package:ssr_space/services/currency.dart';
 import 'package:ssr_space/services/plan_limits.dart';
 import 'package:ssr_space/services/receipt_kind.dart';
@@ -464,11 +463,6 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
       if (hits.isNotEmpty) return hits;
     }
     return rest;
-  }
-
-  Color _catColor(BuildContext context, String cat, int index) {
-    final metaIdx = categoryMeta.value[cat]?.color ?? (index % 12);
-    return metaSlotColor(context, metaIdx);
   }
 
   void _switchType(String t) {
@@ -1109,7 +1103,6 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
         itemBuilder: (_, i) {
           final c = cats[i];
           final selected = c == _cat;
-          final full = _catColor(context, c, i);
           return GestureDetector(
             onTap: () => setState(() {
               _cat = c;
@@ -1123,17 +1116,15 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
                     width: 58,
                     height: 58,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: selected
-                          ? full
-                          : full.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(17),
+                      border: Border.all(
+                        color: selected
+                            ? scheme.onSurface
+                            : Colors.transparent,
+                        width: 2,
+                      ),
                     ),
-                    alignment: Alignment.center,
-                    child: DuoIcon(
-                      iconForCategory(c),
-                      size: 26,
-                      color: selected ? Colors.white : full,
-                    ),
+                    child: CategoryClayIcon(category: c, size: 54),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -1161,7 +1152,7 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
   Widget _subChips(BuildContext context, ColorScheme scheme) {
     final opts = _subOptions();
     if (opts.isEmpty) return const SizedBox.shrink();
-    final accent = _catColor(context, _cat, _cats.indexOf(_cat));
+    final accent = scheme.onSurface;
     return SizedBox(
       height: 40,
       child: ListView.separated(
@@ -1189,7 +1180,7 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: selected ? Colors.white : scheme.onSurfaceVariant,
+                  color: selected ? scheme.surface : scheme.onSurfaceVariant,
                 ),
               ),
             ),

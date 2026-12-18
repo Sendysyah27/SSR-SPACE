@@ -1,5 +1,19 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.25+345
+
+1. Kartu surplus Beranda kini kartu debit datar hitam-putih SSR SPACE: gelap kartu hitam teks putih, terang kartu putih teks hitam, lengkap maskot kucing clay, chip, dan pola gelombang halus. Angka surplus, Masuk/Keluar, dan persen tetap dinamis mengikuti periode Hari/Minggu/Bulan/Tahun/Kalender dan ikut tersamar saat nominal disembunyikan.
+2. Daftar Dompet kini tumpukan kartu vertikal yang saling tumpang tindih: strip atas tiap kartu terlihat untuk diketuk masuk detail, kartu terbawah tampil penuh dengan saldo, logo dompet di lingkaran pojok kanan atas hitam-putih mengikuti tema.
+3. Ikon aplikasi baru: kucing clay berkacamata dalam lingkaran di latar hitam, termasuk ikon adaptif dan monokrom.
+4. Sepuluh ikon kategori bawaan kini clay hitam-putih (varian gelap dan terang) di halaman Kategori, pemilih kategori, daftar transaksi, budget, laporan, dan target nabung. Halaman Kategori full hitam-putih; tambah/hapus/simpan/kembalikan bawaan tetap sama.
+
+## What's new in 2.88.25+345
+
+1. The Home surplus card is now a flat black-and-white SSR SPACE debit card: black card with white text in dark mode, white card with black text in light mode, with the clay cat mascot, chip, and a subtle wave pattern. Surplus, In/Out, and percent stay dynamic across Day/Week/Month/Year/Calendar periods and follow Hide amounts.
+2. The Wallet list is now a vertical overlapping card stack: each card's top strip stays visible and tappable into its detail, the front card shows in full with its balance, and the wallet logo sits in a black-and-white circle at the top right.
+3. New app icon: the clay cat with glasses in a circle on black, including adaptive and monochrome icons.
+4. The ten default category icons are now black-and-white clay (dark and light variants) across Categories, the category picker, transaction lists, budgets, reports, and savings goals. The Categories page is fully black-and-white; add/delete/save/reset behave exactly as before.
+
 ## Yang baru di 2.88.24+344
 
 1. Layar Profil kini full hitam-putih mengikuti mode gelap dan terang: kartu, chip Pro, chip pelacakan, dan sakelar Samarkan nominal tidak lagi hijau.

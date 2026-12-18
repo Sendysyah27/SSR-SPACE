@@ -25,7 +25,7 @@ import 'package:ssr_space/widgets/restyle/donut_chart.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 import 'package:ssr_space/widgets/state_views.dart';
-import 'package:ssr_space/widgets/wallet_row.dart';
+import 'package:ssr_space/widgets/wallet_card_stack.dart';
 
 class WalletsScreen extends StatefulWidget {
   final SessionService? session;
@@ -483,7 +483,9 @@ class _CurrencyField extends StatelessWidget {
     );
   }
 }
-/// Kartu daftar dompet: satu WalletRow per dompet, dipisah Divider.
+/// Daftar dompet: tumpukan kartu debit vertikal overlap (+345),
+/// strip atas tiap kartu terlihat untuk diketuk, kartu terbawah
+/// tampil penuh. Ketuk = detail persis perilaku lama.
 class _WalletListCard extends StatelessWidget {
   final List<Wallet> items;
   final String Function(String type) typeLabelOf;
@@ -499,39 +501,25 @@ class _WalletListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Satu kartu grup berisi semua WalletRow, separator inset antar
-    // baris (mekanisme Task 3), tanpa separator setelah baris terakhir.
-    return DribCard(
-      margin: const EdgeInsets.only(bottom: SsrSpace.md),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 6,
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
-            WalletRow(
-              name: items[i].name,
-              type: items[i].type,
-              typeLabel: typeLabelOf(items[i].type),
-              balanceText: balanceTextOf(items[i].id),
-              onTap: () async {
-                final r = await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => WalletDetailScreen(
-                      wallet: items[i],
-                      balanceText: balanceTextOf(items[i].id),
-                      typeLabel: typeLabelOf(items[i].type),
-                    ),
-                  ),
-                );
-                if (r == true) await onChanged();
-              },
+    return Padding(
+      padding: const EdgeInsets.only(bottom: SsrSpace.md),
+      child: WalletCardStack(
+        items: items,
+        typeLabelOf: typeLabelOf,
+        balanceTextOf: balanceTextOf,
+        onTap: (wallet) async {
+          final r = await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => WalletDetailScreen(
+                wallet: wallet,
+                balanceText: balanceTextOf(wallet.id),
+                typeLabel: typeLabelOf(wallet.type),
+              ),
             ),
-          ],
-        ],
+          );
+          if (r == true) await onChanged();
+        },
       ),
     );
   }

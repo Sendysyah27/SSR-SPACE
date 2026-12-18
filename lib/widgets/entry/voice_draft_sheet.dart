@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ssr_space/models/wallet.dart';
-import 'package:ssr_space/services/category_icons.dart';
+import 'package:ssr_space/widgets/category_clay_icon.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
@@ -237,12 +237,33 @@ class _VoiceDraftBodyState extends State<VoiceDraftBody> {
     );
   }
 
+  Widget _catChip(String? category, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: color.withValues(alpha: 0.13),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CategoryClayIcon(category: category, size: 20),
+          const SizedBox(width: 6),
+          Text(
+            category ?? '-',
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final d = widget.draft;
-    final catColor =
-        metaSlotColor(context, (d.category ?? '').hashCode.abs() % 12);
+    final catColor = scheme.onSurface;
     final dt = d.dateTime;
     final ymd =
         '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
@@ -318,7 +339,7 @@ class _VoiceDraftBodyState extends State<VoiceDraftBody> {
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
-                          _circle(iconForCategory(d.category), catColor),
+                          CategoryClayIcon(category: d.category, size: 56),
                         ],
                       ),
                     ),
@@ -347,11 +368,7 @@ class _VoiceDraftBodyState extends State<VoiceDraftBody> {
                             d.walletName ?? '-',
                             walletColor,
                           ),
-                          _chip(
-                            iconForCategory(d.category),
-                            d.category ?? '-',
-                            catColor,
-                          ),
+                          _catChip(d.category, catColor),
                         ],
                       ),
                     ),
