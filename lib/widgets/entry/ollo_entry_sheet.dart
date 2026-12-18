@@ -6,6 +6,7 @@ import 'package:ssr_space/models/wallet_balance.dart';
 import 'package:ssr_space/services/app_categories.dart';
 import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/services/budget_alert_notify.dart';
+import 'package:ssr_space/services/category_meta.dart';
 import 'package:ssr_space/widgets/category_clay_icon.dart';
 import 'package:ssr_space/services/currency.dart';
 import 'package:ssr_space/services/plan_limits.dart';

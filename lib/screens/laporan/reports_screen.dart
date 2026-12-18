@@ -1223,7 +1223,11 @@ class _RecapRow extends StatelessWidget {
                 backgroundColor: theme.brightness == Brightness.dark
                     ? Ind.fillD
                     : Ind.fillL,
-                valueColor: AlwaysStoppedAnimation<Color>(pastel.fg),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                    theme.brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black),
+
               ),
             ),
           ],
