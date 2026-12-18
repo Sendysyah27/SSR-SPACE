@@ -1347,7 +1347,7 @@ jobs:
           bars_xml = '\n'.join(
               '                    <TextView android:id="@+id/wg_bar%d"'
               ' android:layout_width="6dp" android:layout_height="wrap_content"'
-              ' android:layout_marginEnd="3dp" android:minHeight="4dp"'
+              ' android:layout_marginEnd="3dp" android:minHeight="4dp" android:layout_gravity="bottom"'
               ' android:text="" android:textSize="1sp"'
               ' android:includeFontPadding="false"'
               ' android:background="@drawable/widget_bar_off_light" />' % i
@@ -1797,6 +1797,8 @@ jobs:
               _bad = [t for t in _tags if t not in _allowed]
               assert not _bad, layout + ' elemen tak didukung RemoteViews: ' + str(_bad)
               assert 'autoSize' not in ls, layout + ' autoSize dilarang di widget'
+              assert ls.count('android:layout_gravity="bottom"') >= 7, \
+                  layout + ' bar chart tanpa layout_gravity bottom'
               _methods = re.findall(r'setInt\([^,]+,\s*"([A-Za-z]+)"', fs)
               _ok_methods = {'setBackgroundResource', 'setBackgroundColor',
                              'setMinHeight'}
@@ -1817,6 +1819,429 @@ jobs:
                   assert hx[0:2].lower() == hx[2:4].lower() == hx[4:6].lower(), \
                       f.name + ' warna non-monokrom #' + hx
           print('widget ledger editorial inject ok:', dotted)
+          EOF
+      - run: |
+          python3 - <<'EOF'
+          import glob, pathlib, re, shutil
+          # Widget Catat Cepat (+352, style C Split Duo pilihan Sendy):
+          # separuh kiri invers primer = Bicara (asisten suara), separuh
+          # kanan permukaan = Scan Struk, divider hairline tengah,
+          # radius 28, monokrom ikut tema + bahasa app. Ikon datar aset
+          # generate AI (assets/illustrations/widget_*.png) -> nodpi.
+          # Provider hanya baca prefs tema/bahasa; TANPA MethodChannel.
+          mains = glob.glob('android/app/src/main/kotlin/**/MainActivity.*',
+                             recursive=True)
+          mains += glob.glob('android/app/src/main/java/**/MainActivity.*',
+                              recursive=True)
+          assert len(mains) == 1, f'MainActivity tak ketemu: {mains}'
+          pkgdir = pathlib.Path(mains[0]).parent
+          dotted = '.'.join(pkgdir.parts[pkgdir.parts.index('kotlin' if 'kotlin' in pkgdir.parts else 'java') + 1:])
+          # +351: .java generate WAJIB src/main/java, bukan folder kotlin.
+          jdir = pathlib.Path('android/app/src/main/java') / pathlib.Path(*dotted.split('.'))
+          jdir.mkdir(parents=True, exist_ok=True)
+          assert dotted, 'package kosong'
+          res = pathlib.Path('android/app/src/main/res')
+          draw = res / 'drawable'
+          draw.mkdir(parents=True, exist_ok=True)
+          nodpi = res / 'drawable-nodpi'
+          nodpi.mkdir(parents=True, exist_ok=True)
+          for name in ('mic_black', 'mic_white', 'scan_black', 'scan_white'):
+              src = pathlib.Path('assets/illustrations/widget_' + name + '.png')
+              assert src.exists(), 'aset ikon datar hilang: ' + str(src)
+              shutil.copyfile(src, nodpi / ('ssr_widget_' + name + '.png'))
+
+          def shape(name, radius, solid, stroke=None):
+              stroke_xml = ''
+              if stroke:
+                  stroke_xml = ('    <stroke android:width="1dp" '
+                                'android:color="' + stroke + '" />\n')
+              (draw / (name + '.xml')).write_text(
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<shape xmlns:android="http://schemas.android.com/apk/res/android"'
+                  ' android:shape="rectangle">\n'
+                  '    <corners android:radius="' + radius + '" />\n'
+                  '    <solid android:color="' + solid + '" />\n'
+                  + stroke_xml + '</shape>\n')
+
+          # Permukaan kanan + separuh kiri invers; sudut luar radius 28,
+          # sisi tengah rata (ditutup divider + bentuk separuh).
+          shape('widget_catat_bg_light', '28dp', '#FFFFFF', '#1F000000')
+          shape('widget_catat_bg_dark', '28dp', '#111111', '#2EFFFFFF')
+          (draw / 'widget_catat_left_light.xml').write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<shape xmlns:android="http://schemas.android.com/apk/res/android"'
+              ' android:shape="rectangle">\n'
+              '    <corners android:topLeftRadius="28dp"'
+              ' android:bottomLeftRadius="28dp"'
+              ' android:topRightRadius="0dp"'
+              ' android:bottomRightRadius="0dp" />\n'
+              '    <solid android:color="#000000" />\n</shape>\n')
+          (draw / 'widget_catat_left_dark.xml').write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<shape xmlns:android="http://schemas.android.com/apk/res/android"'
+              ' android:shape="rectangle">\n'
+              '    <corners android:topLeftRadius="28dp"'
+              ' android:bottomLeftRadius="28dp"'
+              ' android:topRightRadius="0dp"'
+              ' android:bottomRightRadius="0dp" />\n'
+              '    <solid android:color="#FFFFFF" />\n</shape>\n')
+
+          wave_xml = '\n'.join(
+              '                        <TextView android:id="@+id/ct_wave%d"' % (i + 1) +
+              ' android:layout_width="4dp"'
+              ' android:layout_height="%ddp"'
+              ' android:layout_marginLeft="2dp"'
+              ' android:layout_marginRight="2dp"'
+              ' android:text="" android:textSize="1sp"'
+              ' android:includeFontPadding="false"'
+              ' android:background="@drawable/widget_bar_on_light" />' % h
+              for i, h in enumerate((6, 11, 17, 23, 17, 11, 6)))
+
+          layout = """<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/ct_root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="horizontal"
+              android:background="@drawable/widget_catat_bg_light">
+              <LinearLayout android:id="@+id/ct_tile_voice"
+                  android:layout_width="0dp" android:layout_height="match_parent"
+                  android:layout_weight="1" android:orientation="vertical"
+                  android:gravity="center_horizontal"
+                  android:paddingLeft="10dp" android:paddingRight="10dp"
+                  android:paddingTop="12dp" android:paddingBottom="12dp"
+                  android:background="@drawable/widget_catat_left_light">
+                  <TextView android:id="@+id/ct_eyebrow"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:gravity="center"
+                      android:text="CATAT CEPAT" android:textSize="9sp"
+                      android:textStyle="bold" android:letterSpacing="0.16"
+                      android:textColor="#FFFFFF" android:maxLines="1" />
+                  <ImageView android:id="@+id/ct_mic"
+                      android:layout_width="52dp" android:layout_height="52dp"
+                      android:layout_marginTop="8dp"
+                      android:src="@drawable/ssr_widget_mic_white"
+                      android:scaleType="centerInside"
+                      android:contentDescription="Bicara" />
+                  <LinearLayout android:id="@+id/ct_wave"
+                      android:layout_width="wrap_content"
+                      android:layout_height="24dp"
+                      android:layout_marginTop="4dp"
+                      android:orientation="horizontal"
+                      android:gravity="center_vertical">
+          __WAVE__
+                  </LinearLayout>
+                  <LinearLayout android:layout_width="match_parent"
+                      android:layout_height="0dp" android:layout_weight="1" />
+                  <TextView android:id="@+id/ct_voice_label"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:gravity="center"
+                      android:text="Bicara" android:textSize="17sp"
+                      android:textStyle="bold" android:textColor="#FFFFFF"
+                      android:maxLines="1" />
+                  <TextView android:id="@+id/ct_voice_sub"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:gravity="center"
+                      android:text="Asisten suara AI" android:textSize="11sp"
+                      android:textColor="#FFFFFF" android:maxLines="1"
+                      android:ellipsize="end" />
+              </LinearLayout>
+              <LinearLayout android:id="@+id/ct_divider"
+                  android:layout_width="1dp" android:layout_height="match_parent"
+                  android:layout_marginTop="14dp"
+                  android:layout_marginBottom="14dp"
+                  android:background="#1A000000" />
+              <LinearLayout android:id="@+id/ct_tile_scan"
+                  android:layout_width="0dp" android:layout_height="match_parent"
+                  android:layout_weight="1" android:orientation="vertical"
+                  android:gravity="center_horizontal"
+                  android:paddingLeft="10dp" android:paddingRight="10dp"
+                  android:paddingTop="12dp" android:paddingBottom="12dp">
+                  <LinearLayout android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:orientation="horizontal"
+                      android:gravity="center_vertical">
+                      <LinearLayout android:layout_width="0dp"
+                          android:layout_height="1dp"
+                          android:layout_weight="1" />
+                      <ImageView android:id="@+id/ct_cat"
+                          android:layout_width="26dp" android:layout_height="26dp"
+                          android:padding="2dp"
+                          android:background="@drawable/widget_cat_bg"
+                          android:src="@drawable/ssr_widget_cat"
+                          android:scaleType="centerInside"
+                          android:contentDescription="SSR SPACE" />
+                  </LinearLayout>
+                  <ImageView android:id="@+id/ct_scan_icon"
+                      android:layout_width="58dp" android:layout_height="58dp"
+                      android:layout_marginTop="2dp"
+                      android:src="@drawable/ssr_widget_scan_black"
+                      android:scaleType="centerInside"
+                      android:contentDescription="Scan Struk" />
+                  <LinearLayout android:layout_width="match_parent"
+                      android:layout_height="0dp" android:layout_weight="1" />
+                  <TextView android:id="@+id/ct_scan_label"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:gravity="center"
+                      android:text="Scan Struk" android:textSize="17sp"
+                      android:textStyle="bold" android:textColor="#000000"
+                      android:maxLines="1" />
+                  <TextView android:id="@+id/ct_scan_sub"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:gravity="center"
+                      android:text="Foto struk belanja" android:textSize="11sp"
+                      android:textColor="#525252" android:maxLines="1"
+                      android:ellipsize="end" />
+              </LinearLayout>
+          </LinearLayout>
+          """.replace('__WAVE__', wave_xml)
+
+          prov = """package __PKG__;
+
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.res.Configuration;
+          import android.net.Uri;
+          import android.widget.RemoteViews;
+
+          public class CatatWidgetProvider extends AppWidgetProvider {
+              @Override
+              public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+                  // Seluruh body try-catch Throwable. Hanya baca prefs
+                  // tema (snapshot existing) + bahasa app; tanpa data
+                  // sensitif, tanpa channel refresh.
+                  try {
+                  if (ids == null || ids.length == 0) return;
+                  String theme = "";
+                  String locale = "id";
+                  try {
+                      SharedPreferences p = c.getSharedPreferences(
+                              "FlutterSharedPreferences", Context.MODE_PRIVATE);
+                      String raw = p.getString("flutter.widget_snapshot", null);
+                      if (raw != null) {
+                          theme = new org.json.JSONObject(raw)
+                                  .optString("theme", "");
+                      }
+                      String loc = p.getString("flutter.app_locale", "id");
+                      if (loc != null && !loc.isEmpty()) locale = loc;
+                  } catch (Throwable ignored) {
+                  }
+                  boolean night = (c.getResources().getConfiguration().uiMode
+                          & Configuration.UI_MODE_NIGHT_MASK)
+                          == Configuration.UI_MODE_NIGHT_YES;
+                  boolean dark = "dark".equals(theme)
+                          || (!"light".equals(theme) && night);
+                  boolean en = "en".equals(locale);
+                  int ink = dark ? 0xFFFFFFFF : 0xFF000000;
+                  int sub = dark ? 0xFFA3A3A3 : 0xFF525252;
+                  int inv = dark ? 0xFF000000 : 0xFFFFFFFF;
+                  int hair = dark ? 0x24FFFFFF : 0x1A000000;
+                  for (int id : ids) {
+                      RemoteViews v = new RemoteViews(
+                              c.getPackageName(), R.layout.catat_widget);
+                      v.setInt(R.id.ct_root, "setBackgroundResource",
+                              dark ? R.drawable.widget_catat_bg_dark
+                                   : R.drawable.widget_catat_bg_light);
+                      v.setInt(R.id.ct_tile_voice, "setBackgroundResource",
+                              dark ? R.drawable.widget_catat_left_dark
+                                   : R.drawable.widget_catat_left_light);
+                      v.setInt(R.id.ct_divider, "setBackgroundColor", hair);
+                      v.setImageViewResource(R.id.ct_mic,
+                              dark ? R.drawable.ssr_widget_mic_black
+                                   : R.drawable.ssr_widget_mic_white);
+                      v.setImageViewResource(R.id.ct_scan_icon,
+                              dark ? R.drawable.ssr_widget_scan_white
+                                   : R.drawable.ssr_widget_scan_black);
+                      v.setTextViewText(R.id.ct_eyebrow,
+                              en ? "QUICK RECORD" : "CATAT CEPAT");
+                      v.setTextViewText(R.id.ct_voice_label,
+                              en ? "Speak" : "Bicara");
+                      v.setTextViewText(R.id.ct_voice_sub,
+                              en ? "AI voice assistant" : "Asisten suara AI");
+                      v.setTextViewText(R.id.ct_scan_label,
+                              en ? "Scan Receipt" : "Scan Struk");
+                      v.setTextViewText(R.id.ct_scan_sub,
+                              en ? "Photo of your receipt"
+                                 : "Foto struk belanja");
+                      int[] waveIds = {R.id.ct_wave1, R.id.ct_wave2,
+                          R.id.ct_wave3, R.id.ct_wave4, R.id.ct_wave5,
+                          R.id.ct_wave6, R.id.ct_wave7};
+                      for (int wid : waveIds) {
+                          v.setInt(wid, "setBackgroundResource",
+                                  dark ? R.drawable.widget_bar_on_light
+                                       : R.drawable.widget_bar_on_dark);
+                      }
+                      v.setTextColor(R.id.ct_eyebrow, inv);
+                      v.setTextColor(R.id.ct_voice_label, inv);
+                      v.setTextColor(R.id.ct_voice_sub, inv);
+                      v.setTextColor(R.id.ct_scan_label, ink);
+                      v.setTextColor(R.id.ct_scan_sub, sub);
+                      try {
+                          Intent launch = c.getPackageManager()
+                                  .getLaunchIntentForPackage(c.getPackageName());
+                          if (launch != null) {
+                              PendingIntent pi = PendingIntent.getActivity(
+                                      c, 10, launch,
+                                      PendingIntent.FLAG_UPDATE_CURRENT
+                                              | PendingIntent.FLAG_IMMUTABLE);
+                              v.setOnClickPendingIntent(R.id.ct_root, pi);
+                          }
+                      } catch (Throwable ignored) {
+                      }
+                      String[] uris = {"ssrspace://voice-record",
+                          "ssrspace://receipt-scan"};
+                      int[] tiles = {R.id.ct_tile_voice, R.id.ct_tile_scan};
+                      for (int i = 0; i < 2; i++) {
+                          try {
+                              Intent qi = new Intent(Intent.ACTION_VIEW,
+                                      Uri.parse(uris[i]));
+                              qi.setPackage(c.getPackageName());
+                              PendingIntent pi = PendingIntent.getActivity(
+                                      c, 11 + i, qi,
+                                      PendingIntent.FLAG_UPDATE_CURRENT
+                                              | PendingIntent.FLAG_IMMUTABLE);
+                              v.setOnClickPendingIntent(tiles[i], pi);
+                          } catch (Throwable ignored) {
+                          }
+                      }
+                      try {
+                          m.updateAppWidget(id, v);
+                      } catch (Throwable ignored) {
+                      }
+                  }
+                  } catch (Throwable ignored) {
+                  }
+              }
+          }
+          """.replace('__PKG__', dotted)
+          assert 'MethodChannel' not in prov, 'catat bocor channel'
+          (jdir / 'CatatWidgetProvider.java').write_text(prov)
+          laydir = res / 'layout'
+          laydir.mkdir(parents=True, exist_ok=True)
+          (laydir / 'catat_widget.xml').write_text(layout)
+          xmldir = res / 'xml'
+          xmldir.mkdir(parents=True, exist_ok=True)
+          xml31 = res / 'xml-v31'
+          xml31.mkdir(parents=True, exist_ok=True)
+          values = res / 'values'
+          values.mkdir(parents=True, exist_ok=True)
+          (values / 'catat_widget_strings.xml').write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+              '    <string name="catat_widget_desc">'
+              'Catat langsung: asisten suara dan scan struk</string>\n'
+              '</resources>\n')
+          (xmldir / 'catat_widget_info.xml').write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<appwidget-provider'
+              ' xmlns:android="http://schemas.android.com/apk/res/android"\n'
+              '    android:minWidth="180dp"\n'
+              '    android:minHeight="140dp"\n'
+              '    android:updatePeriodMillis="1800000"\n'
+              '    android:initialLayout="@layout/catat_widget"\n'
+              '    android:previewImage="@drawable/ssr_widget_cat"\n'
+              '    android:resizeMode="horizontal"\n'
+              '    android:widgetCategory="home_screen" />\n')
+          (xml31 / 'catat_widget_info.xml').write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<appwidget-provider'
+              ' xmlns:android="http://schemas.android.com/apk/res/android"\n'
+              '    android:minWidth="180dp"\n'
+              '    android:minHeight="140dp"\n'
+              '    android:targetCellWidth="3"\n'
+              '    android:targetCellHeight="2"\n'
+              '    android:updatePeriodMillis="1800000"\n'
+              '    android:initialLayout="@layout/catat_widget"\n'
+              '    android:previewLayout="@layout/catat_widget"\n'
+              '    android:description="@string/catat_widget_desc"\n'
+              '    android:resizeMode="horizontal"\n'
+              '    android:widgetCategory="home_screen" />\n')
+          m = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          s = m.read_text()
+          perm_before = s.count('<uses-permission')
+          if '.CatatWidgetProvider' not in s:
+              rcv = ('          <receiver android:name=".CatatWidgetProvider"'
+                     ' android:label="SSR Catat Cepat"'
+                     ' android:exported="true">\n'
+                     '              <intent-filter>\n'
+                     '                  <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n'
+                     '              </intent-filter>\n'
+                     '              <meta-data android:name="android.appwidget.provider"'
+                     ' android:resource="@xml/catat_widget_info" />\n'
+                     '          </receiver>\n')
+              assert '</application>' in s, 'application block tak ketemu'
+              s = s.replace('</application>', rcv + '</application>', 1)
+          for host in ('voice-record', 'receipt-scan'):
+              if 'android:host="' + host + '"' not in s:
+                  filt = ('          <intent-filter>\n'
+                          '              <action android:name="android.intent.action.VIEW" />\n'
+                          '              <category android:name="android.intent.category.DEFAULT" />\n'
+                          '              <category android:name="android.intent.category.BROWSABLE" />\n'
+                          '              <data android:scheme="ssrspace"'
+                          ' android:host="' + host + '" />\n'
+                          '          </intent-filter>\n')
+                  assert '</activity>' in s, 'activity block tak ketemu (' + host + ')'
+                  s = s.replace('</activity>', filt + '      </activity>', 1)
+          m.write_text(s)
+          t = m.read_text()
+          for needle in ('<receiver android:name=".CatatWidgetProvider"'
+                         ' android:label="SSR Catat Cepat"'
+                         ' android:exported="true">',
+                         '@xml/catat_widget_info',
+                         'android:host="voice-record"',
+                         'android:host="receipt-scan"'):
+              assert needle in t, 'manifest kehilangan: ' + needle
+          assert t.count('<uses-permission') == perm_before, \
+              'permission baru bocor'
+          fs = (jdir / 'CatatWidgetProvider.java').read_text()
+          for needle in ('ct_tile_voice', 'ct_tile_scan', 'ct_mic',
+                         'ct_scan_icon', 'ssr_widget_mic_white',
+                         'ssr_widget_mic_black', 'ssr_widget_scan_black',
+                         'ssr_widget_scan_white',
+                         'ssrspace://voice-record',
+                         'ssrspace://receipt-scan', 'FLAG_IMMUTABLE',
+                         'flutter.widget_snapshot', 'flutter.app_locale'):
+              assert needle in fs, 'CatatWidgetProvider kehilangan: ' + needle
+          ls = (laydir / 'catat_widget.xml').read_text()
+          _allowed = {'AnalogClock', 'Button', 'Chronometer',
+                      'FrameLayout', 'GridLayout', 'GridView',
+                      'ImageButton', 'ImageView', 'LinearLayout',
+                      'ListView', 'ProgressBar', 'RelativeLayout',
+                      'StackView', 'TextView', 'ViewFlipper',
+                      'AdapterViewFlipper', 'TextClock'}
+          _tags = re.findall(r'<([A-Za-z][A-Za-z0-9]*)[\s>]', ls)
+          _bad = [x for x in _tags if x not in _allowed]
+          assert not _bad, 'catat_widget elemen tak didukung RemoteViews: ' + str(_bad)
+          assert 'autoSize' not in ls, 'catat_widget autoSize dilarang'
+          _methods = re.findall(r'setInt\([^,]+,\s*"([A-Za-z]+)"', fs)
+          _ok_methods = {'setBackgroundResource', 'setBackgroundColor',
+                         'setMinHeight'}
+          assert all(x in _ok_methods for x in _methods), \
+              'CatatWidgetProvider setInt tak remotable: ' + str(_methods)
+          for needle in ('ct_cat', 'ssr_widget_cat', 'ct_divider',
+                         'ct_wave', 'Bicara', 'Scan Struk'):
+              assert needle in ls, 'catat_widget kehilangan: ' + needle
+          assert 'previewLayout="@layout/catat_widget"' in \
+              (xml31 / 'catat_widget_info.xml').read_text()
+          assert 'targetCellWidth="3"' in \
+              (xml31 / 'catat_widget_info.xml').read_text()
+          for name in ('mic_black', 'mic_white', 'scan_black', 'scan_white'):
+              assert (nodpi / ('ssr_widget_' + name + '.png')).exists(), \
+                  'drawable ikon hilang: ' + name
+          for f in draw.glob('widget_catat_*.xml'):
+              for hx in re.findall(r'#(?:[0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})',
+                                   f.read_text()):
+                  assert hx[0:2].lower() == hx[2:4].lower() == hx[4:6].lower(), \
+                      f.name + ' warna non-monokrom #' + hx
+          print('widget catat cepat inject ok:', dotted)
           EOF
       - run: |
           python3 - <<'EOF'
@@ -3166,7 +3591,8 @@ jobs:
               for n in dexes:
                   blob += z.read(n)
           for cls in ('TodayWidgetProvider', 'BudgetWidgetProvider',
-                      'BalanceWidgetProvider', 'SsrQsTile',
+                      'BalanceWidgetProvider', 'CatatWidgetProvider',
+                      'SsrQsTile',
                       'NfcTapActivity', 'SsrApp'):
               assert cls.encode() in blob, cls + \
                   ' HILANG dari dex (.java generate harus di src/main/java)'

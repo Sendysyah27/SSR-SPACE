@@ -7,6 +7,7 @@ import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/screens/lainnya/nfc_cards_screen.dart';
 import 'package:ssr_space/services/app_categories.dart';
+import 'package:ssr_space/services/catat_link.dart';
 import 'package:ssr_space/services/nfc_diag.dart';
 import 'package:ssr_space/services/nfc_scan_link.dart';
 import 'package:ssr_space/services/quick_link.dart';
@@ -16,6 +17,8 @@ import 'package:ssr_space/services/receipt_scan_service.dart';
 import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
+import 'package:ssr_space/widgets/entry/ollo_entry_sheet.dart';
+import 'package:ssr_space/widgets/entry/voice_draft_sheet.dart';
 import 'package:ssr_space/widgets/tx_input_sheet.dart';
 
 // Deep-link quick-entry + share-gambar intake (Fase 2 widget suite).
@@ -144,6 +147,12 @@ class ShareIntake {
             await queuePending(type);
           } catch (_) {}
         }
+        final catat = parseCatatLink(uri);
+        if (catat != null) {
+          try {
+            await queuePendingCatat(catat);
+          } catch (_) {}
+        }
         if (isNfcScanLink(uri)) {
           nfcDiag('stash-nfc');
           try {
@@ -209,6 +218,36 @@ class ShareIntake {
   /// Deep-link hangat: siap -> sheet langsung; belum siap (keluar/belum
   /// workspace/terkunci) -> antre + snackbar jujur. Asing -> diam.
   static Future<void> handleLink(BuildContext context, Uri uri) async {
+    final catat = parseCatatLink(uri);
+    if (catat != null) {
+      // Terkunci -> antre + snackbar jujur (jangan buka suara/scan).
+      if (isLocked()) {
+        try {
+          await queuePendingCatat(catat);
+        } catch (_) {}
+        if (!context.mounted) return;
+        _snack(
+          context,
+          _t('wg_locked_queued', 'Terkunci — antrean dibuka setelah unlock.'),
+        );
+        return;
+      }
+      final catatReady = await _ready();
+      if (catatReady && !_busy) {
+        if (!context.mounted) return;
+        await _openCatat(context, catat);
+        return;
+      }
+      try {
+        await queuePendingCatat(catat);
+      } catch (_) {}
+      if (!context.mounted) return;
+      _snack(
+        context,
+        _t('wg_locked_queued', 'Belum siap — antrean dibuka setelah siap.'),
+      );
+      return;
+    }
     if (isNfcScanLink(uri)) {
       nfcDiag('handle-nfc');
       // Terkunci -> antre + snackbar jujur (jangan buka layar NFC).
@@ -389,6 +428,28 @@ class ShareIntake {
       }
       if (!context.mounted) return saved;
     }
+    String? catatPending;
+    try {
+      catatPending = await takePendingCatat();
+    } catch (_) {}
+    if (catatPending != null) {
+      if (!context.mounted) {
+        try {
+          await queuePendingCatat(catatPending);
+        } catch (_) {}
+        return saved;
+      }
+      var catatOpened = false;
+      if (!_busy) catatOpened = await _openCatat(context, catatPending);
+      if (catatOpened) {
+        saved = true;
+      } else if (_busy || !context.mounted) {
+        try {
+          await queuePendingCatat(catatPending);
+        } catch (_) {}
+      }
+      if (!context.mounted) return saved;
+    }
     final share = await takeSharePath();
     if (!share.wasQueued) return saved;
     if (share.path == null) {
@@ -438,6 +499,29 @@ class ShareIntake {
     _busy = true;
     try {
       return await openTxInputSheet(context, initialType: type);
+    } catch (_) {
+      return false;
+    } finally {
+      _busy = false;
+    }
+  }
+
+  /// Buka mode catat cepat: suara = alur asisten suara existing
+  /// (openOlloVoiceFlow, rekaman-saja +336), scan = entry sheet
+  /// existing dengan autoScan (dialog sumber -> scan struk).
+  /// Persis pemanggilan tombol Aksi Cepat di MainShell.
+  static Future<bool> _openCatat(
+    BuildContext context,
+    String action,
+  ) async {
+    if (_busy || !context.mounted) return false;
+    _busy = true;
+    try {
+      if (action == catatActionVoice) {
+        return await openOlloVoiceFlow(context);
+      }
+      await showOlloEntrySheet(context, autoScan: true);
+      return true;
     } catch (_) {
       return false;
     } finally {
