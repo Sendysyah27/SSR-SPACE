@@ -1438,7 +1438,7 @@ class _YearFlowCard extends StatelessWidget {
     }
     final dark = theme.brightness == Brightness.dark;
     final inColor = dark ? Colors.white : Colors.black;
-    final outColor = const Color(0xFF8E8E93);
+    const outColor = Color(0xFF8E8E93);
     final chartMaxY = maxV <= 0 ? 1.0 : maxV * 1.15;
     final gridColor = theme.brightness == Brightness.dark
         ? Ind.separatorD
@@ -1686,7 +1686,7 @@ class _MonthlySummary extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (exporting)
-                  const SizedBox(
+                  SizedBox(
                     width: 14,
                     height: 14,
                     child: CircularProgressIndicator(

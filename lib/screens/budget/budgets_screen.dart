@@ -633,6 +633,7 @@ class _BudgetEntry extends StatelessWidget {
   final VoidCallback onTap;
 
   const _BudgetEntry({
+    super.key,
     required this.budget,
     required this.onTap,
   });
