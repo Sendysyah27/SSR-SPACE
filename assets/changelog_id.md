@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.20+340
+
+1. Header Mang AI lebih bersih: ikon kunci dan layar Pengaturan AI lama dihapus. Semua pengaturan AI tetap ada di ikon pengaturan Mang AI seperti biasa.
+2. Label provider (mis. 9router) di bawah kotak chat Mang AI dihapus, jadi area ketik lebih lapang dan rapi.
+
+## What's new in 2.88.20+340
+
+1. A cleaner Mang AI header: the key icon and the old AI Settings screen are removed. All AI settings remain in the Mang AI settings icon as before.
+2. The provider label (e.g. 9router) below the Mang AI chat box is removed, so the typing area is roomier and tidier.
+
 ## Yang baru di 2.88.19+339
 
 1. Asisten suara jauh lebih ringan: cahaya tepi, gelombang suara, dan panel kaca kini digambar dengan jauh lebih sedikit lapisan blur, jadi animasinya tidak lagi terasa berat. Judul tidak lagi terpotong garis gelombang, bola mikrofon lebih ramping, dan gelombang tetap bernapas halus saat AI memproses.

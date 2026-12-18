@@ -225,7 +225,7 @@ jobs:
           # ada + assert keras di akhir (gagal di sini, bukan di Kotlin).
           # Sintaks implementation("...") valid Groovy maupun KTS.
           # appcompat SENGAJA tak disuntik: nol source mengimpornya
-          # (AiSettingsActivity pakai base Activity) — hemat ukuran APK.
+          # — hemat ukuran APK.
           need = {'security-crypto':
                   'implementation("androidx.security:security-crypto:1.1.0-alpha06")'}
           for artifact, line in need.items():
@@ -255,8 +255,6 @@ jobs:
                               '<application android:allowBackup="false"', 1)
           if 'android:fullBackupContent' not in mt:
               mt = mt.replace('<application', '<application android:fullBackupContent="@xml/backup_rules" android:dataExtractionRules="@xml/data_extraction_rules"', 1)
-          if 'AiSettingsActivity' not in mt:
-              mt = mt.replace('</application>', '        <activity android:name=".ai.AiSettingsActivity" android:exported="false" />\n    </application>')
           mf.write_text(mt)
           assert 'android:allowBackup="false"' in mt, 'allowBackup gagal dipaksa false'
           assert 'android:fullBackupContent' in mt, 'backup rules gagal disuntik'

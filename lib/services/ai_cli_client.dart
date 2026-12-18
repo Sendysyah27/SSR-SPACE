@@ -72,13 +72,6 @@ Future<bool> aiHasKey() async {
   }
 }
 
-/// Buka layar pengaturan AI.
-Future<void> aiOpenSettings() async {
-  try {
-    await _aiChannel.invokeMethod('openSettings');
-  } catch (_) {}
-}
-
 Future<({String text, String provider})> aiChatViaCli(
   String prompt, {
   List<int>? imageBytes,

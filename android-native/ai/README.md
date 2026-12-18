@@ -1,8 +1,7 @@
-# Layar Pengaturan AI
+# AI Native (Zen)
 
 ## File
 - `AiKeyStore.kt` — EncryptedSharedPreferences untuk API key
-- `AiSettingsActivity.kt` — UI pengaturan (input masked, tes koneksi, hapus)
 - `AiFlutterBridge.kt` — MethodChannel `ssr_space/ai` untuk Flutter
 - `backup_rules.xml` — exclude key dari backup
 - `data_extraction_rules.xml` — exclude key dari Android 12+ backup
@@ -13,10 +12,6 @@
     android:allowBackup="true"
     android:fullBackupContent="@xml/backup_rules"
     android:dataExtractionRules="@xml/data_extraction_rules">
-    
-    <activity
-        android:name=".ai.AiSettingsActivity"
-        android:exported="false" />
 </application>
 ```
 
@@ -41,9 +36,6 @@ if (!hasKey) {
   return SizedBox.shrink();
 }
 // Tampilkan fitur AI
-
-// Buka pengaturan
-await MethodChannel('ssr_space/ai').invokeMethod('openSettings');
 ```
 
 ## Dependencies (build.gradle)
@@ -58,5 +50,3 @@ dependencies {
 - Key TIDAK PERNAH di-log
 - Key di EncryptedSharedPreferences (AES256-GCM)
 - Key tidak ikut backup (backup_rules.xml)
-- Input masked (TYPE_TEXT_VARIATION_PASSWORD)
-- Key dibersihkan dari memori di onDestroy

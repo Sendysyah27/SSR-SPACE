@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -16,7 +15,6 @@ import 'package:ssr_space/services/ai_entry_badges.dart';
 import 'package:ssr_space/screens/lainnya/ai_assistant_settings_screen.dart';
 import 'package:ssr_space/services/ai_correction.dart';
 import 'package:ssr_space/services/ai_assistant_feedback.dart';
-import 'package:ssr_space/services/ai_key_store.dart';
 import 'package:ssr_space/services/ai_memory.dart';
 import 'package:ssr_space/services/ai_merchant_alias.dart';
 import 'package:ssr_space/services/ai_parse_rules.dart';
@@ -196,7 +194,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
   String? _pendingMime;
   String _lastUserText = '';
   String _dataCtx = '';
-  String _providerId = 'server';
 
   /// Mode chat aktif: 'catat' (parser transaksi, perilaku asli) atau
   /// 'asisten' (analis ala Ollo, batch 281C).
@@ -320,9 +317,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
       }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAskData());
-    aiEffectiveProviderId().then((v) {
-      if (mounted) setState(() => _providerId = v);
-    });
     // Flush antrean feedback yang tertunda (best-effort, senyap).
     unawaited(syncAssistantFeedback());
     // Pulihkan riwayat chat terakhir (tidak dihapus saat keluar room).
@@ -781,13 +775,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
     );
     if (!mounted) return;
     try {
-      final prov = await aiEffectiveProviderId();
-      if (mounted) setState(() => _providerId = prov);
-    } catch (e) {
-      // best-effort: label chip tetap nilai lama.
-      debugPrint('refresh provider label gagal: ');
-    }
-    try {
       final choice = await aiDataChoice();
       _dataCtx = choice == true ? await buildAiDataContext() : '';
     } catch (_) {}
@@ -962,13 +949,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
     if (ok == true) {
       await onSave(newText);
     }
-  }
-
-  /// Label chip provider (ID -> teks pendek).
-  String _providerLabel(String id) {
-    if (id == 'zen') return tr('ai_prov_zen');
-    if (id == 'server') return tr('ai_prov_server');
-    return tr('ai_prov_nine');
   }
 
   /// Nama-nama dompet workspace aktif, untuk validasi aksi AI.
@@ -1788,15 +1768,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.vpn_key_outlined),
-            tooltip: 'Pengaturan AI',
-            onPressed: () async {
-              try {
-                await const MethodChannel('ssr_space/ai').invokeMethod('openSettings');
-              } catch (_) {}
-            },
-          ),
           if (_mode == 'asisten')
             IconButton(
               icon: const Icon(Icons.tune_outlined),
@@ -2122,25 +2093,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Chip status provider: label saja. Pengaturan
-                  // 9router/provider hanya di Pengaturan Mang AI
-                  // (ikon gear di header), bukan di chat.
-                  Chip(
-                    label: Text(_providerLabel(_providerId)),
-                    avatar: Icon(Icons.smart_toy_outlined,
-                        size: 16, color: DribTokens.primaryOf(context)),
-                    backgroundColor:
-                        Theme.of(context).brightness == Brightness.dark
-                            ? Ind.fillD
-                            : Ind.fillL,
-                    side: BorderSide.none,
-                    labelStyle: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: DribTokens.primaryOf(context),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
                   Row(
                     children: [
                   IconButton(

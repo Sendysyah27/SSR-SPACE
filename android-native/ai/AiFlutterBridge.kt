@@ -16,7 +16,6 @@ import kotlinx.coroutines.withContext
  * MethodChannel: "ssr_space/ai"
  * Methods:
  * - "hasKey": return Boolean, apakah API key sudah diset
- * - "openSettings": buka AiSettingsActivity
  * - "complete": kirim prompt ke AI, return String response
  *   Args: {"prompt": String}
  *   Error: AiFailure message
@@ -41,22 +40,6 @@ object AiFlutterBridge {
             when (call.method) {
                 "hasKey" -> {
                     result.success(keyStore.hasApiKey())
-                }
-                "openSettings" -> {
-                    try {
-                        val intent = android.content.Intent(
-                            context,
-                            AiSettingsActivity::class.java
-                        ).apply {
-                            if (context !is android.app.Activity) {
-                                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                        }
-                        context.startActivity(intent)
-                        result.success(true)
-                    } catch (e: Exception) {
-                        result.success(false)
-                    }
                 }
                 "complete" -> {
                     val prompt = call.argument<String>("prompt")
