@@ -2608,6 +2608,14 @@ jobs:
           s = p.read_text()
           assert 'ssr_space/voice' not in s, 'voice channel ganda'
           if p.suffix == '.kt':
+              # +354: CatatActivity extends MainActivity mewarisi channel
+              # voice; kelas Kotlin default final -> open (CI 50397715235
+              # merah cannot inherit from final MainActivity).
+              assert 'class MainActivity' in s, 'MainActivity kt tak ketemu'
+              if 'open class MainActivity' not in s:
+                  s = s.replace('class MainActivity',
+                                'open class MainActivity', 1)
+              assert 'open class MainActivity' in s
               assert 'super.configureFlutterEngine(flutterEngine)' in s, \
                   'configureFlutterEngine tak ada (widget step?)'
               s = s.replace(
