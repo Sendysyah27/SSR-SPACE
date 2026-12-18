@@ -21,6 +21,8 @@ import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/screens/auth/splash_screen.dart';
+import 'package:ssr_space/screens/catat/catat_only_screen.dart';
+import 'package:ssr_space/services/catat_link.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/utils/diag_log.dart';
 
@@ -240,7 +242,20 @@ class SsrSpaceApp extends StatelessWidget {
                   darkTheme: AppTheme.dark(),
                   themeMode:
                       eff == 'gelap' ? ThemeMode.dark : ThemeMode.light,
-                  home: SplashScreen(session: session),
+                  // +353: rute awal CatatActivity (catat tanpa PIN,
+                  // melayang di atas launcher) melewati splash/PIN
+                  // HANYA untuk dua rute catat exact; selain itu
+                  // alur normal splash -> lock tetap berlaku.
+                  initialRoute: '/',
+                  home: catatActionFromRoute(WidgetsBinding.instance
+                              .platformDispatcher.defaultRouteName) ==
+                          null
+                      ? SplashScreen(session: session)
+                      : CatatOnlyScreen(
+                          action: catatActionFromRoute(WidgetsBinding
+                              .instance
+                              .platformDispatcher
+                              .defaultRouteName)!),
                   debugShowCheckedModeBanner: false,
                   builder: (ctx, child) => MediaQuery(
                     data: MediaQuery.of(ctx)

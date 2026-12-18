@@ -24,6 +24,21 @@ void main() {
     });
   });
 
+  group('catatActionFromRoute (+353 tanpa PIN)', () {
+    test('dua rute catat exact -> aksi', () {
+      expect(catatActionFromRoute(catatRouteVoice), catatActionVoice);
+      expect(catatActionFromRoute(catatRouteScan), catatActionScan);
+    });
+    test('rute lain fail-closed -> null (PIN tetap berlaku)', () {
+      expect(catatActionFromRoute('/'), isNull);
+      expect(catatActionFromRoute(''), isNull);
+      expect(catatActionFromRoute(null), isNull);
+      expect(catatActionFromRoute('/catat'), isNull);
+      expect(catatActionFromRoute('/catat-voice/extra'), isNull);
+      expect(catatActionFromRoute('/beranda'), isNull);
+    });
+  });
+
   group('antrean satu-slot', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 

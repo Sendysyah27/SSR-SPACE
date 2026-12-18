@@ -1344,13 +1344,25 @@ jobs:
               '    <stroke android:width="1dp" android:color="#40FFFFFF" />\n'
               '</shape>\n')
 
+          # +353: chart masih terbalik di HP Sendy walau layout_gravity
+          # bottom per bar (MIUI mengabaikannya). Fix struktural tanpa
+          # bergantung gravity: tiap bar = kolom vertikal 28dp berisi
+          # spacer weight 1 di atas + bar di bawah; spacer mendorong
+          # bar ke baseline bawah secara fisik.
           bars_xml = '\n'.join(
-              '                    <TextView android:id="@+id/wg_bar%d"'
-              ' android:layout_width="6dp" android:layout_height="wrap_content"'
-              ' android:layout_marginEnd="3dp" android:minHeight="4dp" android:layout_gravity="bottom"'
+              '                    <LinearLayout android:layout_width="6dp"'
+              ' android:layout_height="28dp" android:layout_marginEnd="3dp"'
+              ' android:orientation="vertical">'
+              '<LinearLayout android:layout_width="match_parent"'
+              ' android:layout_height="0dp" android:layout_weight="1" />'
+              '<TextView android:id="@+id/wg_bar%d"'
+              ' android:layout_width="match_parent"'
+              ' android:layout_height="wrap_content"'
+              ' android:minHeight="4dp"'
               ' android:text="" android:textSize="1sp"'
               ' android:includeFontPadding="false"'
-              ' android:background="@drawable/widget_bar_off_light" />' % i
+              ' android:background="@drawable/widget_bar_off_light" />'
+              '</LinearLayout>' % i
               for i in range(1, 8))
 
           layout_tpl = """<?xml version="1.0" encoding="utf-8"?>
@@ -1797,8 +1809,9 @@ jobs:
               _bad = [t for t in _tags if t not in _allowed]
               assert not _bad, layout + ' elemen tak didukung RemoteViews: ' + str(_bad)
               assert 'autoSize' not in ls, layout + ' autoSize dilarang di widget'
-              assert ls.count('android:layout_gravity="bottom"') >= 7, \
-                  layout + ' bar chart tanpa layout_gravity bottom'
+              assert ls.count('android:layout_height="0dp"'
+                              ' android:layout_weight="1"') >= 7, \
+                  layout + ' bar chart tanpa kolom spacer baseline (+353)'
               _methods = re.findall(r'setInt\([^,]+,\s*"([A-Za-z]+)"', fs)
               _ok_methods = {'setBackgroundResource', 'setBackgroundColor',
                              'setMinHeight'}
@@ -2179,17 +2192,72 @@ jobs:
                      '          </receiver>\n')
               assert '</application>' in s, 'application block tak ketemu'
               s = s.replace('</application>', rcv + '</application>', 1)
-          for host in ('voice-record', 'receipt-scan'):
-              if 'android:host="' + host + '"' not in s:
-                  filt = ('          <intent-filter>\n'
-                          '              <action android:name="android.intent.action.VIEW" />\n'
-                          '              <category android:name="android.intent.category.DEFAULT" />\n'
-                          '              <category android:name="android.intent.category.BROWSABLE" />\n'
-                          '              <data android:scheme="ssrspace"'
+          # +353 (verdict Sendy 19 Des 04:36): catat dari widget TANPA
+          # PIN, layout melayang di atas launcher, selesai kembali ke
+          # launcher, app utama tetap terkunci. Deep-link voice-record/
+          # receipt-scan diarahkan ke CatatActivity translucent task
+          # terpisah, BUKAN MainActivity (yang kena gerbang PIN lalu
+          # mendarat Beranda).
+          (jdir / 'CatatActivity.java').write_text('''package __PKG__;
+          import android.content.Intent;
+          import android.net.Uri;
+          import io.flutter.embedding.android.FlutterActivity;
+          public class CatatActivity extends FlutterActivity {
+              @Override public String getInitialRoute() {
+                  try {
+                      Uri d = getIntent() == null ? null : getIntent().getData();
+                      String host = d == null ? "" : d.getHost();
+                      if ("receipt-scan".equals(host)) return "/catat-scan";
+                  } catch (Throwable ignored) {
+                  }
+                  return "/catat-voice";
+              }
+              @Override protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  // Ketuk mode lain saat layout catat masih terbuka:
+                  // mulai ulang activity dengan rute mode baru.
+                  setIntent(intent);
+                  recreate();
+              }
+          }
+          '''.replace('__PKG__', dotted))
+          values.mkdir(parents=True, exist_ok=True)
+          (values / 'catat_activity_styles.xml').write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+              '    <style name="CatatTheme"'
+              ' parent="@android:style/Theme.Translucent.NoTitleBar">\n'
+              '        <item name="android:windowBackground">'
+              '@android:color/transparent</item>\n'
+              '        <item name="android:windowIsTranslucent">true</item>\n'
+              '        <item name="android:backgroundDimEnabled">false</item>\n'
+              '    </style>\n</resources>\n')
+          if '.CatatActivity' not in s:
+              act = ('          <activity android:name=".CatatActivity"'
+                     ' android:exported="true"'
+                     ' android:excludeFromRecents="true"'
+                     ' android:taskAffinity=".catat"'
+                     ' android:launchMode="singleInstance"'
+                     ' android:theme="@style/CatatTheme"'
+                     ' android:configChanges="orientation|keyboardHidden|'
+                     'keyboard|screenSize|smallestScreenSize|locale|'
+                     'layoutDirection|fontScale|screenLayout|density|'
+                     'uiMode"'
+                     ' android:hardwareAccelerated="true"'
+                     ' android:windowSoftInputMode="adjustResize">\n')
+              for host in ('voice-record', 'receipt-scan'):
+                  act += ('              <intent-filter>\n'
+                          '                  <action android:name='
+                          '"android.intent.action.VIEW" />\n'
+                          '                  <category android:name='
+                          '"android.intent.category.DEFAULT" />\n'
+                          '                  <category android:name='
+                          '"android.intent.category.BROWSABLE" />\n'
+                          '                  <data android:scheme="ssrspace"'
                           ' android:host="' + host + '" />\n'
-                          '          </intent-filter>\n')
-                  assert '</activity>' in s, 'activity block tak ketemu (' + host + ')'
-                  s = s.replace('</activity>', filt + '      </activity>', 1)
+                          '              </intent-filter>\n')
+              act += '          </activity>\n'
+              assert '</application>' in s, 'application block tak ketemu'
+              s = s.replace('</application>', act + '</application>', 1)
           m.write_text(s)
           t = m.read_text()
           for needle in ('<receiver android:name=".CatatWidgetProvider"'
@@ -2197,8 +2265,28 @@ jobs:
                          ' android:exported="true">',
                          '@xml/catat_widget_info',
                          'android:host="voice-record"',
-                         'android:host="receipt-scan"'):
+                         'android:host="receipt-scan"',
+                         '<activity android:name=".CatatActivity"',
+                         'android:taskAffinity=".catat"',
+                         'android:launchMode="singleInstance"',
+                         'android:excludeFromRecents="true"',
+                         '@style/CatatTheme'):
               assert needle in t, 'manifest kehilangan: ' + needle
+          # Batas keamanan +353: host catat hanya SATU kali, di dalam
+          # blok CatatActivity — tidak boleh bocor ke MainActivity
+          # (gerbang PIN app utama tidak dilemahkan).
+          for host in ('voice-record', 'receipt-scan'):
+              assert t.count('android:host="' + host + '"') == 1, \
+                  host + ' harus tepat satu intent-filter (CatatActivity)'
+          _ca = t.split('<activity android:name=".CatatActivity"', 1)[1] \
+              .split('</activity>', 1)[0]
+          assert 'voice-record' in _ca and 'receipt-scan' in _ca, \
+              'intent-filter catat di luar CatatActivity'
+          _cat_java = (jdir / 'CatatActivity.java').read_text()
+          for needle in ('extends FlutterActivity', 'getInitialRoute',
+                         '/catat-voice', '/catat-scan', 'recreate()'):
+              assert needle in _cat_java, 'CatatActivity kehilangan: ' + needle
+          assert 'MethodChannel' not in _cat_java, 'CatatActivity bocor channel'
           assert t.count('<uses-permission') == perm_before, \
               'permission baru bocor'
           fs = (jdir / 'CatatWidgetProvider.java').read_text()
@@ -3592,6 +3680,7 @@ jobs:
                   blob += z.read(n)
           for cls in ('TodayWidgetProvider', 'BudgetWidgetProvider',
                       'BalanceWidgetProvider', 'CatatWidgetProvider',
+                      'CatatActivity',
                       'SsrQsTile',
                       'NfcTapActivity', 'SsrApp'):
               assert cls.encode() in blob, cls + \

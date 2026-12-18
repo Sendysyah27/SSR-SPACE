@@ -63,3 +63,18 @@ Future<String?> takePendingCatat() async {
   if (ageMs < 0 || ageMs > catatTtl.inMilliseconds) return null;
   return action;
 }
+
+/// Rute awal CatatActivity (+353): activity translucent task terpisah
+/// yang membuka layout catat melayang di atas launcher TANPA PIN dan
+/// tanpa mendarat di Beranda. Hanya dua rute ini yang boleh melewati
+/// gerbang PIN; rute lain (termasuk '/') tetap alur splash -> lock.
+const catatRouteVoice = '/catat-voice';
+const catatRouteScan = '/catat-scan';
+
+/// Aksi dari rute awal CatatActivity; selain dua rute exact -> null
+/// (fail-closed: app utama tetap minta PIN).
+String? catatActionFromRoute(String? route) {
+  if (route == catatRouteVoice) return catatActionVoice;
+  if (route == catatRouteScan) return catatActionScan;
+  return null;
+}

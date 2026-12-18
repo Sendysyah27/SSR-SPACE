@@ -11,6 +11,10 @@ const _t = <String, Map<String, String>>{
   'back': {'id': 'Kembali', 'en': 'Back'},
   'clear': {'id': 'Bersihkan', 'en': 'Clear'},
   'conn_error': {'id': 'Periksa koneksi.', 'en': 'Check your connection.'},
+  'catat_need_login': {
+    'id': 'Masuk dulu di SSR SPACE untuk mencatat dari widget.',
+    'en': 'Sign in to SSR SPACE first to record from the widget.',
+  },
   // Jenis transaksi
   'tx_in': {'id': 'Masuk', 'en': 'Income'},
   'tx_out': {'id': 'Keluar', 'en': 'Expense'},
