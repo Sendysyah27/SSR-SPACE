@@ -15,6 +15,7 @@ import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
+import 'package:ssr_space/widgets/ai_energy.dart';
 import 'package:ssr_space/widgets/entry/voice_draft_sheet.dart';
 
 /// Bottom sheet dengar suara (2.88.16+336): panggung animasi besar
@@ -435,6 +436,15 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                       height: 140,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: micColor.withValues(
+                              alpha: 0.18 + aiEnergyHaloAlpha(level),
+                            ),
+                            blurRadius: 24 + 36 * level.clamp(0.0, 1.0),
+                            spreadRadius: 2,
+                          ),
+                        ],
                         gradient: RadialGradient(
                           colors: [
                             micColor.withValues(alpha: 0.95),
@@ -472,27 +482,38 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                 children: [
                   for (var i = 0; i < _barCount; i++) ...[
                     if (i > 0) const SizedBox(width: 4),
-                    AnimatedContainer(
-                      duration: SsrMotion.dur(
-                        context,
-                        const Duration(milliseconds: 90),
-                      ),
-                      width: 5,
-                      height:
-                          6 +
-                          (reduced
-                                      ? 0.18
-                                      : (_levelSeen
-                                            ? _levels[i]
-                                            : 0.22 + _pulse.value * 0.18))
-                                  .clamp(0.0, 1.0) *
-                              54,
-                      decoration: BoxDecoration(
-                        color: micColor.withValues(
-                          alpha: 0.45 + 0.55 * (i / _barCount),
-                        ),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
+                    Builder(
+                      builder: (context) {
+                        final barLevel = (reduced
+                                ? 0.18
+                                : (_levelSeen
+                                      ? _levels[i]
+                                      : 0.22 + _pulse.value * 0.18))
+                            .clamp(0.0, 1.0);
+                        return AnimatedContainer(
+                          duration: SsrMotion.dur(
+                            context,
+                            const Duration(milliseconds: 90),
+                          ),
+                          width: 5,
+                          height: 6 + barLevel * 54,
+                          decoration: BoxDecoration(
+                            color: micColor.withValues(
+                              alpha: 0.45 + 0.55 * (i / _barCount),
+                            ),
+                            borderRadius: BorderRadius.circular(3),
+                            // Halo mengikuti amplitudo bar ini.
+                            boxShadow: [
+                              BoxShadow(
+                                color: micColor.withValues(
+                                  alpha: aiEnergyHaloAlpha(barLevel),
+                                ),
+                                blurRadius: 6 + 10 * barLevel,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ],
@@ -509,7 +530,12 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
     final scheme = Theme.of(context).colorScheme;
     final reduced = SsrMotion.reduced(context);
     final height = MediaQuery.sizeOf(context).height * 0.92;
-    return Container(
+    return SizedBox(
+      height: height,
+      child: Stack(
+        children: [
+          AiSpringEntrance(
+            child: Container(
       height: height,
       decoration: BoxDecoration(
         color: DribTokens.cardOf(context),
@@ -543,8 +569,8 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            _phase == _Phase.processing
+          AiHeadlineReveal(
+            text: _phase == _Phase.processing
                 ? tr('voice_processing')
                 : tr('voice_listen_title'),
             style: Theme.of(context).textTheme.titleLarge
@@ -563,7 +589,9 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
           Container(
             constraints: const BoxConstraints(minHeight: 52),
             alignment: Alignment.center,
-            child: _caption.displayText.isEmpty
+            child: AiStatusMorph(
+              statusKey: _phase,
+              child: _caption.displayText.isEmpty
                 ? (_phase == _Phase.listening && _recordMode
                       ? Text(
                           tr('voice_record_status'),
@@ -589,6 +617,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                             color: scheme.onSurfaceVariant,
                           ),
                   ),
+            ),
           ),
           _VoicePreview(caption: _caption, wallets: _walletNames),
           const SizedBox(height: 10),
@@ -655,6 +684,18 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                 ),
               ),
             ),
+          ),
+        ],
+      ),
+            ),
+          ),
+          // Energi AI: hanya saat mendengar/memproses.
+          AiEdgeGlow(
+            active: aiEdgeGlowActive(
+              listening: _phase == _Phase.listening,
+              processing: _phase == _Phase.processing,
+            ),
+            radius: DribTokens.sheetRadius,
           ),
         ],
       ),

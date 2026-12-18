@@ -1,0 +1,447 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:ssr_space/theme/app_theme.dart';
+
+/// Motion "energi AI" (2.88.17+337), adaptasi orisinal pola
+/// referensi motion yang dipilih owner: cahaya spektrum HANYA
+/// sebagai penanda AI sedang bekerja (mendengar/memproses/
+/// berpikir), bukan dekorasi permukaan lain. Semua durasi lewat
+/// [SsrMotion] (satu pintu reduce-motion), tanpa BackdropFilter
+/// baru, loop hanya berjalan selama AI aktif, dan tidak ada
+/// animasi yang di-await memblokir aksi pengguna.
+
+/// Spektrum energi AI. Warna permukaan lain tetap token tema.
+const aiSpectrumColors = <Color>[
+  Color(0xFF5FCBB0),
+  Color(0xFF6EA8FE),
+  Color(0xFFA78BFA),
+  Color(0xFFF472B6),
+  Color(0xFFFBBF24),
+  Color(0xFF5FCBB0),
+];
+
+/// Kapan edge glow boleh menyala: hanya saat AI benar-benar
+/// bekerja. Idle/selesai/error = mati.
+bool aiEdgeGlowActive({
+  bool listening = false,
+  bool processing = false,
+  bool sending = false,
+}) =>
+    listening || processing || sending;
+
+/// Alpha halo waveform mengikuti amplitudo (0..1), dibatasi agar
+/// tidak menyilaukan pada level maksimum.
+double aiEnergyHaloAlpha(double level) =>
+    level.clamp(0.0, 1.0) * 0.55;
+
+/// Cahaya spektrum keliling tepi layar/sheet. Overlay
+/// [IgnorePointer] + [RepaintBoundary]; hue berjalan pelan hanya
+/// saat [active] dan reduce-motion mati. Reduce-motion = glow
+/// statis sangat tipis tanpa hue berjalan. Fade in/out token
+/// sheet (masuk) / 70%-nya (keluar).
+class AiEdgeGlow extends StatefulWidget {
+  final bool active;
+
+  /// Radius sudut permukaan yang dikelilingi (0 = layar penuh).
+  final double radius;
+
+  const AiEdgeGlow({super.key, required this.active, this.radius = 0});
+
+  @override
+  State<AiEdgeGlow> createState() => _AiEdgeGlowState();
+}
+
+class _AiEdgeGlowState extends State<AiEdgeGlow>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 7),
+    );
+  }
+
+  void _sync() {
+    final reduced = SsrMotion.reduced(context);
+    if (widget.active && !reduced) {
+      if (!_ctrl.isAnimating) _ctrl.repeat();
+    } else {
+      _ctrl.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(AiEdgeGlow old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = SsrMotion.reduced(context);
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: AnimatedOpacity(
+          opacity: widget.active ? 1 : 0,
+          duration: SsrMotion.dur(
+            context,
+            widget.active
+                ? SsrMotion.sheet
+                : SsrMotion.exitOf(SsrMotion.sheet),
+          ),
+          curve: widget.active ? SsrMotion.enter : SsrMotion.exit,
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _ctrl,
+              builder: (context, _) => CustomPaint(
+                painter: _AiEdgeGlowPainter(
+                  angle: reduced ? 0.6 : _ctrl.value * math.pi * 2,
+                  alphaScale: reduced ? 0.4 : 1,
+                  radius: widget.radius,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AiEdgeGlowPainter extends CustomPainter {
+  final double angle;
+  final double alphaScale;
+  final double radius;
+
+  const _AiEdgeGlowPainter({
+    required this.angle,
+    required this.alphaScale,
+    required this.radius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(
+      rect.deflate(1.5),
+      Radius.circular(radius),
+    );
+    // Tiga lapis stroke: halo lebar sangat tipis, halo sedang,
+    // garis tepi tegas. Blur hanya pada mask stroke ini (bukan
+    // BackdropFilter), jadi biayanya satu path per frame.
+    for (final (width, alpha) in [(16.0, 0.08), (7.0, 0.15), (2.5, 0.5)]) {
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..shader = SweepGradient(
+          colors: [
+            for (final c in aiSpectrumColors)
+              c.withValues(alpha: alpha * alphaScale),
+          ],
+          transform: GradientRotation(angle),
+        ).createShader(rect);
+      if (width > 3) {
+        paint.maskFilter = MaskFilter.blur(BlurStyle.normal, width / 2);
+      }
+      canvas.drawRRect(rrect, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_AiEdgeGlowPainter old) =>
+      old.angle != angle ||
+      old.alphaScale != alphaScale ||
+      old.radius != radius;
+}
+
+/// Morph status: ganti status (mendengar -> memproses ->
+/// selesai/error, berpikir -> menjawab) dengan fade + blur
+/// menurun + geser ringan 240ms, bukan ganti teks kasar.
+/// [statusKey] membedakan status; isi se-status tidak
+/// menganimasikan ulang.
+class AiStatusMorph extends StatelessWidget {
+  final Object statusKey;
+  final Widget child;
+
+  const AiStatusMorph({
+    super.key,
+    required this.statusKey,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: SsrMotion.dur(context, SsrMotion.standard),
+      reverseDuration:
+          SsrMotion.dur(context, SsrMotion.exitOf(SsrMotion.standard)),
+      switchInCurve: SsrMotion.enter,
+      switchOutCurve: SsrMotion.exit,
+      layoutBuilder: (current, previous) => Stack(
+        alignment: Alignment.center,
+        children: [...previous, if (current != null) current],
+      ),
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.18),
+            end: Offset.zero,
+          ).animate(animation),
+          child: AnimatedBuilder(
+            animation: animation,
+            builder: (context, inner) {
+              final sigma = (1 - animation.value) * 4;
+              if (sigma < 0.1) return inner!;
+              return ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(
+                  sigmaX: sigma,
+                  sigmaY: sigma,
+                ),
+                child: inner,
+              );
+            },
+            child: child,
+          ),
+        ),
+      ),
+      child: KeyedSubtree(key: ValueKey(statusKey), child: child),
+    );
+  }
+}
+
+/// Reveal headline sekali saat permukaan muncul: sapuan gradien
+/// aksen kiri->kanan + blur menurun, berakhir di warna teks
+/// normal. Perubahan teks sesudahnya tidak mengulang sapuan.
+/// Reduce-motion = teks biasa.
+class AiHeadlineReveal extends StatelessWidget {
+  final String text;
+  final TextStyle? style;
+
+  const AiHeadlineReveal({super.key, required this.text, this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    if (SsrMotion.reduced(context)) return Text(text, style: style);
+    final scheme = Theme.of(context).colorScheme;
+    final base = style?.color ?? scheme.onSurface;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: SsrMotion.dur(context, SsrMotion.screen),
+      curve: SsrMotion.enter,
+      builder: (context, t, _) {
+        final sweep = -0.25 + 1.5 * t;
+        double stop(double v) => v.clamp(0.0, 1.0);
+        final sigma = (1 - t) * 3;
+        Widget child = ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (bounds) => LinearGradient(
+            colors: [base, scheme.primary, const Color(0xFFA78BFA), base],
+            stops: [
+              stop(sweep - 0.3),
+              stop(sweep),
+              stop(sweep + 0.15),
+              stop(sweep + 0.45),
+            ],
+          ).createShader(bounds),
+          child: Text(
+            text,
+            style: (style ?? const TextStyle()).copyWith(
+              color: Colors.white,
+            ),
+          ),
+        );
+        if (sigma >= 0.1) {
+          child = ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+            child: child,
+          );
+        }
+        return Opacity(opacity: 0.35 + 0.65 * t, child: child);
+      },
+    );
+  }
+}
+
+/// Entrance spring ringan: naik + skala dengan overshoot kecil
+/// lalu settle (~420ms). Hanya transform+opacity, tidak
+/// memblokir sentuhan/aksi. Reduce-motion = tampil langsung.
+class AiSpringEntrance extends StatelessWidget {
+  final Widget child;
+
+  const AiSpringEntrance({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: SsrMotion.dur(
+        context,
+        const Duration(milliseconds: 420),
+      ),
+      curve: Curves.easeOutBack,
+      builder: (context, t, inner) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, 28 * (1 - t)),
+          child: Transform.scale(
+            scale: 0.965 + 0.035 * t,
+            child: inner,
+          ),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Cincin cahaya spektrum berjalan mengelilingi tombol aksi AI,
+/// hanya saat AI sedang bekerja. Overlay tanpa mengubah layout
+/// tombol; reduce-motion = cincin statis tipis.
+class AiEnergyRing extends StatefulWidget {
+  final bool active;
+  final double radius;
+  final Widget child;
+
+  const AiEnergyRing({
+    super.key,
+    required this.active,
+    required this.radius,
+    required this.child,
+  });
+
+  @override
+  State<AiEnergyRing> createState() => _AiEnergyRingState();
+}
+
+class _AiEnergyRingState extends State<AiEnergyRing>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    );
+  }
+
+  void _sync() {
+    final reduced = SsrMotion.reduced(context);
+    if (widget.active && !reduced) {
+      if (!_ctrl.isAnimating) _ctrl.repeat();
+    } else {
+      _ctrl.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(AiEnergyRing old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = SsrMotion.reduced(context);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        widget.child,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: widget.active ? 1 : 0,
+              duration: SsrMotion.dur(context, SsrMotion.standard),
+              curve: SsrMotion.enter,
+              child: RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _ctrl,
+                  builder: (context, _) => CustomPaint(
+                    painter: _AiRingPainter(
+                      angle: reduced ? 0.6 : _ctrl.value * math.pi * 2,
+                      alphaScale: reduced ? 0.45 : 1,
+                      radius: widget.radius,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AiRingPainter extends CustomPainter {
+  final double angle;
+  final double alphaScale;
+  final double radius;
+
+  const _AiRingPainter({
+    required this.angle,
+    required this.alphaScale,
+    required this.radius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = (Offset.zero & size).inflate(1);
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    for (final (width, alpha) in [(6.0, 0.18), (2.5, 0.85)]) {
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..shader = SweepGradient(
+          colors: [
+            for (final c in aiSpectrumColors)
+              c.withValues(alpha: alpha * alphaScale),
+          ],
+          transform: GradientRotation(angle),
+        ).createShader(rect);
+      if (width > 3) {
+        paint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+      }
+      canvas.drawRRect(rrect, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_AiRingPainter old) =>
+      old.angle != angle ||
+      old.alphaScale != alphaScale ||
+      old.radius != radius;
+}

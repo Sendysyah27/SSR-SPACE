@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.17+337
+
+1. Motion energi AI: saat asisten suara mendengarkan/memproses dan saat Mang AI berpikir, tepi layar menyala cahaya spektrum yang berjalan pelan lalu memudar begitu selesai — penanda jelas AI sedang bekerja. Layar suara kini masuk dengan gerakan pegas halus, judulnya tersapu cahaya sekali, dan gelombang suara bercahaya mengikuti keras-lembutnya suara Anda.
+2. Perubahan status (mendengar, memproses, berpikir, menjawab) kini berpindah halus, kotak ketik Mang AI terangkat lembut dengan cahaya di bawahnya saat diketuk, dan tombol kirim dikelilingi cincin cahaya selama Mang AI bekerja. Semua gerakan ringan dan menghormati pengaturan kurangi animasi di HP Anda.
+
+## What's new in 2.88.17+337
+
+1. AI energy motion: while the voice assistant is listening/processing and while Mang AI is thinking, the screen edge lights up with a slowly travelling spectrum glow that fades out when done — a clear sign the AI is working. The voice screen now springs in gently, its headline is swept by light once, and the voice wave glows with the loudness of your voice.
+2. Status changes (listening, processing, thinking, answering) now morph smoothly, the Mang AI typing box lifts softly with a glow beneath it when tapped, and the send button is ringed with light while Mang AI works. All motion stays light and respects your phone's reduce-animations setting.
+
 ## Yang baru di 2.88.16+336
 
 1. Perbaikan asisten suara putaran ketiga: ternyata di sebagian HP, perekam dan pengenal suara yang jalan bersamaan membuat keduanya sama-sama tidak mendengar apa pun. Sekarang perekam jalan sendiri tanpa berebut mikrofon — gelombang di layar bergerak dari suara Anda, dan rekaman berhenti otomatis begitu Anda selesai bicara, lalu langsung diproses AI. Tombol Stop & Proses tetap bisa diketuk kapan saja.

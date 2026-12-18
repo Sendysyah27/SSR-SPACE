@@ -49,6 +49,7 @@ import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
+import 'package:ssr_space/widgets/ai_energy.dart';
 import 'package:ssr_space/widgets/tx_input_sheet.dart';
 import 'package:ssr_space/widgets/typewriter_text.dart';
 import 'package:ssr_space/widgets/ai_viz_card.dart';
@@ -184,6 +185,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
   final _items = <_ChatMsg>[];
   final _c = TextEditingController();
   final _scroll = ScrollController();
+  final _promptFocus = FocusNode();
+  bool _promptFocused = false;
   bool _sending = false;
 
   /// True saat jalur 9router pindah ke model cadangan (hotfix 328):
@@ -311,6 +314,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
   @override
   void initState() {
     super.initState();
+    _promptFocus.addListener(() {
+      if (mounted && _promptFocused != _promptFocus.hasFocus) {
+        setState(() => _promptFocused = _promptFocus.hasFocus);
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAskData());
     aiEffectiveProviderId().then((v) {
       if (mounted) setState(() => _providerId = v);
@@ -363,6 +371,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   void dispose() {
     _c.dispose();
     _scroll.dispose();
+    _promptFocus.dispose();
     super.dispose();
   }
 
@@ -1745,7 +1754,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final visible = _visibleItems;
-    return Scaffold(
+    return Stack(
+      children: [
+        Scaffold(
       backgroundColor: DribTokens.bgOf(context),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -2098,12 +2109,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   ),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
+            AnimatedPadding(
+              duration: SsrMotion.dur(context, SsrMotion.standard),
+              curve: SsrMotion.enter,
+              padding: EdgeInsets.fromLTRB(
                 SsrSpace.md,
                 SsrSpace.sm,
                 SsrSpace.md,
-                SsrSpace.md,
+                _promptFocused ? SsrSpace.md + 6 : SsrSpace.md,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -2141,8 +2154,25 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     onPressed: _sending ? null : _pickImage,
                   ),
                   Expanded(
-                    child: TextField(
+                    child: AnimatedContainer(
+                      duration: SsrMotion.dur(context, SsrMotion.standard),
+                      curve: SsrMotion.enter,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(99),
+                        boxShadow: _promptFocused
+                            ? [
+                                BoxShadow(
+                                  color: DribTokens.primaryOf(context)
+                                      .withValues(alpha: 0.35),
+                                  blurRadius: 18,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ]
+                            : const [],
+                      ),
+                      child: TextField(
                       controller: _c,
+                      focusNode: _promptFocus,
                       minLines: 1,
                       maxLines: 4,
                       textInputAction: TextInputAction.send,
@@ -2176,10 +2206,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
                         ),
                         isDense: true,
                       ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: SsrSpace.sm),
-                  IconButton(
+                  AiEnergyRing(
+                    active: _sending,
+                    radius: 21,
+                    child: IconButton(
                     onPressed: _sending ? null : () => _send(),
                     style: IconButton.styleFrom(
                       backgroundColor: DribTokens.navyDeep,
@@ -2189,7 +2223,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
                       disabledForegroundColor: Colors.white,
                       fixedSize: const Size(42, 42),
                     ),
-                    icon: const Icon(Icons.send, size: 18),
+                    icon: AnimatedSwitcher(
+                      duration: SsrMotion.dur(context, SsrMotion.standard),
+                      child: Icon(
+                        _sending ? Icons.auto_awesome : Icons.send,
+                        key: ValueKey(_sending),
+                        size: 18,
+                      ),
+                    ),
+                  ),
                   ),
                     ],
                   ),
@@ -2199,6 +2241,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
           ],
         ),
       ),
+        ),
+        // Energi AI: hanya saat Mang AI berpikir/menjawab.
+        AiEdgeGlow(active: aiEdgeGlowActive(sending: _sending)),
+      ],
     );
   }
 }
@@ -2488,7 +2534,9 @@ class _TypingBubbleState extends State<_TypingBubble> {
           const _TypingDots(),
           const SizedBox(width: 10),
           Flexible(
-            child: Text(
+            child: AiStatusMorph(
+              statusKey: widget.tryingOther ? 'fallback' : _stage,
+              child: Text(
               tr(widget.tryingOther
                   ? 'ai_typing_fallback'
                   : _stage == 0
@@ -2497,6 +2545,7 @@ class _TypingBubbleState extends State<_TypingBubble> {
                           ? 'ai_typing_2'
                           : 'ai_typing_3'),
               style: Theme.of(context).textTheme.bodySmall,
+              ),
             ),
           ),
         ],
