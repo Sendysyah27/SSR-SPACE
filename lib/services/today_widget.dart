@@ -39,7 +39,6 @@ String _ymd(DateTime d) =>
     '${d.month.toString().padLeft(2, '0')}-'
     '${d.day.toString().padLeft(2, '0')}';
 
-String _todayYmd() => _ymd(DateTime.now());
 
 /// Tema terresolve app untuk snapshot: 'dark' | 'light'.
 String get _widgetTheme => themeEffective.value == 'gelap' ? 'dark' : 'light';
