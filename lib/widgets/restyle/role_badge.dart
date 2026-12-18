@@ -30,15 +30,15 @@ class RoleBadge extends StatelessWidget {
       bg = DribTokens.accentOrange;
       fg = DribTokens.navy;
     } else if (key == 'owner') {
-      bg = const Color(0xFFD9F5E9);
+      bg = const Color(0xFFEBEBEB);
       // Teks sukses di atas chip terang tetap: primer terang kedua mode
       // (pola StatusChip accent) — primaryD di atas bg terang ini gagal.
       fg = Ind.primaryL;
     } else if (key == 'viewer' || key == 'penonton') {
-      bg = const Color(0xFFEDF1F8);
+      bg = const Color(0xFFF1F1F1);
       fg = DribTokens.textSecondary;
     } else {
-      bg = const Color(0xFFE3EEFD);
+      bg = const Color(0xFFECECEC);
       fg = DribTokens.primaryStrong;
     }
     return Container(

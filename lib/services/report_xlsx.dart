@@ -43,7 +43,7 @@ CellStyle _headerStyle() {
   final b = _thin();
   return CellStyle(
     bold: true,
-    backgroundColorHex: ExcelColor.teal700,
+    backgroundColorHex: ExcelColor.black,
     fontColorHex: ExcelColor.white,
     leftBorder: b,
     rightBorder: b,
@@ -55,14 +55,14 @@ CellStyle _headerStyle() {
 CellStyle _titleStyle() => CellStyle(
   bold: true,
   fontSize: 16,
-  fontColorHex: ExcelColor.teal700,
+  fontColorHex: ExcelColor.black,
 );
 
 CellStyle _textStyle({bool zebra = false}) {
   final b = _thin();
   return CellStyle(
     indent: 1,
-    backgroundColorHex: zebra ? ExcelColor.teal50 : ExcelColor.white,
+    backgroundColorHex: zebra ? ExcelColor.grey100 : ExcelColor.white,
     leftBorder: b,
     rightBorder: b,
     topBorder: b,
@@ -75,7 +75,7 @@ CellStyle _noteStyle({bool zebra = false}) {
   return CellStyle(
     indent: 1,
     textWrapping: TextWrapping.WrapText,
-    backgroundColorHex: zebra ? ExcelColor.teal50 : ExcelColor.white,
+    backgroundColorHex: zebra ? ExcelColor.grey100 : ExcelColor.white,
     leftBorder: b,
     rightBorder: b,
     topBorder: b,
@@ -88,7 +88,7 @@ CellStyle _dateStyle({bool zebra = false}) {
   return CellStyle(
     numberFormat: NumFormat.custom(formatCode: 'DD MMM YYYY'),
     indent: 1,
-    backgroundColorHex: zebra ? ExcelColor.teal50 : ExcelColor.white,
+    backgroundColorHex: zebra ? ExcelColor.grey100 : ExcelColor.white,
     leftBorder: b,
     rightBorder: b,
     topBorder: b,
@@ -101,7 +101,7 @@ CellStyle _numStyle(bool decimal, {bool zebra = false}) {
   return CellStyle(
     numberFormat: decimal ? NumFormat.standard_4 : NumFormat.standard_3,
     indent: 1,
-    backgroundColorHex: zebra ? ExcelColor.teal50 : ExcelColor.white,
+    backgroundColorHex: zebra ? ExcelColor.grey100 : ExcelColor.white,
     leftBorder: b,
     rightBorder: b,
     topBorder: b,

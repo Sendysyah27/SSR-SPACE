@@ -72,8 +72,8 @@ class _ThemeStepScreenState extends State<ThemeStepScreen> {
     final t = Theme.of(context);
     final selected = _pilih == value;
     final pastel = switch (value) {
-      'terang' => (bg: const Color(0xFFFFF3D6), fg: const Color(0xFFB98A12)),
-      'gelap' => (bg: const Color(0xFFDCE6F5), fg: DribTokens.textSecondary),
+      'terang' => (bg: const Color(0xFFF3F3F3), fg: const Color(0xFF3A3A3A)),
+      'gelap' => (bg: const Color(0xFFE5E5E5), fg: DribTokens.textSecondary),
       _ => (bg: DribTokens.purpleBg, fg: DribTokens.purple),
     };
     final scheme = t.colorScheme;

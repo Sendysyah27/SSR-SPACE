@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.27+347
+
+1. Utang & Piutang dan Langganan Terdeteksi kini memakai ilustrasi clay hitam-putih gaya baru (dompet clay dan kalender clay), menggantikan ilustrasi hijau lama. Tombol Catatan Baru, Muat Ulang, tombol +, dan tombol kembali hitam-putih mengikuti tema.
+2. Semua aksen hijau di seluruh aplikasi diganti hitam-putih mengikuti mode gelap/terang: tombol, sakelar, chip, kalender, grafik, progres, lencana, dialog, sheet, onboarding, login, PIN, Premium, workspace, patungan, tantangan, pencapaian, scan, suara, Mang AI, pengaturan, bantuan, roadmap, pengumuman, target nabung, tagihan rutin, kategori, budget, laporan, transaksi, beranda, profil, dan dompet. Nominal pemasukan kini hitam/putih; nominal pengeluaran dan tombol hapus tetap merah sebagai penanda bahaya. Logo brand juga tampil hitam-putih.
+3. E-Money NFC kini punya kartu clay hitam-putih sebagai hero dengan animasi scan: gelombang berdenyut, kartu melayang halus, dan garis scan menyapu saat menunggu kartu ditempel. Animasi berhenti dengan tanda centang saat berhasil, dan diam bila kurangi animasi di sistem aktif.
+
+## What's new in 2.88.27+347
+
+1. Debts & Receivables and Detected Subscriptions now use new black-and-white clay illustrations (clay wallet and clay calendar), replacing the old green artwork. New Record, Reload, the + button, and back buttons are black-and-white following the theme.
+2. Every green accent across the whole app is now black-and-white following dark/light mode: buttons, switches, chips, calendar, charts, progress, badges, dialogs, sheets, onboarding, login, PIN, Premium, workspace, bill splits, challenges, achievements, scan, voice, Mang AI, settings, help, roadmap, announcements, saving goals, recurring bills, categories, budget, reports, transactions, home, profile, and wallets. Income amounts are now black/white; expense amounts and delete actions stay red as a danger cue. Brand logos also render black-and-white.
+3. E-Money NFC now has a black-and-white clay card hero with a scan animation: pulsing rings, a gently floating card, and a sweeping scan line while waiting for a card tap. It stops with a check mark on success, and stays still when system reduce-motion is on.
+
 ## Yang baru di 2.88.26+346
 
 1. Laporan kini hitam-putih clay: Insight Mang AI memakai robot clay (tile ungu dan emoji robot hilang), saran transfer memakai ikon panah clay, grafik donat/batang dan tombol unduh CSV/XLSX/PDF tangga abu mengikuti tema gelap/terang. Nominal masuk/keluar tetap warna arti uang.

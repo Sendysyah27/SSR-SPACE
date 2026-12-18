@@ -419,10 +419,13 @@ class _NewWalletForm extends StatelessWidget {
             label: tr('w_save'),
             loading: saving,
             onPressed: onSave,
-            gradient: const LinearGradient(
-              colors: [DribTokens.primary, DribTokens.primary],
+            gradient: LinearGradient(
+              colors: [
+                DribTokens.primaryOf(context),
+                DribTokens.primaryOf(context),
+              ],
             ),
-              foreground: Colors.white,
+              foreground: Theme.of(context).colorScheme.onPrimary,
           ),
         ],
       ),

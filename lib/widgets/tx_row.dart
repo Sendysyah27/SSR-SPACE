@@ -493,10 +493,10 @@ class TxRow extends StatelessWidget {
       color: scheme.primary,
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: const Text(
+      child: Text(
         'Edit',
         style: TextStyle(
-          color: Colors.white,
+          color: scheme.onPrimary,
           fontSize: 16,
           fontWeight: FontWeight.w500,
         ),

@@ -17,7 +17,7 @@ class ScanOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     return Positioned.fill(
       child: Container(
-        color: const Color(0xD90B1B3F),
+        color: const Color(0xD91A1A1A),
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -72,7 +72,7 @@ class _LaserBoxState extends State<_LaserBox>
         animation: _c,
         builder: (_, _) => CustomPaint(
           painter:
-              _LaserPainter(progress: _c.value, color: DribTokens.primary),
+              _LaserPainter(progress: _c.value, color: Colors.white),
         ),
       ),
     );

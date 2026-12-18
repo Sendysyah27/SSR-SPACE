@@ -211,7 +211,7 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen> {
     if (rows.isEmpty && _hidden.isEmpty) {
       return EmptyView(
         icon: AppIcons.calendar,
-        illustration: 'assets/illustrations/gen_langganan.png',
+        illustration: 'assets/illustrations/clay_subscriptions_calendar.png',
         title: tr('sub_empty_t'),
         subtitle: tr('sub_empty_s'),
         actionLabel: tr('reload'),

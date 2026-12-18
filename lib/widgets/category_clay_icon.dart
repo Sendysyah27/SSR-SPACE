@@ -37,7 +37,7 @@ class CategoryClayIcon extends StatelessWidget {
         errorBuilder: (_, _, _) => Container(
           width: size,
           height: size,
-          color: dark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
+          color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFF3F3F3),
           child: Center(
             child: DuoIcon(
               AppIcons.categoryFallback,

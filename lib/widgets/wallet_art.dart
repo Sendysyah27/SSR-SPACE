@@ -81,18 +81,23 @@ class _BrandBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Monokrom total +347: warna brand dinetralkan ke abu luminansi
+    // yang sama; data argb identitas tidak diubah.
+    final c = Color(brand.argb);
+    final lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) * 255;
+    final v = lum.round().clamp(0, 255);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: Color(brand.argb),
+        color: Color.fromARGB(255, v, v, v),
         borderRadius: BorderRadius.circular(SsrRadius.tile),
       ),
       child: Center(
         child: Text(
           brand.short,
           style: TextStyle(
-            color: Colors.white,
+            color: v > 150 ? Colors.black : Colors.white,
             fontSize: size * (brand.short.length > 2 ? 0.26 : 0.34),
             fontWeight: FontWeight.w800,
           ),

@@ -5,15 +5,15 @@ import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/utils/money.dart';
 import 'package:ssr_space/utils/strings.dart';
 
-const _ink = PdfColor.fromInt(0xFF1C1B1A);
-const _accent = PdfColor.fromInt(0xFF0E4B44);
-const _emeraldDeep = PdfColor.fromInt(0xFF0A332E);
-const _accentSoft = PdfColor.fromInt(0xFFE6F3F1);
-const _goldSoft = PdfColor.fromInt(0xFFEDE2C1);
+const _ink = PdfColor.fromInt(0xFF1B1B1B);
+const _accent = PdfColor.fromInt(0xFF383838);
+const _emeraldDeep = PdfColor.fromInt(0xFF262626);
+const _accentSoft = PdfColor.fromInt(0xFFEFEFEF);
+const _goldSoft = PdfColor.fromInt(0xFFE2E2E2);
 const _danger = PdfColor.fromInt(0xFFB3261E);
 const _dangerSoft = PdfColor.fromInt(0xFFF9E8E6);
-const _paper = PdfColor.fromInt(0xFFF3F2EE);
-const _muted = PdfColor.fromInt(0xFF5F5E5B);
+const _paper = PdfColor.fromInt(0xFFF2F2F2);
+const _muted = PdfColor.fromInt(0xFF5E5E5E);
 
 Future<pw.Font?> _bundledFont() async {
   try {
@@ -297,7 +297,7 @@ pw.Widget _table(List<SaasTransaction> items, Map<String, String> names) {
       5: const pw.FlexColumnWidth(2),
     },
     // ignore: prefer_const_constructors (TableBorder.all bukan const ctor)
-    border: pw.TableBorder.all(color: PdfColor.fromInt(0xFFE0DED8), width: 0.5),
+    border: pw.TableBorder.all(color: PdfColor.fromInt(0xFFDEDEDE), width: 0.5),
     children: rows,
   );
 }

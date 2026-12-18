@@ -61,20 +61,20 @@ Color _blend(Color fg, Color bg) {
 
 void main() {
   test('token Ind kedua tema persis spec', () {
-    expect(Ind.groupedL, const Color(0xFFF2F2F7));
+    expect(Ind.groupedL, const Color(0xFFF3F3F3));
     expect(Ind.groupedD, const Color(0xFF000000));
     expect(Ind.surfaceL, const Color(0xFFFFFFFF));
-    expect(Ind.surfaceD, const Color(0xFF1C1C1E));
-    expect(Ind.labelL, const Color(0xFF1C1C1E));
-    expect(Ind.labelD, const Color(0xFFF2F2F7));
-    expect(Ind.secondaryL, const Color(0xFF636366));
-    expect(Ind.secondaryD, const Color(0xFF98989D));
-    expect(Ind.separatorL, const Color(0xFFC6C6C8));
-    expect(Ind.separatorD, const Color(0xFF38383A));
-    expect(Ind.primaryL, const Color(0xFF0E4B44));
-    expect(Ind.primaryD, const Color(0xFF5FCBB0));
-    expect(Ind.fillL, const Color(0x1F767680));
-    expect(Ind.fillD, const Color(0xFF2C2C2E));
+    expect(Ind.surfaceD, const Color(0xFF1C1C1C));
+    expect(Ind.labelL, const Color(0xFF1C1C1C));
+    expect(Ind.labelD, const Color(0xFFF3F3F3));
+    expect(Ind.secondaryL, const Color(0xFF636363));
+    expect(Ind.secondaryD, const Color(0xFF999999));
+    expect(Ind.separatorL, const Color(0xFFC6C6C6));
+    expect(Ind.separatorD, const Color(0xFF383838));
+    expect(Ind.primaryL, const Color(0xFF111111));
+    expect(Ind.primaryD, const Color(0xFFFFFFFF));
+    expect(Ind.fillL, const Color(0x1F777777));
+    expect(Ind.fillD, const Color(0xFF2C2C2C));
     expect(Ind.onPrimaryD, const Color(0xFF000000));
     expect(AppColors.destructiveTextL, const Color(0xFFB23A2E));
     expect(AppColors.destructiveTextD, const Color(0xFFE88A79));
@@ -328,7 +328,7 @@ void main() {
       greaterThanOrEqualTo(4.5),
     );
     final tint = _blend(AppColors.chipWarnBgDark, Ind.surfaceD);
-    expect(tint, const Color(0xFF3D2E2D));
+    expect(tint, const Color(0xFF3D2E2B));
     expect(
       _contrast(AppColors.destructiveTextD, tint),
       greaterThanOrEqualTo(4.5),
@@ -346,7 +346,7 @@ void main() {
     );
     // Chip masuk/peran owner: teks primer terang di atas mint terang.
     expect(
-      _contrast(Ind.primaryL, const Color(0xFFD9F5E9)),
+      _contrast(Ind.primaryL, const Color(0xFFEBEBEB)),
       greaterThanOrEqualTo(4.5),
     );
     // Pill/chart keluar: destruktif terang di atas merah muda.
@@ -803,12 +803,12 @@ void main() {
   // helper _blend/_contrast file ini.
   group('mesh dan kaca fondasi', () {
     test('token mesh dan kaca persis Interfaces', () {
-      expect(Ind.meshMintL, const Color(0x4D9FD8C0));
-      expect(Ind.meshPeachL, const Color(0x42F2C894));
-      expect(Ind.meshSkyL, const Color(0x38A8C8EC));
-      expect(Ind.meshEmeraldD, const Color(0x660E4B44));
-      expect(Ind.meshTealD, const Color(0x730A3B35));
-      expect(Ind.meshGoldD, const Color(0x1FC9A227));
+      expect(Ind.meshMintL, const Color(0x4DC4C4C4));
+      expect(Ind.meshPeachL, const Color(0x42CFCFCF));
+      expect(Ind.meshSkyL, const Color(0x38C3C3C3));
+      expect(Ind.meshEmeraldD, const Color(0x66383838));
+      expect(Ind.meshTealD, const Color(0x732C2C2C));
+      expect(Ind.meshGoldD, const Color(0x1FA0A0A0));
       expect(Ind.glassFillL, const Color(0x9EFFFFFF));
       expect(Ind.glassFillSoftL, const Color(0x73FFFFFF));
       expect(Ind.glassFillD, const Color(0x14FFFFFF));
@@ -817,7 +817,7 @@ void main() {
       expect(Ind.glassBorderD, const Color(0x29FFFFFF));
       expect(Ind.glassBarL, const Color(0x8CFFFFFF));
       expect(Ind.glassBarD, const Color(0x73000000));
-      expect(Ind.segmentThumbDark, const Color(0xFF48484A));
+      expect(Ind.segmentThumbDark, const Color(0xFF484848));
     });
 
     test('latar AppBar memakai glassBar per tema', () {

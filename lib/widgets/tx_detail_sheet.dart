@@ -115,13 +115,13 @@ class _TxDetailSheet extends StatelessWidget {
                 PremiumButton(
                   label: tr('td_view'),
                   onPressed: () => Navigator.pop(context, true),
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     colors: [
-                      DribTokens.primary,
-                      DribTokens.primaryStrong
+                      DribTokens.primaryOf(context),
+                      DribTokens.primaryOf(context),
                     ],
                   ),
-                  foreground: Colors.white,
+                  foreground: Theme.of(context).colorScheme.onPrimary,
                 ),
                 const SizedBox(height: SsrSpace.sm),
                 TextButton(

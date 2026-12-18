@@ -24,7 +24,7 @@ class MaskToggle extends StatelessWidget {
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: dark ? const Color(0xFF38383A) : const Color(0xFFD9D9DE),
+              color: dark ? const Color(0xFF383838) : const Color(0xFFDADADA),
             ),
           ),
           child: ClipRRect(

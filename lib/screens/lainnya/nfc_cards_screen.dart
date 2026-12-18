@@ -21,6 +21,7 @@ import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
+import 'package:ssr_space/widgets/nfc_scan_hero.dart';
 
 String _last4(String n) {
   final t = n.trim();
@@ -39,6 +40,7 @@ class NfcCardsScreen extends StatefulWidget {
 class _NfcCardsScreenState extends State<NfcCardsScreen> {
   bool loading = true;
   bool scanning = false;
+  NfcScanState scanState = NfcScanState.idle;
   bool autoRecord = true;
   bool _autoScanDone = false;
   List<NfcCard> cards = [];
@@ -116,10 +118,16 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
   Future<void> _scan() async {
     nfcDiag('scan-enter');
     if (scanning) return;
-    setState(() => scanning = true);
+    setState(() {
+      scanning = true;
+      scanState = NfcScanState.waiting;
+    });
     final read = await nfcReadCard();
     if (!mounted) return;
-    setState(() => scanning = false);
+    setState(() {
+      scanning = false;
+      scanState = read.ok ? NfcScanState.success : NfcScanState.failed;
+    });
     if (!read.ok || !mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(tr('nfc_read_fail'))),
@@ -329,6 +337,7 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
                     _NfcOffBanner(onRetry: _load),
                   _ScanCard(
                     scanning: scanning,
+                    scanState: scanState,
                     onTap: _scan,
                     onStop: nfcStop,
                     autoRecord: autoRecord,
@@ -355,7 +364,13 @@ class _NoNfcCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SectionCard(
       margin: const EdgeInsets.only(bottom: SsrSpace.md),
-      child: Text(tr('nfc_no_hw')),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const NfcScanHero(state: NfcScanState.idle),
+          Text(tr('nfc_no_hw')),
+        ],
+      ),
     );
   }
 }
@@ -390,6 +405,7 @@ class _NfcOffBanner extends StatelessWidget {
 
 class _ScanCard extends StatelessWidget {
   final bool scanning;
+  final NfcScanState scanState;
   final VoidCallback onTap;
   final Future<void> Function() onStop;
   final bool autoRecord;
@@ -397,6 +413,7 @@ class _ScanCard extends StatelessWidget {
 
   const _ScanCard({
     required this.scanning,
+    required this.scanState,
     required this.onTap,
     required this.onStop,
     required this.autoRecord,
@@ -410,6 +427,7 @@ class _ScanCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          NfcScanHero(state: scanState),
           Text(tr('nfc_lib_ready')),
           const SizedBox(height: SsrSpace.sm),
           FilledButton(
@@ -423,8 +441,6 @@ class _ScanCard extends StatelessWidget {
           ),
           _AutoRecordTile(value: autoRecord, onChanged: onAutoRecordChanged),
           if (scanning) ...[
-            const SizedBox(height: SsrSpace.sm),
-            const LinearProgressIndicator(),
             const SizedBox(height: SsrSpace.sm),
             Text(tr('nfc_scanning')),
           ],

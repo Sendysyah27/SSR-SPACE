@@ -815,8 +815,8 @@ class _QaSheetState extends State<_QaSheet>
                         height: 56,
                         decoration: BoxDecoration(
                           color: dark
-                              ? const Color(0xFF2C2C2E)
-                              : const Color(0xFFEDEDF0),
+                              ? const Color(0xFF2C2C2C)
+                              : const Color(0xFFEDEDED),
                           borderRadius: BorderRadius.circular(18),
                         ),
                         child: Center(

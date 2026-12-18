@@ -377,12 +377,12 @@ class _SummaryCard extends StatelessWidget {
 
 /// Palet avatar anggota plek frame (warna solid bergiliran deterministik).
 const _avatarPalette = [
-  Color(0xFF2E6BE6),
-  Color(0xFFC2437E),
-  Color(0xFFD97316),
-  Color(0xFF12805C),
-  Color(0xFF6D4BD8),
-  Color(0xFF2A7F9E),
+  Color(0xFF676767),
+  Color(0xFF707070),
+  Color(0xFF878787),
+  Color(0xFF5B5B5B),
+  Color(0xFF656565),
+  Color(0xFF696969),
 ];
 
 Color _avatarColorFor(String seed) {
@@ -422,7 +422,7 @@ class _MemberAvatar extends StatelessWidget {
         _initialsOf(name),
         // Slot oranye #D97316: teks gelap (8.44) — putih hanya 3.27.
         style: TextStyle(
-          color: _avatarColorFor(seed) == const Color(0xFFD97316)
+          color: _avatarColorFor(seed) == const Color(0xFF878787)
               ? DribTokens.navy
               : Colors.white,
           fontSize: 12,

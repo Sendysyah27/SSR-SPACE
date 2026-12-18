@@ -90,12 +90,11 @@ class _OcrCameraScreenState extends State<_OcrCameraScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final c = _controller;
     return Scaffold(
-      backgroundColor: const Color(0xFF1C2742),
+      backgroundColor: const Color(0xFF272727),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF1C2742),
+        backgroundColor: const Color(0xFF272727),
         foregroundColor: Colors.white,
         title: Text(
           tr('ocr_cam_title'),
@@ -106,7 +105,7 @@ class _OcrCameraScreenState extends State<_OcrCameraScreen> {
             tooltip: tr('ocr_flash'),
             icon: Icon(
               _flashOn ? Icons.flash_on : Icons.flash_off,
-              color: _flashOn ? Colors.amber : Colors.white,
+              color: Colors.white,
             ),
             onPressed: c == null ? null : _toggleFlash,
           ),
@@ -157,7 +156,7 @@ class _OcrCameraScreenState extends State<_OcrCameraScreen> {
                               shape: BoxShape.circle,
                               color: Colors.white,
                               border: Border.all(
-                                color: scheme.primary,
+                                color: Colors.black,
                                 width: 4,
                               ),
                             ),

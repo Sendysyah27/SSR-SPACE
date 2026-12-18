@@ -517,11 +517,12 @@ class _TxHistorySection {
             : tr('tx_out');
     final title =
         (t.category ?? '').isNotEmpty ? t.category! : kind;
+    final scheme = Theme.of(context).colorScheme;
     final tint = t.type == 'in'
-        ? Colors.green.shade700
+        ? scheme.primary
         : t.type == 'out'
-            ? Colors.red.shade700
-            : DribTokens.navy;
+            ? scheme.error
+            : scheme.onSurface;
     // Padding horizontal 16: baris datar di dalam kartu grup per hari
     // (tx_day_slivers) — inset menyamai padding internal TxRow.
     return Padding(

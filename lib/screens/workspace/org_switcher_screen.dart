@@ -467,11 +467,8 @@ class _OrgRowCard extends StatelessWidget {
                     _orgInitials(name),
                     // Slot oranye #D97316 (tak terpilih): teks gelap
                     // (8.44) — putih hanya 3.27. Terpilih = gradient.
-                    style: TextStyle(
-                      color: !selected &&
-                              avatarColor == DribTokens.accentOrangeText
-                          ? DribTokens.navy
-                          : Colors.white,
+                    style: const TextStyle(
+                      color: Colors.white,
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
                     ),
@@ -508,7 +505,7 @@ class _OrgRowCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE3EEFD),
+                      color: const Color(0xFFECECEC),
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(

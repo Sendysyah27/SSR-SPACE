@@ -5,23 +5,23 @@ import 'package:ssr_space/services/app_settings.dart';
 /// Token warna Ledger Premium (exact dari prompt desain, 2026-09-27).
 /// Satu-satunya sumber hex untuk UI baru.
 class AppColors {
-  static const emerald = Color(0xFF0E4B44);
-  static const emeraldDeep = Color(0xFF0A332E);
-  static const gold = Color(0xFFC9A227);
-  static const goldSoft = Color(0xFFEDE2C1);
+  static const emerald = Color(0xFF111111);
+  static const emeraldDeep = Color(0xFF000000);
+  static const gold = Color(0xFF8E8E8E);
+  static const goldSoft = Color(0xFFE2E2E2);
   static const rust = Color(0xFFB23A2E);
-  static const cream = Color(0xFFF6F4EC);
-  static const ink = Color(0xFF171A19);
-  static const inkSoft = Color(0xFF5B6360);
-  static const line = Color(0xFFE4E0D4);
-  static const bgDark = Color(0xFF12100C);
-  static const surfaceDark = Color(0xFF1C1A16);
-  static const inkDark = Color(0xFFF1EEE6);
-  static const inkSoftDark = Color(0xFFA6A296);
-  static const lineDark = Color(0xFF2C2823);
+  static const cream = Color(0xFFF4F4F4);
+  static const ink = Color(0xFF191919);
+  static const inkSoft = Color(0xFF606060);
+  static const line = Color(0xFFE0E0E0);
+  static const bgDark = Color(0xFF101010);
+  static const surfaceDark = Color(0xFF1A1A1A);
+  static const inkDark = Color(0xFFEEEEEE);
+  static const inkSoftDark = Color(0xFFA2A2A2);
+  static const lineDark = Color(0xFF292929);
   // Chip ledger tetap (sama kedua mode): teks surplus, bg auto, bg warning.
-  static const chipSurplusText = Color(0xFF7A5E14);
-  static const chipAutoBg = Color(0xFFE4EFEA);
+  static const chipSurplusText = Color(0xFF5E5E5E);
+  static const chipAutoBg = Color(0xFFEBEBEB);
   static const chipWarnBg = Color(0xFFF6E4E1);
   // Destruktif per tema (spec §5): teks rust terang/gelap lolos AA di
   // permukaan masing-masing; tint chip gelap alpha 0.16 di atas kartu.
@@ -35,20 +35,20 @@ class AppColors {
 /// SSR per tema. Warna makna uang (emerald/rust/gold) TIDAK diubah: tetap
 /// untuk masuk/keluar/tabungan + label kata.
 class Ind {
-  static const groupedL = Color(0xFFF2F2F7);
+  static const groupedL = Color(0xFFF3F3F3);
   static const groupedD = Color(0xFF000000);
   static const surfaceL = Color(0xFFFFFFFF);
-  static const surfaceD = Color(0xFF1C1C1E);
-  static const labelL = Color(0xFF1C1C1E);
-  static const labelD = Color(0xFFF2F2F7);
-  static const secondaryL = Color(0xFF636366);
-  static const secondaryD = Color(0xFF98989D);
-  static const separatorL = Color(0xFFC6C6C8);
-  static const separatorD = Color(0xFF38383A);
-  static const primaryL = Color(0xFF0E4B44);
-  static const primaryD = Color(0xFF5FCBB0);
-  static const fillL = Color(0x1F767680);
-  static const fillD = Color(0xFF2C2C2E);
+  static const surfaceD = Color(0xFF1C1C1C);
+  static const labelL = Color(0xFF1C1C1C);
+  static const labelD = Color(0xFFF3F3F3);
+  static const secondaryL = Color(0xFF636363);
+  static const secondaryD = Color(0xFF999999);
+  static const separatorL = Color(0xFFC6C6C6);
+  static const separatorD = Color(0xFF383838);
+  static const primaryL = Color(0xFF111111);
+  static const primaryD = Color(0xFFFFFFFF);
+  static const fillL = Color(0x1F777777);
+  static const fillD = Color(0xFF2C2C2C);
   static const onPrimaryD = Color(0xFF000000);
   // Mesh/glass premium (spec glass §5): blob latar statis + permukaan
   // kaca simulasi. Nilai ARGB persis Interfaces Task 1; kontras teks di
@@ -57,12 +57,12 @@ class Ind {
   // meshEmeraldD alpha 0.40 (0x66) adalah nilai ruling AA: di 0.50 (0x80)
   // secondaryD di atas glassFillD+emerald = 4.46 < 4.5; di 0.40 = 4.86.
   // Jangan pulihkan 0x80.
-  static const meshMintL = Color(0x4D9FD8C0);
-  static const meshPeachL = Color(0x42F2C894);
-  static const meshSkyL = Color(0x38A8C8EC);
-  static const meshEmeraldD = Color(0x660E4B44);
-  static const meshTealD = Color(0x730A3B35);
-  static const meshGoldD = Color(0x1FC9A227);
+  static const meshMintL = Color(0x4DC4C4C4);
+  static const meshPeachL = Color(0x42CFCFCF);
+  static const meshSkyL = Color(0x38C3C3C3);
+  static const meshEmeraldD = Color(0x66383838);
+  static const meshTealD = Color(0x732C2C2C);
+  static const meshGoldD = Color(0x1FA0A0A0);
   static const glassFillL = Color(0x9EFFFFFF);
   static const glassFillSoftL = Color(0x73FFFFFF);
   static const glassFillD = Color(0x14FFFFFF);
@@ -71,13 +71,13 @@ class Ind {
   static const glassBorderD = Color(0x29FFFFFF);
   static const glassBarL = Color(0x8CFFFFFF);
   static const glassBarD = Color(0x73000000);
-  static const segmentThumbDark = Color(0xFF48484A);
+  static const segmentThumbDark = Color(0xFF484848);
   // Semantik iOS (brief §1.1): KHUSUS grafik/fill besar, BUKAN teks
   // (di putih gagal AA: green ±2.2, orange ±2.1). Teks makna tetap
   // emerald/rust/gold-dark yang lolos AA. Deviasi tercatat (R-37).
-  static const green = Color(0xFF2FA37F);
+  static const green = Color(0xFF484848);
   static const red = Color(0xFFC0503F);
-  static const orange = Color(0xFFC08A2E);
+  static const orange = Color(0xFF8E8E8E);
 
   static List<BoxShadow> heroShadow(bool dark) => [
         BoxShadow(
@@ -169,14 +169,36 @@ String? _resolvedAppFontFamily() => switch (appFontFamily.value) {
 /// Dipakai via MaterialApp theme/darkTheme/themeMode system di main.dart.
 class AppTheme {
   static ThemeData light() {
+    // Monokrom total +347: SEMUA slot scheme abu murni (default M3
+    // ungu primaryContainer/secondaryContainer/tertiary tidak boleh
+    // bocor ke FAB/chip/segmented/kalender). Merah hanya error/rust.
     const scheme = ColorScheme.light(
       primary: Ind.primaryL,
       onPrimary: Colors.white,
+      primaryContainer: Color(0xFFE5E5E5),
+      onPrimaryContainer: Ind.labelL,
+      secondary: Color(0xFF484848),
+      onSecondary: Colors.white,
+      secondaryContainer: Color(0xFFE5E5E5),
+      onSecondaryContainer: Ind.labelL,
+      tertiary: Color(0xFF636363),
+      onTertiary: Colors.white,
+      tertiaryContainer: Color(0xFFEEEEEE),
+      onTertiaryContainer: Ind.labelL,
       surface: Ind.surfaceL,
       onSurface: Ind.labelL,
+      onSurfaceVariant: Ind.secondaryL,
+      surfaceContainerHighest: Color(0xFFEEEEEE),
       error: AppColors.destructiveTextL,
       onError: Colors.white,
+      errorContainer: AppColors.chipWarnBg,
+      onErrorContainer: AppColors.destructiveTextL,
       outline: Ind.separatorL,
+      outlineVariant: Color(0xFFD9D9D9),
+      inverseSurface: Ind.labelL,
+      onInverseSurface: Colors.white,
+      inversePrimary: Colors.white,
+      surfaceTint: Colors.transparent,
     );
     final fam = _resolvedAppFontFamily();
     return ThemeData(
@@ -334,7 +356,7 @@ class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return Colors.white;
+            return Colors.black;
           }
           return null;
         }),
@@ -380,6 +402,66 @@ class AppTheme {
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: Ind.primaryL,
       ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: Ind.primaryL,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: Ind.primaryL,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(48, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SsrRadius.button),
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: Ind.surfaceL,
+        selectedColor: Ind.primaryL,
+        checkmarkColor: Colors.white,
+        labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        secondaryLabelStyle: const TextStyle(
+            fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
+        side: const BorderSide(color: Color(0xFF8E8E8E), width: 0.5),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SsrRadius.pill),
+        ),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (st) => st.contains(WidgetState.selected) ? Ind.primaryL : null,
+        ),
+        checkColor: WidgetStateProperty.all(Colors.white),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (st) => st.contains(WidgetState.selected) ? Ind.primaryL : null,
+        ),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: Ind.surfaceL,
+        headerBackgroundColor: Ind.primaryL,
+        headerForegroundColor: Colors.white,
+        dayForegroundColor: WidgetStateProperty.resolveWith(
+          (st) => st.contains(WidgetState.selected) ? Colors.white : null,
+        ),
+        dayBackgroundColor: WidgetStateProperty.resolveWith(
+          (st) => st.contains(WidgetState.selected) ? Ind.primaryL : null,
+        ),
+        todayForegroundColor: WidgetStateProperty.all(Ind.primaryL),
+        todayBorder: BorderSide(color: Ind.primaryL),
+        rangeSelectionBackgroundColor: const Color(0xFF8E8E8E),
+      ),
+      tabBarTheme: TabBarThemeData(
+        indicatorColor: Ind.primaryL,
+        labelColor: Ind.primaryL,
+      ),
+      badgeTheme: BadgeThemeData(
+        backgroundColor: Ind.primaryL,
+        textColor: Colors.white,
+      ),
       listTileTheme: const ListTileThemeData(
         contentPadding: EdgeInsets.symmetric(horizontal: 4),
         minTileHeight: 44,
@@ -391,11 +473,30 @@ class AppTheme {
     const scheme = ColorScheme.dark(
       primary: Ind.primaryD,
       onPrimary: Ind.onPrimaryD,
+      primaryContainer: Color(0xFF2C2C2C),
+      onPrimaryContainer: Ind.labelD,
+      secondary: Color(0xFFC7C7C7),
+      onSecondary: Color(0xFF111111),
+      secondaryContainer: Color(0xFF2C2C2C),
+      onSecondaryContainer: Ind.labelD,
+      tertiary: Color(0xFFAEAEAE),
+      onTertiary: Color(0xFF111111),
+      tertiaryContainer: Color(0xFF383838),
+      onTertiaryContainer: Ind.labelD,
       surface: Ind.surfaceD,
       onSurface: Ind.labelD,
+      onSurfaceVariant: Ind.secondaryD,
+      surfaceContainerHighest: Color(0xFF2C2C2C),
       error: AppColors.destructiveTextD,
-      onError: Ind.labelD,
+      onError: Color(0xFF111111),
+      errorContainer: Color(0xFF3A2320),
+      onErrorContainer: AppColors.destructiveTextD,
       outline: Ind.separatorD,
+      outlineVariant: Color(0xFF484848),
+      inverseSurface: Ind.labelD,
+      onInverseSurface: Color(0xFF111111),
+      inversePrimary: Color(0xFF111111),
+      surfaceTint: Colors.transparent,
     );
     final fam = _resolvedAppFontFamily();
     return ThemeData(
@@ -598,6 +699,66 @@ class AppTheme {
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: Ind.primaryD,
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: Ind.primaryD,
+        foregroundColor: Ind.onPrimaryD,
+        elevation: 0,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: Ind.primaryD,
+          foregroundColor: Ind.onPrimaryD,
+          minimumSize: const Size(48, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SsrRadius.button),
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: Ind.surfaceD,
+        selectedColor: Ind.primaryD,
+        checkmarkColor: Ind.onPrimaryD,
+        labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        secondaryLabelStyle: const TextStyle(
+            fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black),
+        side: const BorderSide(color: Color(0xFF8E8E8E), width: 0.5),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SsrRadius.pill),
+        ),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (st) => st.contains(WidgetState.selected) ? Ind.primaryD : null,
+        ),
+        checkColor: WidgetStateProperty.all(Ind.onPrimaryD),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (st) => st.contains(WidgetState.selected) ? Ind.primaryD : null,
+        ),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: Ind.surfaceD,
+        headerBackgroundColor: Ind.primaryD,
+        headerForegroundColor: Ind.onPrimaryD,
+        dayForegroundColor: WidgetStateProperty.resolveWith(
+          (st) => st.contains(WidgetState.selected) ? Ind.onPrimaryD : null,
+        ),
+        dayBackgroundColor: WidgetStateProperty.resolveWith(
+          (st) => st.contains(WidgetState.selected) ? Ind.primaryD : null,
+        ),
+        todayForegroundColor: WidgetStateProperty.all(Ind.primaryD),
+        todayBorder: BorderSide(color: Ind.primaryD),
+        rangeSelectionBackgroundColor: const Color(0xFF8E8E8E),
+      ),
+      tabBarTheme: TabBarThemeData(
+        indicatorColor: Ind.primaryD,
+        labelColor: Ind.primaryD,
+      ),
+      badgeTheme: BadgeThemeData(
+        backgroundColor: Ind.primaryD,
+        textColor: Ind.onPrimaryD,
       ),
       listTileTheme: const ListTileThemeData(
         contentPadding: EdgeInsets.symmetric(horizontal: 4),

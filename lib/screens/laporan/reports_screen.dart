@@ -956,14 +956,14 @@ class _MonthFlowChart extends StatelessWidget {
             DonutSlice(
               value: spendOut,
               label: tr('tx_out'),
-              color: const Color(0xFF8E8E93),
+              color: const Color(0xFF8F8F8F),
             ),
             DonutSlice(
               value: savingOut,
               label: tr('sv_label'),
               color: dark
-                  ? const Color(0xFF48484A)
-                  : const Color(0xFFC7C7CC),
+                  ? const Color(0xFF484848)
+                  : const Color(0xFFC8C8C8),
             ),
           ],
         ),
@@ -1080,23 +1080,23 @@ class _TransferHints extends StatelessWidget {
 Color _grayRamp(int i, Brightness brightness) {
   const light = [
     Color(0xFF000000),
-    Color(0xFF3A3A3C),
-    Color(0xFF636366),
-    Color(0xFF8E8E93),
-    Color(0xFFAEAEB2),
-    Color(0xFFC7C7CC),
-    Color(0xFFD1D1D6),
-    Color(0xFFE5E5EA),
+    Color(0xFF3A3A3A),
+    Color(0xFF636363),
+    Color(0xFF8F8F8F),
+    Color(0xFFAEAEAE),
+    Color(0xFFC8C8C8),
+    Color(0xFFD2D2D2),
+    Color(0xFFE6E6E6),
   ];
   const dark = [
     Color(0xFFFFFFFF),
-    Color(0xFFE5E5EA),
-    Color(0xFFC7C7CC),
-    Color(0xFFAEAEB2),
-    Color(0xFF8E8E93),
-    Color(0xFF636366),
-    Color(0xFF48484A),
-    Color(0xFF3A3A3C),
+    Color(0xFFE6E6E6),
+    Color(0xFFC8C8C8),
+    Color(0xFFAEAEAE),
+    Color(0xFF8F8F8F),
+    Color(0xFF636363),
+    Color(0xFF484848),
+    Color(0xFF3A3A3A),
   ];
   final ramp = brightness == Brightness.dark ? dark : light;
   return ramp[i.clamp(0, ramp.length - 1)];
@@ -1179,7 +1179,7 @@ class _CategoryRecapState extends State<_CategoryRecap> {
                       DonutSlice(
                         value: result.othersTotal,
                         label: '',
-                        color: const Color(0xFFAEAEB2),
+                        color: const Color(0xFFAEAEAE),
                       ),
                   ],
                 ),
@@ -1438,7 +1438,7 @@ class _YearFlowCard extends StatelessWidget {
     }
     final dark = theme.brightness == Brightness.dark;
     final inColor = dark ? Colors.white : Colors.black;
-    const outColor = Color(0xFF8E8E93);
+    const outColor = Color(0xFF8F8F8F);
     final chartMaxY = maxV <= 0 ? 1.0 : maxV * 1.15;
     final gridColor = theme.brightness == Brightness.dark
         ? Ind.separatorD
@@ -1675,7 +1675,7 @@ class _MonthlySummary extends StatelessWidget {
     final ink = dark ? Colors.white : Colors.black;
     return Expanded(
       child: Material(
-        color: dark ? const Color(0xFF2C2C2E) : const Color(0xFFEDEDF0),
+        color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFEDEDED),
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

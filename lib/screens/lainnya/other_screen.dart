@@ -740,7 +740,7 @@ class _HeaderCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: isPro
                   ? (dark ? Colors.white : Colors.black)
-                  : (dark ? const Color(0xFF2C2C2E) : const Color(0xFFE9E9EB)),
+                  : (dark ? const Color(0xFF2C2C2C) : const Color(0xFFE9E9E9)),
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
@@ -1207,8 +1207,8 @@ class _AppearanceSection extends StatelessWidget {
                       return dark ? Colors.white : Colors.black;
                     }
                     return dark
-                        ? const Color(0xFF2C2C2E)
-                        : const Color(0xFFE9E9EB);
+                        ? const Color(0xFF2C2C2C)
+                        : const Color(0xFFE9E9E9);
                   }),
                   trackOutlineColor: WidgetStateProperty.all(
                     Colors.transparent,

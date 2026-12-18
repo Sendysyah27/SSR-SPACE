@@ -35,11 +35,11 @@ class StatusChip extends StatelessWidget {
   Color _bgOf(bool dark, ColorScheme scheme) {
     switch (tone) {
       case StatusTone.accent:
-        return AppColors.chipAutoBg;
+        return dark ? const Color(0xFF2C2C2C) : AppColors.chipAutoBg;
       case StatusTone.danger:
         return dark ? AppColors.chipWarnBgDark : AppColors.chipWarnBg;
       case StatusTone.ink:
-        return AppColors.goldSoft;
+        return dark ? Colors.white : const Color(0xFF111111);
       case StatusTone.neutral:
         return scheme.outline;
     }
@@ -56,11 +56,11 @@ class StatusChip extends StatelessWidget {
   Color _fgOf(bool dark, ColorScheme scheme) {
     switch (tone) {
       case StatusTone.accent:
-        return dark ? Ind.primaryL : scheme.primary;
+        return dark ? Colors.white : Ind.labelL;
       case StatusTone.danger:
         return dark ? AppColors.destructiveTextD : scheme.error;
       case StatusTone.ink:
-        return AppColors.chipSurplusText;
+        return dark ? const Color(0xFF111111) : Colors.white;
       case StatusTone.neutral:
         return scheme.onSurfaceVariant;
     }

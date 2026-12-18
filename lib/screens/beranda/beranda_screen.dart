@@ -1655,8 +1655,8 @@ class BerandaScreenState extends State<BerandaScreen> {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFF38383A)
-                : const Color(0xFFD9D9DE),
+                ? const Color(0xFF383838)
+                : const Color(0xFFDADADA),
           ),
         ),
         child: ClipRRect(
@@ -1941,7 +1941,7 @@ class BerandaScreenState extends State<BerandaScreen> {
   ) {
     final dark = theme.brightness == Brightness.dark;
     final fg = dark ? Colors.white : Colors.black;
-    final sub = dark ? const Color(0xFF98989D) : const Color(0xFF636366);
+    final sub = dark ? const Color(0xFF999999) : const Color(0xFF636363);
     final raw = _greeting();
     final cut = raw.indexOf('! ');
     final head0 = cut > 0 ? raw.substring(0, cut) : raw;
@@ -1961,10 +1961,10 @@ class BerandaScreenState extends State<BerandaScreen> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
         decoration: BoxDecoration(
-          color: dark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7),
+          color: dark ? const Color(0xFF1C1C1C) : const Color(0xFFF3F3F3),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: dark ? const Color(0xFF38383A) : const Color(0xFFD9D9DE),
+            color: dark ? const Color(0xFF383838) : const Color(0xFFDADADA),
           ),
         ),
         child: Column(
@@ -1996,8 +1996,8 @@ class BerandaScreenState extends State<BerandaScreen> {
             Container(
               height: 1,
               color: dark
-                  ? const Color(0xFF38383A)
-                  : const Color(0xFFD9D9DE),
+                  ? const Color(0xFF383838)
+                  : const Color(0xFFDADADA),
             ),
             const SizedBox(height: 16),
             Text(
@@ -2016,13 +2016,13 @@ class BerandaScreenState extends State<BerandaScreen> {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: dark
-                      ? const Color(0xFF2C2C2E)
+                      ? const Color(0xFF2C2C2C)
                       : Colors.white,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
                     color: dark
-                        ? const Color(0xFF38383A)
-                        : const Color(0xFFD9D9DE),
+                        ? const Color(0xFF383838)
+                        : const Color(0xFFDADADA),
                   ),
                 ),
                 child: Row(
@@ -2408,7 +2408,7 @@ class _PeriodPills extends StatelessWidget {
           final thumb = dark ? Colors.white : Colors.black;
           final selFg = dark ? Colors.black : Colors.white;
           final unselFg =
-              dark ? const Color(0xFF98989D) : const Color(0xFF636366);
+              dark ? const Color(0xFF999999) : const Color(0xFF636363);
           final calSelected = value == 'calendar';
           final calLabel = _label('calendar', value, custom);
           return SingleChildScrollView(
@@ -2419,13 +2419,13 @@ class _PeriodPills extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: dark
-                      ? const Color(0xFF1C1C1E)
-                      : const Color(0xFFF2F2F7),
+                      ? const Color(0xFF1C1C1C)
+                      : const Color(0xFFF3F3F3),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     color: dark
-                        ? const Color(0xFF38383A)
-                        : const Color(0xFFD9D9DE),
+                        ? const Color(0xFF383838)
+                        : const Color(0xFFDADADA),
                   ),
                 ),
                 child: Padding(
@@ -3729,10 +3729,10 @@ class _ReminderCard extends StatelessWidget {
   /// Latar chip pastel - palet yang sama dengan menu 4 ikon Ollo
   /// (tanpa ungu/indigo, konsisten dengan design tokens).
   static const _chipBg = <Color>[
-    Color(0xFFFFF3D6),
-    Color(0xFFDCE9FF),
-    Color(0xFFD9F2E3),
-    Color(0xFFFFE8D6),
+    Color(0xFFF3F3F3),
+    Color(0xFFE8E8E8),
+    Color(0xFFE9E9E9),
+    Color(0xFFEDEDED),
   ];
 
   String _daysText(int left) {
@@ -3767,7 +3767,7 @@ class _ReminderCard extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: const Color(0xFFDCE9FF),
+            color: const Color(0xFFE8E8E8),
             borderRadius: BorderRadius.circular(GlassRadius.md),
           ),
           child: const DuoIcon(

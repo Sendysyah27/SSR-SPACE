@@ -489,7 +489,7 @@ class _SummaryCard extends StatelessWidget {
               Flexible(
                 child: _FlowChip(
                   label: '▲ ${tr('tx_in')} ${amt(totalIn)}',
-                  bg: const Color(0xFFD9F5E9),
+                  bg: const Color(0xFFEBEBEB),
                   fg: Ind.primaryL,
                 ),
               ),

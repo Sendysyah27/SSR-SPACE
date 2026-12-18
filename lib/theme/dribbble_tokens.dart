@@ -16,7 +16,7 @@ import 'package:ssr_space/theme/app_theme.dart';
 /// Ungu/pink HANYA untuk ikon kategori pastel (bukan tombol/teks besar).
 abstract final class DribTokens {
   /// Latar aplikasi: grup iOS terang.
-  static const Color bg = Color(0xFFF2F2F7);
+  static const Color bg = Color(0xFFF3F3F3);
 
   /// Permukaan kartu: putih.
   static const Color card = Color(0xFFFFFFFF);
@@ -30,7 +30,7 @@ abstract final class DribTokens {
   /// Permukaan kartu sadar-tema: permukaan gelap iOS saat mode dark.
   static Color cardOf(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF1C1C1E)
+          ? const Color(0xFF1C1C1C)
           : card;
 
   /// Tinta teks utama sadar-tema: gelap -> Ind.labelD, terang -> navy.
@@ -56,22 +56,22 @@ abstract final class DribTokens {
           : primaryStrong;
 
   /// Aksen utama: tombol, aksen, link.
-  static const Color primary = Color(0xFF0E4B44);
+  static const Color primary = Color(0xFF111111);
 
   /// Tinta teks/ikon.
-  static const Color navy = Color(0xFF1C1C1E);
+  static const Color navy = Color(0xFF1C1C1C);
 
   /// Ujung gelap gradient kartu saldo & input nominal.
-  static const Color navyDeep = Color(0xFF101210);
+  static const Color navyDeep = Color(0xFF111111);
 
   /// Ujung terang gradient kartu saldo & input nominal.
-  static const Color navyBright = Color(0xFF2A2E28);
+  static const Color navyBright = Color(0xFF2C2C2C);
 
   /// Oranye KHUSUS badge kecil.
-  static const Color accentOrange = Color(0xFFF5A55B);
+  static const Color accentOrange = Color(0xFF8E8E8E);
 
   /// Teks di atas gradient navy.
-  static const Color onNavy = Color(0xFFF5F4EF);
+  static const Color onNavy = Color(0xFFF4F4F4);
 
   /// Radius kartu.
   static const double cardRadius = 16;
@@ -101,7 +101,7 @@ abstract final class DribTokens {
   static const LinearGradient oceanDeep = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [navy, Color(0xFF0E4B44)],
+    colors: [navy, Color(0xFF383838)],
   );
 
   /// Varian gradient "midnight": navyDeep -> biru-hitam, diagonal
@@ -109,7 +109,7 @@ abstract final class DribTokens {
   static const LinearGradient midnightBlue = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [navyDeep, Color(0xFF14150F)],
+    colors: [navyDeep, Color(0xFF141414)],
   );
 
   /// Varian gradient "steel": biru-abu -> navyBright, diagonal
@@ -117,42 +117,42 @@ abstract final class DribTokens {
   static const LinearGradient steelBlue = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF3A4038), navyBright],
+    colors: [Color(0xFF3D3D3D), navyBright],
   );
 
   /// Teks sekunder di atas kartu putih.
-  static const Color textSecondary = Color(0xFF636366);
+  static const Color textSecondary = Color(0xFF636363);
 
   /// Bolder aksi utama (hover/penting), tetap satu keluarga biru.
-  static const Color primaryStrong = Color(0xFF0A3B35);
+  static const Color primaryStrong = Color(0xFF2C2C2C);
 
   /// Border kartu/sepertor.
-  static const Color border = Color(0xFFC6C6C8);
+  static const Color border = Color(0xFFC6C6C6);
 
   /// Teks aksen di surface terang (a11y).
-  static const Color accentOrangeText = Color(0xFFD97316);
+  static const Color accentOrangeText = Color(0xFF636363);
 
   // Varian TEKS di atas [accentOrangeBg]: digelapkan dari #B96A12
   // (3.51) ke #9D5A0F (4.61) agar lolos AA sebagai teks; fill identitas
   // [accentOrange]/[accentOrangeText] tidak berubah.
-  static const Color accentOrangeTextDark = Color(0xFF9D5A0F);
+  static const Color accentOrangeTextDark = Color(0xFF656565);
 
   /// Badge/tint aksen non-bahaya.
-  static const Color accentOrangeBg = Color(0xFFFDEBD3);
+  static const Color accentOrangeBg = Color(0xFFEEEEEE);
 
   // Fill non-teks (grafik/ikon besar saja, ambang 3.0). Teks sukses/
   // destruktif memakai primer/destruktif per tema (spec §5).
-  static const Color success = Color(0xFF1E7A5F);
+  static const Color success = Color(0xFF5B5B5B);
 
   static const Color error = Color(0xFFC0503F);
 
   /// Ungu/pink HANYA untuk badge kategori pastel, bukan tombol/CTA.
   /// Pengecualian identitas: fill + glyph saja; teks biasa di atas
   /// tint pastelnya wajib lolos AA terpisah (audit Task 12).
-  static const Color purple = Color(0xFF6D4BD8);
-  static const Color purpleBg = Color(0xFFE4DCFF);
-  static const Color pink = Color(0xFFC2437E);
-  static const Color pinkBg = Color(0xFFFFD9E8);
+  static const Color purple = Color(0xFF656565);
+  static const Color purpleBg = Color(0xFFE2E2E2);
+  static const Color pink = Color(0xFF707070);
+  static const Color pinkBg = Color(0xFFE6E6E6);
 
   /// Nama family font (sudah dibundel di assets/fonts).
   static const String fontFamily = 'PlusJakartaSans';

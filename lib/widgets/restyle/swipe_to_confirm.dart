@@ -105,12 +105,12 @@ class _SwipeToConfirmButtonState extends State<SwipeToConfirmButton>
                       width: _thumb,
                       height: _thumb,
                       decoration: const BoxDecoration(
-                        color: DribTokens.primary,
+                        color: Colors.white,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         widget.icon,
-                        color: DribTokens.onNavy,
+                        color: Colors.black,
                       ),
                     ),
                   ),

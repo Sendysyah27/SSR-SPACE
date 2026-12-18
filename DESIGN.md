@@ -11,8 +11,8 @@ Satu arah aktif: chrome mengikuti pola iOS, identitas SSR tetap. Spec otoritatif
 `docs/superpowers/plans/2026-12-15-ios-hybrid.md`).
 
 - Latar grup memisahkan kartu permukaan tanpa bayangan; pemisah hairline.
-- Warna hanya untuk arti dan identitas: primer SSR untuk aksi, rust untuk
-  keluar/destruktif, gold untuk tabungan, warna brand dompet apa adanya.
+- Hitam-putih untuk semua aksen (+347): primer ink/putih untuk aksi,
+  rust hanya untuk keluar/destruktif, tabungan dan brand grayscale.
 - Nominal adalah fokus: tabular bila font terpilih mendukung `tnum`
   (flag `tabularFigures` selalu dipertahankan di gaya uang; kesejajaran
   bergantung font — lihat Tipografi), selalu lewat `rp()`/`amt()`.
@@ -88,6 +88,19 @@ Saving goals memakai ikon clay hitam-putih generate (192px, jar
 tile abu/charcoal, Saving goals tema monokrom lokal, grafik Laporan
 tangga abu. Nominal arti uang tidak berubah.
 
+### Monokrom total (2026-12-18, +347)
+
+Seluruh aksen aplikasi hitam-putih mengikuti tema, tanpa kecuali
+layar/menu/sheet/dialog: primer terang ink #111111 (onPrimary putih),
+primer gelap putih (onPrimary hitam), semua slot ColorScheme abu
+murni (container M3 ungu dilarang bocor ke FAB/chip/kalender),
+mesh aurora abu, grafik/progres/switch/chip/badge/snackbar abu,
+ilustrasi empty-state clay/grayscale transparan, logo brand
+dirender grayscale. Nominal masuk = primer hitam-putih; satu-satunya
+warna tersisa merah/rust semantik untuk keluar + destruktif.
+E-Money NFC: hero kartu clay + animasi scan (ring denyut, float,
+garis sapu; sukses ring solid + centang; reduce-motion diam).
+
 ## Dials
 
 Dial: ENERGY 1 / RHYTHM 2 / MOTION 1.
@@ -102,23 +115,23 @@ ENERGY 1 / RHYTHM 2 / MOTION 1.
 Token di `Ind` (`lib/theme/app_theme.dart`), kedua tema simetris:
 
 - Terang: grouped `#F2F2F7`, surface `#FFFFFF`, label `#1C1C1E`,
-  secondary `#636366`, separator `#C6C6C8`, primary `#0E4B44`,
+  secondary `#636366`, separator `#C6C6C8`, primary `#111111`,
   fill `Color(0x1F767680)`.
 - Gelap: grouped `#000000`, surface `#1C1C1E`, label `#F2F2F7`,
-  secondary `#98989D`, separator `#38383A`, primary `#5FCBB0`,
+  secondary `#98989D`, separator `#38383A`, primary `#FFFFFF`,
   fill `#2C2C2E`, onPrimary `#000000`.
 - Destruktif teks: terang `#B23A2E`, gelap `#E88A79`. System red hanya
   untuk fill grafik non-teks, dilarang untuk teks. Chip danger gelap
   memakai tint `#E88A79` alpha 0.16, bukan warna error tema langsung.
-- Warna arti uang tidak berubah: masuk mengikuti primer per tema, keluar
-  rust per tema, tabungan gold existing. Warna brand dompet dan warna
-  slot kategori tidak berubah — itu identitas data, bukan chrome.
+- Warna arti uang tidak berubah: masuk mengikuti primer hitam-putih per tema, keluar
+  rust per tema, tabungan abu. Logo brand dirender grayscale dan
+  slot kategori tangga abu (+347 monokrom total).
 - Semua pasangan teks baru minimal rasio 4.5 (normal) atau 3.0
   (besar/grafis). Angka terukur per pasangan di spec bagian 5.
 - Mesh statis (token `Ind`, spec glass bagian 5): terang di atas grouped —
-  `meshMintL #9FD8C0` alpha 0.30, `meshPeachL #F2C894` alpha 0.26,
-  `meshSkyL #A8C8EC` alpha 0.22. Gelap di atas hitam — `meshEmeraldD
-  #0E4B44` alpha 0.40, `meshTealD #0A3B35` alpha 0.45, `meshGoldD #C9A227`
+  `meshMintL #C4C4C4` alpha 0.30, `meshPeachL #CFCFCF` alpha 0.26,
+  `meshSkyL #C3C3C3` alpha 0.22. Gelap di atas hitam — `meshEmeraldD
+  #383838` alpha 0.40, `meshTealD #2C2C2C` alpha 0.45, `meshGoldD #A0A0A0`
   alpha 0.12.
 - Permukaan kaca: isian gradasi `glassFill` (terang putih 0.62 → 0.45;
   gelap putih 0.08 → 0.04), border specular `glassBorder` (terang putih

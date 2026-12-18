@@ -13,12 +13,12 @@ import 'package:ssr_space/theme/app_theme.dart';
 
 /// Spektrum energi AI. Warna permukaan lain tetap token tema.
 const aiSpectrumColors = <Color>[
-  Color(0xFF5FCBB0),
-  Color(0xFF6EA8FE),
-  Color(0xFFA78BFA),
-  Color(0xFFF472B6),
-  Color(0xFFFBBF24),
-  Color(0xFF5FCBB0),
+  Color(0xFFA8A8A8),
+  Color(0xFFA0A0A0),
+  Color(0xFFA0A0A0),
+  Color(0xFFA1A1A1),
+  Color(0xFFBFBFBF),
+  Color(0xFFA8A8A8),
 ];
 
 /// Kapan edge glow boleh menyala: hanya saat AI benar-benar
@@ -278,8 +278,8 @@ class AiHeadlineReveal extends StatelessWidget {
           shaderCallback: (bounds) => LinearGradient(
             colors: [
               scheme.primary,
-              const Color(0xFF38BDF8),
-              const Color(0xFFA78BFA),
+              const Color(0xFF9C9C9C),
+              const Color(0xFFA0A0A0),
               scheme.primary,
             ],
             stops: [
@@ -659,8 +659,8 @@ class _AiLiquidPainter extends CustomPainter {
         end: Alignment.bottomCenter,
         colors: [
           primary.withValues(alpha: dark ? 0.34 : 0.24),
-          const Color(0xFF38BDF8).withValues(alpha: dark ? 0.20 : 0.15),
-          const Color(0xFFA78BFA).withValues(alpha: dark ? 0.10 : 0.07),
+          const Color(0xFF9C9C9C).withValues(alpha: dark ? 0.20 : 0.15),
+          const Color(0xFFA0A0A0).withValues(alpha: dark ? 0.10 : 0.07),
         ],
         stops: const [0, 0.62, 1],
       ).createShader(rect);
@@ -673,10 +673,10 @@ class _AiLiquidPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..shader = const LinearGradient(
         colors: [
-          Color(0xFF5FCBB0),
-          Color(0xFF38BDF8),
-          Color(0xFFA78BFA),
-          Color(0xFFF472B6),
+          Color(0xFFA8A8A8),
+          Color(0xFF9C9C9C),
+          Color(0xFFA0A0A0),
+          Color(0xFFA1A1A1),
         ],
       ).createShader(rect);
     canvas.drawPath(_rimPath(size), rim);
@@ -831,7 +831,7 @@ class _AiWavePainter extends CustomPainter {
       final h = 8 + lv * 56;
       final u = i / levels.length;
       final barPaint = Paint()
-        ..color = Color.lerp(color, const Color(0xFF38BDF8), u)!
+        ..color = Color.lerp(color, const Color(0xFF9C9C9C), u)!
             .withValues(alpha: 0.45 + 0.55 * u);
       canvas.drawRRect(
         RRect.fromRectAndRadius(

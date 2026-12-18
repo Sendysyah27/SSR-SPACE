@@ -53,7 +53,7 @@ class AiVizCard extends StatelessWidget {
       for (final c in cats) {
         rows.add(_VizRow(label: c.name, value: _amt(c.total)));
         rows.add(_VizBar(
-            frac: max > 0 ? c.total / max : 0, color: DribTokens.primary));
+            frac: max > 0 ? c.total / max : 0, color: DribTokens.primaryOf(context)));
       }
     } else if (type == 'tren_ringkas') {
       title = tr('ai_viz_tren');
@@ -66,7 +66,7 @@ class AiVizCard extends StatelessWidget {
         rows.add(_VizRow(
             label: lbl, value: '-${_amt(d.outAmt)} / +${_amt(d.inAmt)}'));
         rows.add(_VizBar(
-            frac: max > 0 ? d.outAmt / max : 0, color: DribTokens.primary));
+            frac: max > 0 ? d.outAmt / max : 0, color: DribTokens.primaryOf(context)));
       }
     } else if (type == 'banding_periode') {
       // Dua kolom: bulan ini vs bulan lalu (masuk/keluar + selisih %).
@@ -115,7 +115,7 @@ class AiVizCard extends StatelessWidget {
                         4 + 40 * (max > 0 ? d.outAmt / max : 0),
                     margin: const EdgeInsets.symmetric(horizontal: 1),
                     decoration: BoxDecoration(
-                      color: DribTokens.primary.withValues(alpha: 0.85),
+                      color: DribTokens.primaryOf(context).withValues(alpha: 0.85),
                       borderRadius:
                           const BorderRadius.all(Radius.circular(3)),
                     ),
@@ -134,7 +134,7 @@ class AiVizCard extends StatelessWidget {
       for (final m in merchants) {
         rows.add(_VizRow(label: m.name, value: _amt(m.total)));
         rows.add(_VizBar(
-            frac: max > 0 ? m.total / max : 0, color: DribTokens.primary));
+            frac: max > 0 ? m.total / max : 0, color: DribTokens.primaryOf(context)));
       }
     } else if (type == 'progres_target') {
       title = tr('ai_viz_target');
@@ -149,7 +149,7 @@ class AiVizCard extends StatelessWidget {
             frac: g.target > 0
                 ? (g.saved / g.target).clamp(0.0, 1.0)
                 : 0,
-            color: DribTokens.primary));
+            color: DribTokens.primaryOf(context)));
         rows.add(_VizRow(label: '', value: '$pct%'));
       }
     }

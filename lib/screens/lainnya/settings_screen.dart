@@ -385,8 +385,8 @@ class _CurrencyCard extends StatelessWidget {
         OutlinedButton(
           onPressed: fxBusy ? null : onRefresh,
           style: OutlinedButton.styleFrom(
-            foregroundColor: DribTokens.primary,
-            side: const BorderSide(color: DribTokens.primary),
+            foregroundColor: DribTokens.primaryOf(context),
+            side: BorderSide(color: DribTokens.primaryOf(context)),
           ),
           child: Text(tr('st_fx_refresh')),
         ),
@@ -1733,7 +1733,7 @@ class _PinCardState extends State<_PinCard> {
                     err = null;
                   }),
             style: TextButton.styleFrom(
-              foregroundColor: DribTokens.primary,
+              foregroundColor: DribTokens.primaryOf(context),
             ),
             child: Text(tr('st_pin_forgot')),
           ),
@@ -1800,7 +1800,7 @@ class _WaitLink extends StatelessWidget {
         TextButton(
           onPressed: busy ? null : onResend,
           style: TextButton.styleFrom(
-            foregroundColor: DribTokens.primary,
+            foregroundColor: DribTokens.primaryOf(context),
           ),
           child: Text(tr('st_pin_resend')),
         ),

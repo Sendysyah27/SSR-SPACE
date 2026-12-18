@@ -76,7 +76,7 @@ void main() {
     await _pumpNavTile(t, AppTheme.dark());
     final ctx = t.element(find.byType(NavTile));
     final card = DribTokens.cardOf(ctx);
-    expect(card, const Color(0xFF1C1C1E));
+    expect(card, const Color(0xFF1C1C1C));
     final titleStyle = t.widget<Text>(find.text('Dompet')).style!;
     final subStyle = t.widget<Text>(find.text('Atur daftar dompet')).style!;
     // Angka harapan dari token spec (dihitung dari hex): judul 15,25:1,

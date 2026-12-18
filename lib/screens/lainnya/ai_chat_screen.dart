@@ -2099,8 +2099,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     icon: const Icon(Icons.image_outlined, size: 20),
                     tooltip: tr('chat_attach'),
                     style: IconButton.styleFrom(
-                      backgroundColor: DribTokens.primary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: DribTokens.primaryOf(context),
+                      foregroundColor:
+                          Theme.of(context).brightness == Brightness.dark
+                              ? Colors.black
+                              : Colors.white,
                       fixedSize: const Size(42, 42),
                     ),
                     onPressed: _sending ? null : _pickImage,

@@ -17,15 +17,15 @@ import 'package:ssr_space/widgets/wallet_art.dart';
 ]) {
   switch (type) {
     case 'bank':
-      return (bg: const Color(0xFFCFF5DA), fg: const Color(0xFF1F7A4D));
+      return (bg: const Color(0xFFE7E7E7), fg: const Color(0xFF5A5A5A));
     case 'ewallet':
       return (bg: DribTokens.purpleBg, fg: DribTokens.purple);
     case 'savings':
-      return (bg: const Color(0xFFD9F5E9), fg: Ind.primaryL);
+      return (bg: const Color(0xFFEBEBEB), fg: Ind.primaryL);
     case 'investment':
       // fg digelapkan dari #A87B0A (3.36) ke #866208 (4.91) di atas bg
       // pastelnya agar tetap lolos AA bila kelak dipakai sebagai teks.
-      return (bg: const Color(0xFFFFF0C2), fg: const Color(0xFF866208));
+      return (bg: const Color(0xFFEFEFEF), fg: const Color(0xFF636363));
     default:
       final dark = context != null &&
           Theme.of(context).brightness == Brightness.dark;

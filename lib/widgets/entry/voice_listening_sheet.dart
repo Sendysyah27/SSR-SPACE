@@ -488,7 +488,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                       colors: [
                         Color.lerp(micColor, Colors.white, 0.42)!,
                         micColor,
-                        Color.lerp(micColor, const Color(0xFF06382F), 0.62)!,
+                        Color.lerp(micColor, const Color(0xFF282828), 0.62)!,
                       ],
                       stops: const [0, 0.52, 1],
                     ),
@@ -518,24 +518,24 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                         ),
                       ),
                       if (processing) ...[
-                        const SizedBox(
+                        SizedBox(
                           width: 64,
                           height: 64,
                           child: CircularProgressIndicator(
                             strokeWidth: 3,
-                            color: Colors.white,
+                            color: scheme.onPrimary,
                           ),
                         ),
                         SsrIcon(
                           AppIcons.voice,
                           size: 34,
-                          color: Colors.white.withValues(alpha: 0.9),
+                          color: scheme.onPrimary.withValues(alpha: 0.9),
                         ),
                       ] else
-                        const SsrIcon(
+                        SsrIcon(
                           AppIcons.voice,
                           size: 48,
-                          color: Colors.white,
+                          color: scheme.onPrimary,
                         ),
                     ],
                   ),
@@ -779,32 +779,26 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
                               borderRadius: BorderRadius.circular(
                                 SsrRadius.button,
                               ),
-                              gradient: LinearGradient(
-                                colors: [
-                                  scheme.primary.withValues(alpha: 0.85),
-                                  const Color(0xFF38BDF8)
-                                      .withValues(alpha: 0.85),
-                                ],
-                              ),
+                              color: scheme.primary,
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const SizedBox(
+                                SizedBox(
                                   width: 18,
                                   height: 18,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2.5,
-                                    color: Colors.white,
+                                    color: scheme.onPrimary,
                                   ),
                                 ),
                                 const SizedBox(width: 10),
                                 Text(
                                   tr('voice_processing'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
-                                    color: Colors.white,
+                                    color: scheme.onPrimary,
                                   ),
                                 ),
                               ],

@@ -120,7 +120,7 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
             color: Colors.white,
             shape: BoxShape.circle,
             border: Border.all(
-              color: dark ? const Color(0xFF38383A) : const Color(0xFFD9D9DE),
+              color: dark ? const Color(0xFF383838) : const Color(0xFFDADADA),
             ),
           ),
           child: ClipOval(child: inner),
@@ -227,8 +227,8 @@ Future<void> showProfileAvatarSheet(BuildContext context) async {
                                 color: choice == 'maskot:$name'
                                     ? ink
                                     : (dark
-                                          ? const Color(0xFF38383A)
-                                          : const Color(0xFFD9D9DE)),
+                                          ? const Color(0xFF383838)
+                                          : const Color(0xFFDADADA)),
                                 width: choice == 'maskot:$name' ? 2.5 : 1,
                               ),
                             ),
@@ -262,8 +262,8 @@ Future<void> showProfileAvatarSheet(BuildContext context) async {
                   foregroundColor: ink,
                   side: BorderSide(
                     color: dark
-                        ? const Color(0xFF48484A)
-                        : const Color(0xFFC6C6C8),
+                        ? const Color(0xFF484848)
+                        : const Color(0xFFC6C6C6),
                   ),
                   minimumSize: const Size.fromHeight(48),
                 ),

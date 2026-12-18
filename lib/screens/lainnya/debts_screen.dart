@@ -158,7 +158,7 @@ class DebtsScreenState extends State<DebtsScreen> {
     if (debts.isEmpty) {
       return EmptyView(
         icon: AppIcons.billing,
-        illustration: 'assets/illustrations/gen_utang.png',
+        illustration: 'assets/illustrations/clay_debts_wallet.png',
         title: tr('db_empty_t'),
         subtitle: tr('db_empty_s'),
         actionLabel: tr('db_new'),

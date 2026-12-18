@@ -24,7 +24,6 @@ class BudgetProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final over = progress >= 1;
     final clamped = progress.clamp(0.0, 1.0);
     return Row(
       children: [
@@ -34,9 +33,11 @@ class BudgetProgressBar extends StatelessWidget {
             child: LinearProgressIndicator(
               value: clamped,
               minHeight: 8,
-              backgroundColor: const Color(0xFFE4EDFA),
+              backgroundColor: Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFF2C2C2C)
+                  : const Color(0xFFECECEC),
               valueColor: AlwaysStoppedAnimation<Color>(
-                color ?? (over ? DribTokens.navy : DribTokens.primary),
+                color ?? DribTokens.primaryOf(context),
               ),
             ),
           ),

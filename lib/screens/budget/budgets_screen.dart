@@ -364,7 +364,7 @@ class BudgetsScreenState extends State<BudgetsScreen> {
                 color: DribTokens.cardOf(context),
                 borderRadius: BorderRadius.circular(12),
                 elevation: 2,
-                shadowColor: const Color(0x140B1B3F),
+                shadowColor: const Color(0x141A1A1A),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () => _openAdd(null),
@@ -948,11 +948,11 @@ class _PaceLine extends StatelessWidget {
     final String text;
     switch (pace.state) {
       case PaceState.safe:
-        dot = DribTokens.success;
+        dot = scheme.primary;
         text = tr('pace_safe');
         break;
       case PaceState.warn:
-        dot = DribTokens.accentOrange;
+        dot = const Color(0xFF8E8E8E);
         final dd = pace.depletedDate!;
         final ymd =
             '${dd.year.toString().padLeft(4, '0')}-'
@@ -1004,7 +1004,7 @@ class _BudgetGauge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final used = progress.clamp(0.0, 1.0).toDouble();
-    final main = color ?? DribTokens.primary;
+    final main = color ?? DribTokens.primaryOf(context);
     return SizedBox(
       width: 64,
       height: 64,
@@ -1094,7 +1094,7 @@ class _OthersChips extends StatelessWidget {
                     color: DribTokens.cardOf(context),
                     borderRadius: BorderRadius.circular(99),
                     border: Border.all(
-                      color: const Color(0xFFDCE6F5),
+                      color: const Color(0xFFE5E5E5),
                       width: 1.5,
                     ),
                   ),
@@ -1185,7 +1185,7 @@ class _BudgetAddSheetState extends State<_BudgetAddSheet> {
                 width: 42,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD5E0F2),
+                  color: const Color(0xFFDFDFDF),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

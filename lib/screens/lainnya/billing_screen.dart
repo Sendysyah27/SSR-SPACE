@@ -568,7 +568,7 @@ class _PlanCard extends StatelessWidget {
         color: DribTokens.cardOf(context),
         borderRadius: BorderRadius.circular(DribTokens.cardRadius),
         border: highlight
-            ? Border.all(color: DribTokens.primary, width: 2)
+            ? Border.all(color: DribTokens.primaryOf(context), width: 2)
             : null,
       ),
       child: Column(

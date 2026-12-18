@@ -134,7 +134,7 @@ Color metaSlotColor(BuildContext context, int index) {
 ({Color bg, Color fg}) catPastelFor(String? category) {
   final c = (category ?? '').toLowerCase();
   if (c.contains('kopi')) {
-    return (bg: const Color(0xFFFFE8D6), fg: const Color(0xFFB45F2D));
+    return (bg: const Color(0xFFEDEDED), fg: const Color(0xFF737373));
   }
   if (c.contains('makan') ||
       c.contains('minum') ||
@@ -142,17 +142,17 @@ Color metaSlotColor(BuildContext context, int index) {
       c.contains('kuliner')) {
       // fg digelapkan dari #D97316 (2.65 di bg ini, gagal grafis 3.0)
       // ke #A35610 (4.37 pastel / 5.39 putih / 3.16 permukaan gelap).
-      return (bg: const Color(0xFFFFE3C2), fg: const Color(0xFFA35610));
+      return (bg: const Color(0xFFE8E8E8), fg: const Color(0xFF656565));
   }
   if (c.contains('transport') ||
       c.contains('bensin') ||
       c.contains('parkir') ||
       c.contains('ojek') ||
       c.contains('tol')) {
-    return (bg: const Color(0xFFD6E7FF), fg: const Color(0xFF2E6BE6));
+    return (bg: const Color(0xFFE5E5E5), fg: const Color(0xFF676767));
   }
   if (c.contains('belanja')) {
-    return (bg: const Color(0xFFFFD9E8), fg: const Color(0xFFC2437E));
+    return (bg: const Color(0xFFE6E6E6), fg: const Color(0xFF707070));
   }
   if (c.contains('tagihan') ||
       c.contains('listrik') ||
@@ -160,21 +160,21 @@ Color metaSlotColor(BuildContext context, int index) {
       c.contains('internet') ||
       c.contains('pulsa') ||
       c.contains('kuota')) {
-    return (bg: const Color(0xFFE4DCFF), fg: const Color(0xFF6D4BD8));
+    return (bg: const Color(0xFFE2E2E2), fg: const Color(0xFF656565));
   }
   if (c.contains('sehat') || c.contains('obat') || c.contains('dokter')) {
-    return (bg: const Color(0xFFD9F5E9), fg: const Color(0xFF12805C));
+    return (bg: const Color(0xFFEBEBEB), fg: const Color(0xFF5B5B5B));
   }
   if (c.contains('hiburan') ||
       c.contains('film') ||
       c.contains('game') ||
       c.contains('musik')) {
-    return (bg: const Color(0xFFFFF0C2), fg: const Color(0xFFA87B0A));
+    return (bg: const Color(0xFFEFEFEF), fg: const Color(0xFF7C7C7C));
   }
   if (c.contains('tabungan') || c.contains('saving')) {
-    return (bg: const Color(0xFFCFF5DA), fg: const Color(0xFF1F7A4D));
+    return (bg: const Color(0xFFE7E7E7), fg: const Color(0xFF5A5A5A));
   }
-  return (bg: const Color(0xFFD6E7FF), fg: const Color(0xFF2E6BE6));
+  return (bg: const Color(0xFFE5E5E5), fg: const Color(0xFF676767));
 }
 
 /// Pasangan warna tile kategori hitam-putih sadar tema (+345):
@@ -183,9 +183,9 @@ Color metaSlotColor(BuildContext context, int index) {
 /// untuk permukaan yang masih butuh warna tile/ikon polos.)
 ({Color bg, Color fg}) catTileFor(BuildContext context, String? category) {
   if (Theme.of(context).brightness == Brightness.dark) {
-    return (bg: const Color(0xFF2C2C2E), fg: Colors.white);
+    return (bg: const Color(0xFF2C2C2C), fg: Colors.white);
   }
-  return (bg: const Color(0xFFF2F2F7), fg: Colors.black);
+  return (bg: const Color(0xFFF3F3F3), fg: Colors.black);
 }
 
 /// Kunci ikon clay kategori (+345): 10 kategori bawaan persis urutan

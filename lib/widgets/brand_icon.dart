@@ -21,16 +21,26 @@ class BrandIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(SsrRadius.tile),
-      child: Image.asset(
-        brandIconAsset(id),
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        cacheWidth: (size * 3).round(),
-        errorBuilder: (_, _, _) => SizedBox(
+      // Monokrom total +347: logo brand dirender grayscale di semua
+      // permukaan (Dompet stack sudah B/W +345, kini TxRow/WalletArt).
+      child: ColorFiltered(
+        colorFilter: const ColorFilter.matrix(<double>[
+          0.299, 0.587, 0.114, 0, 0,
+          0.299, 0.587, 0.114, 0, 0,
+          0.299, 0.587, 0.114, 0, 0,
+          0, 0, 0, 1, 0,
+        ]),
+        child: Image.asset(
+          brandIconAsset(id),
           width: size,
           height: size,
-          child: Center(child: fallback),
+          fit: BoxFit.cover,
+          cacheWidth: (size * 3).round(),
+          errorBuilder: (_, _, _) => SizedBox(
+            width: size,
+            height: size,
+            child: Center(child: fallback),
+          ),
         ),
       ),
     );
