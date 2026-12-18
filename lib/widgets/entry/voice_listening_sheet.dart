@@ -38,10 +38,29 @@ Future<VoiceDraft?> showVoiceListeningSheet(BuildContext context) {
   );
 }
 
-enum _Phase { init, listening, processing, error }
+/// Alur gabungan +339: satu sheet suara -> proses -> draft
+/// glass. Hasil (aksi, draft): 'saved' | 'edit', null bila batal.
+Future<(String, VoiceDraft?)?> showVoiceFlowSheet(
+  BuildContext context,
+) {
+  return showModalBottomSheet<(String, VoiceDraft?)>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    showDragHandle: false,
+    builder: (_) => const _VoiceListeningSheet(combined: true),
+  );
+}
+
+enum _Phase { init, listening, processing, error, draft }
 
 class _VoiceListeningSheet extends StatefulWidget {
-  const _VoiceListeningSheet();
+  /// Alur gabungan (+339): draft tampil di sheet yang SAMA
+  /// (morph suara -> proses -> draft), hasil pop berupa
+  /// (aksi, draft): aksi 'saved' | 'edit'.
+  final bool combined;
+  const _VoiceListeningSheet({this.combined = false});
 
   @override
   State<_VoiceListeningSheet> createState() => _VoiceListeningSheetState();
@@ -67,6 +86,8 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
   Timer? _maxTimer;
   int _attempt = 0;
   late final AnimationController _pulse;
+  VoiceDraft? _draft;
+  int _lastLevelPaintMs = 0;
 
   // Level suara untuk panggung animasi: riwayat 28 bar waveform.
   static const _barCount = 28;
@@ -80,7 +101,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
     _pulse = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1100),
-    )..repeat(reverse: true);
+    );
     _prepare();
   }
 
@@ -124,17 +145,31 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
   void _onLevel(int peak) {
     if (!mounted || _phase != _Phase.listening) return;
     final v = normalizePcmLevel(peak);
-    setState(() {
+    // +339 throttle paint ~30fps (dulu setState seluruh sheet
+    // tiap callback level): tracker hening tetap di bawah.
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (nowMs - _lastLevelPaintMs >= 33) {
+      _lastLevelPaintMs = nowMs;
+      setState(() {
       _levelSeen = true;
       // Haluskan: naik cepat, turun pelan (rasa gelombang nyata).
       _level = v > _level ? v : _level * 0.72 + v * 0.28;
-      _levels.removeAt(0);
-      _levels.add(_level);
-    });
+        _levels.removeAt(0);
+        _levels.add(_level);
+      });
+    }
     // Auto-stop hening / batas maks (mode rekaman-saja).
     if (_recordMode &&
         _silence.add(peak, DateTime.now().millisecondsSinceEpoch)) {
       _process();
+    }
+  }
+
+  void _syncPulse() {
+    if (_phase == _Phase.listening && !_levelSeen) {
+      if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
+    } else {
+      _pulse.stop();
     }
   }
 
@@ -152,6 +187,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
         _levels[i] = 0.08;
       }
     });
+    _syncPulse();
     // +336 mode rekaman-saja: recognizer TIDAK dijalankan selama
     // rekaman jalan — bersamaan terbukti membisukan dua-duanya.
     _silence.reset();
@@ -242,6 +278,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
     _voice.stop();
     _voice.cancelRecord();
     _recording = false;
+    _pulse.stop();
     setState(() {
       _errCode = code ?? key;
       _errPhase = phase;
@@ -262,6 +299,7 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
     _busy = true;
     _maxTimer?.cancel();
     setState(() => _phase = _Phase.processing);
+    _syncPulse();
     final String heard;
     if (_recordMode) {
       // Rekaman-saja: tak ada recognizer, tak ada caption.
@@ -366,17 +404,26 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
       return;
     }
     final q = chosen.q;
-    Navigator.of(context).pop(
-      VoiceDraft(
-        amount: q.amount,
-        type: q.type == 'in' ? 'in' : 'out',
-        category: q.category,
-        walletName: q.walletName,
-        title: chosen.title,
-        source: chosen.source,
-        dateTime: DateTime.now(),
-      ),
+    final draft = VoiceDraft(
+      amount: q.amount,
+      type: q.type == 'in' ? 'in' : 'out',
+      category: q.category,
+      walletName: q.walletName,
+      title: chosen.title,
+      source: chosen.source,
+      dateTime: DateTime.now(),
     );
+    if (widget.combined) {
+      // Morph berkesinambungan: sheet tidak ditutup, panggung
+      // suara berubah jadi kartu draft glass (+339).
+      setState(() {
+        _draft = draft;
+        _phase = _Phase.draft;
+      });
+      _syncPulse();
+    } else {
+      Navigator.of(context).pop(draft);
+    }
   }
 
   void _onClose() {
@@ -386,388 +433,441 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
     Navigator.of(context).pop();
   }
 
+
   Widget _stage(ColorScheme scheme, bool reduced) {
-    // Level efektif: RMS nyata bila ada; selain itu denyut halus
-    // existing. Reduce-motion = tenang/statis.
-    return AnimatedBuilder(
-      animation: _pulse,
-      builder: (context, _) {
-        final level = reduced
-            ? 0.18
-            : (_levelSeen ? _level : 0.22 + _pulse.value * 0.18);
-        final micColor = scheme.primary;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 264,
-              height: 264,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  for (final (size, alpha, grow) in [
-                    (258.0, 0.08, 0.16),
-                    (212.0, 0.13, 0.12),
-                    (170.0, 0.19, 0.08),
-                  ])
-                    AnimatedScale(
-                      scale: 1 + level * grow,
-                      duration: SsrMotion.dur(
-                        context,
-                        const Duration(milliseconds: 90),
-                      ),
-                      child: Container(
-                        width: size,
-                        height: size,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: micColor.withValues(alpha: alpha),
-                        ),
-                      ),
-                    ),
-                  AnimatedScale(
-                    scale: 1 + level * 0.10,
-                    duration: SsrMotion.dur(
-                      context,
-                      const Duration(milliseconds: 90),
-                    ),
-                    child: Container(
-                      width: 148,
-                      height: 148,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        // Cincin luar tipis menangkap cahaya (+338).
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.38),
-                          width: 1,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: micColor.withValues(
-                              alpha: 0.22 + aiEnergyHaloAlpha(level),
-                            ),
-                            blurRadius: 28 + 44 * level.clamp(0.0, 1.0),
-                            spreadRadius: 2,
-                          ),
-                        ],
-                        // Kaca berlapis: terang mint di kiri-atas,
-                        // jatuh ke teal gelap di kanan-bawah —
-                        // bukan lingkaran flat (+337).
-                        gradient: RadialGradient(
-                          center: const Alignment(-0.38, -0.42),
-                          radius: 1.15,
-                          colors: [
-                            Color.lerp(micColor, Colors.white, 0.42)!,
-                            micColor,
-                            Color.lerp(
-                              micColor,
-                              const Color(0xFF06382F),
-                              0.62,
-                            )!,
-                          ],
-                          stops: const [0, 0.52, 1],
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // Highlight kaca kiri-atas orb.
-                          Positioned(
-                            top: 20,
-                            left: 24,
-                            child: Transform.rotate(
-                              angle: -0.6,
-                              child: Container(
-                                width: 56,
-                                height: 24,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(999),
-                                  gradient: RadialGradient(
-                                    colors: [
-                                      Colors.white.withValues(alpha: 0.5),
-                                      Colors.white.withValues(alpha: 0),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          _phase == _Phase.processing
-                          ? SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 3,
-                                color: scheme.onPrimary,
-                              ),
-                            )
-                              : SsrIcon(
-                                  AppIcons.voice,
-                                  size: 62,
-                                  color: scheme.onPrimary,
-                                ),
-                        ],
-                      ),
+    final processing = _phase == _Phase.processing;
+    final level = reduced
+        ? 0.18
+        : (_levelSeen ? _level : 0.22 + _pulse.value * 0.18);
+    final micColor = scheme.primary;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 210,
+          height: 210,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              for (final (size, alpha, grow) in [
+                (196.0, 0.07, 0.10),
+                (160.0, 0.11, 0.07),
+              ])
+                Transform.scale(
+                  scale: 1 + level * grow,
+                  child: Container(
+                    width: size,
+                    height: size,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: micColor.withValues(alpha: alpha),
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            // Waveform: bar mengikuti riwayat level suara nyata.
-            SizedBox(
-              height: 88,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < _barCount; i++) ...[
-                    if (i > 0) const SizedBox(width: 4),
-                    Builder(
-                      builder: (context) {
-                        final barLevel = (reduced
-                                ? 0.18
-                                : (_levelSeen
-                                      ? _levels[i]
-                                      : 0.22 + _pulse.value * 0.18))
-                            .clamp(0.0, 1.0);
-                        final barAlpha =
-                            0.5 + 0.5 * (i / _barCount);
-                        return AnimatedContainer(
-                          duration: SsrMotion.dur(
-                            context,
-                            const Duration(milliseconds: 90),
-                          ),
-                          width: 6.5,
-                          height: 8 + barLevel * 76,
-                          decoration: BoxDecoration(
-                            // Gradien mint -> cyan per bar (+338:
-                            // waveform +337 kecil dan datar).
-                            gradient: LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [
-                                micColor.withValues(alpha: barAlpha),
-                                const Color(0xFF38BDF8)
-                                    .withValues(alpha: barAlpha),
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(4),
-                            // Halo mengikuti amplitudo bar ini.
-                            boxShadow: [
-                              BoxShadow(
-                                color: micColor.withValues(
-                                  alpha: aiEnergyHaloAlpha(barLevel),
-                                ),
-                                blurRadius: 8 + 14 * barLevel,
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                ),
+              Transform.scale(
+                scale: 1 + level * 0.06,
+                child: Container(
+                  width: 118,
+                  height: 118,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.45),
                     ),
-                  ],
-                ],
+                    boxShadow: [
+                      BoxShadow(
+                        color: micColor.withValues(
+                          alpha: 0.20 + aiEnergyHaloAlpha(level) * 0.5,
+                        ),
+                        blurRadius: 14 + 16 * level.clamp(0.0, 1.0),
+                      ),
+                    ],
+                    gradient: RadialGradient(
+                      center: const Alignment(-0.38, -0.42),
+                      radius: 1.15,
+                      colors: [
+                        Color.lerp(micColor, Colors.white, 0.42)!,
+                        micColor,
+                        Color.lerp(micColor, const Color(0xFF06382F), 0.62)!,
+                      ],
+                      stops: const [0, 0.52, 1],
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned(
+                        top: 14,
+                        left: 18,
+                        child: Transform.rotate(
+                          angle: -0.6,
+                          child: Container(
+                            width: 44,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              gradient: RadialGradient(
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.5),
+                                  Colors.white.withValues(alpha: 0),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (processing) ...[
+                        const SizedBox(
+                          width: 64,
+                          height: 64,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 3,
+                            color: Colors.white,
+                          ),
+                        ),
+                        SsrIcon(
+                          AppIcons.voice,
+                          size: 34,
+                          color: Colors.white.withValues(alpha: 0.9),
+                        ),
+                      ] else
+                        SsrIcon(
+                          AppIcons.voice,
+                          size: 48,
+                          color: Colors.white,
+                        ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        AiWaveform(
+          levels: List.of(_levels),
+          processing: processing,
+          color: micColor,
+        ),
+      ],
     );
   }
+
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final reduced = SsrMotion.reduced(context);
     final height = MediaQuery.sizeOf(context).height * 0.92;
+    // Fase draft di sheet yang sama (+339): kartu glass naik
+    // dengan spring, tanpa tutup-buka sheet.
+    if (_phase == _Phase.draft && _draft != null) {
+      return SizedBox(
+        height: height,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: DribTokens.cardOf(context),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(DribTokens.sheetRadius),
+                  ),
+                ),
+              ),
+            ),
+            AiSpringEntrance(
+              child: VoiceDraftBody(
+                draft: _draft!,
+                onSaved: () =>
+                    Navigator.of(context).pop(('saved', _draft)),
+                onEdit: () => Navigator.of(context).pop(('edit', _draft)),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final processing = _phase == _Phase.processing;
     return SizedBox(
       height: height,
       child: Stack(
         children: [
           AiSpringEntrance(
             child: Container(
-      height: height,
-      decoration: BoxDecoration(
-        color: DribTokens.cardOf(context),
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(DribTokens.sheetRadius),
-        ),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
-      child: Column(
-        children: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(2),
-                  color:
-                      Theme.of(context).bottomSheetTheme.dragHandleColor ??
-                      scheme.outlineVariant,
+              height: height,
+              decoration: BoxDecoration(
+                color: DribTokens.cardOf(context),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(DribTokens.sheetRadius),
                 ),
               ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: IconButton(
-                  onPressed: _onClose,
-                  icon: const Icon(Icons.close),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          AiHeadlineReveal(
-            text: _phase == _Phase.processing
-                ? tr('voice_processing')
-                : tr('voice_listen_title'),
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            tr('voice_listen_hint'),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
-          ),
-          // Panggung animasi tengah-atas (+338: kurangi rasa
-          // kosong +337 yang panggungnya tenggelam di tengah).
-          Expanded(
-            child: Align(
-              alignment: const Alignment(0, -0.42),
-              child: _stage(scheme, reduced),
-            ),
-          ),
-          // Caption live: satu teks terbaik saja (dulu dobel dengan
-          // preview). Tinggi minimum agar layout tak melompat.
-          Container(
-            constraints: const BoxConstraints(minHeight: 46),
-            alignment: Alignment.center,
-            child: AiStatusMorph(
-              statusKey: _phase,
-              child: _caption.displayText.isEmpty
-                ? (_phase == _Phase.listening && _recordMode
-                      ? Text(
-                          tr('voice_record_status'),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        )
-                      : const SizedBox.shrink())
-                : Text(
-                    _caption.displayText,
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+              child: Column(
+                children: [
+                  // Ruang aman panel liquid (132px): headline di
+                  // BAWAH tepi gelombang, tidak terpotong (+339).
+                  const SizedBox(height: 104),
+                  AiStatusMorph(
+                    statusKey: _phase,
+                    child: AiHeadlineReveal(
+                      text: processing
+                          ? tr('voice_processing')
+                          : tr('voice_listen_title'),
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    tr('voice_listen_hint'),
                     textAlign: TextAlign.center,
-                    style: _caption.hasFinal
-                        ? Theme.of(context).textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 17,
-                            color: scheme.onSurface,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    children: [
+                      for (final ex in const [
+                        'makan siang 50rb',
+                        'gaji masuk BCA',
+                        'bayar listrik 200rb',
+                      ])
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(999),
+                            color: scheme.primary.withValues(alpha: 0.10),
+                            border: Border.all(
+                              color: scheme.primary.withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: Text(
+                            ex,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: _pulse,
+                          builder: (context, _) => _stage(scheme, reduced),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 46),
+                    alignment: Alignment.center,
+                    child: AiStatusMorph(
+                      statusKey: _phase,
+                      child: _caption.displayText.isEmpty
+                          ? (_phase == _Phase.listening && _recordMode
+                                ? Text(
+                                    tr('voice_record_status'),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  )
+                                : processing
+                                ? Text(
+                                    tr('voice_processing'),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: scheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  )
+                                : const SizedBox.shrink())
+                          : Text(
+                              _caption.displayText,
+                              textAlign: TextAlign.center,
+                              style: _caption.hasFinal
+                                  ? Theme.of(context)
+                                        .textTheme
+                                        .labelLarge
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 17,
+                                          color: scheme.onSurface,
+                                        )
+                                  : TextStyle(
+                                      fontSize: 16,
+                                      fontStyle: FontStyle.italic,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                            ),
+                    ),
+                  ),
+                  _VoicePreview(caption: _caption, wallets: _walletNames),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.public,
+                        size: 16,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        tr('voice_input_lang'),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_phase == _Phase.error) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      tr(_errKey),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: scheme.error),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      formatMicDiagnostic(
+                        _errCode.isEmpty ? null : _errCode,
+                        '$_errPhase/$_lastLocale',
+                      ),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (_errOffline && _errKey != 'vc_offline') ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        tr('vc_offline'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: processing
+                        ? Container(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                SsrRadius.button,
+                              ),
+                              gradient: LinearGradient(
+                                colors: [
+                                  scheme.primary.withValues(alpha: 0.85),
+                                  const Color(0xFF38BDF8)
+                                      .withValues(alpha: 0.85),
+                                ],
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  tr('voice_processing'),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
                           )
-                        : TextStyle(
-                            fontSize: 16,
-                            fontStyle: FontStyle.italic,
-                            color: scheme.onSurfaceVariant,
+                        : FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: scheme.primary,
+                              foregroundColor: scheme.onPrimary,
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 16,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  SsrRadius.button,
+                                ),
+                              ),
+                            ),
+                            onPressed: _phase == _Phase.listening
+                                ? _onStop
+                                : (_phase == _Phase.error ? _prepare : null),
+                            child: Text(
+                              _phase == _Phase.error
+                                  ? tr('voice_retry')
+                                  : tr('voice_stop'),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                   ),
-            ),
-          ),
-          _VoicePreview(caption: _caption, wallets: _walletNames),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.public, size: 16, color: scheme.onSurfaceVariant),
-              const SizedBox(width: 6),
-              Text(
-                tr('voice_input_lang'),
-                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
-              ),
-            ],
-          ),
-          if (_phase == _Phase.error) ...[
-            const SizedBox(height: 10),
-            Text(
-              tr(_errKey),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: scheme.error),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              formatMicDiagnostic(
-                _errCode.isEmpty ? null : _errCode,
-                '$_errPhase/$_lastLocale',
-              ),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-            ),
-            if (_errOffline && _errKey != 'vc_offline') ...[
-              const SizedBox(height: 4),
-              Text(
-                tr('vc_offline'),
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-              ),
-            ],
-          ],
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: scheme.primary,
-                foregroundColor: scheme.onPrimary,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(SsrRadius.button),
-                ),
-              ),
-              onPressed: _phase == _Phase.listening
-                  ? _onStop
-                  : (_phase == _Phase.error ? _prepare : null),
-              child: Text(
-                _phase == _Phase.error
-                    ? tr('voice_retry')
-                    : (_phase == _Phase.processing
-                          ? tr('voice_processing')
-                          : tr('voice_stop')),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
+                ],
               ),
             ),
           ),
-        ],
-      ),
-            ),
-          ),
-          // Membran liquid glass dari atas sheet (+338): gelombang
-          // mengikuti level PCM, menjepit saat memproses.
           Positioned(
             top: 0,
             left: 0,
             right: 0,
             child: AiLiquidGlassPanel(
               level: _levelSeen ? _level : 0.2,
-              processing: _phase == _Phase.processing,
+              processing: processing,
               active: aiEdgeGlowActive(
                 listening: _phase == _Phase.listening,
-                processing: _phase == _Phase.processing,
+                processing: processing,
               ),
               radius: DribTokens.sheetRadius,
             ),
           ),
-          // Energi AI: hanya saat mendengar/memproses.
+          // Tombol tutup di atas panel liquid.
+          Positioned(
+            top: 36,
+            right: 12,
+            child: IconButton(
+              onPressed: _onClose,
+              icon: const Icon(Icons.close),
+            ),
+          ),
           AiEdgeGlow(
             active: aiEdgeGlowActive(
               listening: _phase == _Phase.listening,
-              processing: _phase == _Phase.processing,
+              processing: processing,
             ),
             radius: DribTokens.sheetRadius,
           ),

@@ -9,6 +9,7 @@ import 'package:ssr_space/utils/datetime.dart';
 import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
+import 'package:ssr_space/widgets/ai_energy.dart';
 import 'package:ssr_space/widgets/entry/ollo_entry_sheet.dart';
 import 'package:ssr_space/widgets/entry/voice_listening_sheet.dart';
 
@@ -44,9 +45,16 @@ class VoiceDraft {
 /// Alur suara gaya Ollo: listening -> draft review -> simpan.
 /// true bila tersimpan (pemanggil boleh muat ulang).
 Future<bool> openOlloVoiceFlow(BuildContext context) async {
-  final draft = await showVoiceListeningSheet(context);
-  if (draft == null || !context.mounted) return false;
-  return showVoiceDraftSheet(context, draft);
+  // +339 satu sheet berkesinambungan: suara -> proses -> draft
+  // glass morph di sheet yang sama, tanpa tutup-buka.
+  final result = await showVoiceFlowSheet(context);
+  if (result == null || !context.mounted) return false;
+  final (action, draft) = result;
+  if (action == 'edit' && draft != null) {
+    await showOlloEntrySheet(context, initialDraft: draft);
+    return true;
+  }
+  return action == 'saved';
 }
 
 /// Layar "Draft Siap" gaya Ollo: ringkasan hasil tangkapan suara +
@@ -61,10 +69,16 @@ Future<bool> showVoiceDraftSheet(BuildContext context, VoiceDraft draft) async {
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     showDragHandle: false,
-    builder: (_) => _VoiceDraftSheet(
+    builder: (sheetCtx) => VoiceDraftBody(
       draft: draft,
-      onSaved: () => saved = true,
-      onEdit: () => edited = true,
+      onSaved: () {
+        saved = true;
+        Navigator.of(sheetCtx).pop();
+      },
+      onEdit: () {
+        edited = true;
+        Navigator.of(sheetCtx).pop();
+      },
     ),
   );
   if (edited && context.mounted) {
@@ -74,21 +88,23 @@ Future<bool> showVoiceDraftSheet(BuildContext context, VoiceDraft draft) async {
   return saved;
 }
 
-class _VoiceDraftSheet extends StatefulWidget {
+/// Isi draft glass (+339): dipakai sheet draft mandiri DAN fase
+/// draft di sheet suara gabungan. Logika simpan tidak berubah.
+class VoiceDraftBody extends StatefulWidget {
   final VoiceDraft draft;
   final VoidCallback onSaved;
   final VoidCallback onEdit;
-  const _VoiceDraftSheet({
+  const VoiceDraftBody({
     required this.draft,
     required this.onSaved,
     required this.onEdit,
   });
 
   @override
-  State<_VoiceDraftSheet> createState() => _VoiceDraftSheetState();
+  State<VoiceDraftBody> createState() => _VoiceDraftBodyState();
 }
 
-class _VoiceDraftSheetState extends State<_VoiceDraftSheet> {
+class _VoiceDraftBodyState extends State<VoiceDraftBody> {
   List<Wallet> _wallets = const [];
   bool _saving = false;
   String? _err;
@@ -151,7 +167,6 @@ class _VoiceDraftSheetState extends State<_VoiceDraftSheet> {
       return;
     }
     widget.onSaved();
-    Navigator.of(context).pop();
   }
 
   Widget _circle(IconData icon, Color color) {
@@ -198,6 +213,29 @@ class _VoiceDraftSheetState extends State<_VoiceDraftSheet> {
     );
   }
 
+
+  Widget _chip(IconData icon, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: color.withValues(alpha: 0.13),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SsrIcon(icon, size: 16, color: color),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -208,6 +246,22 @@ class _VoiceDraftSheetState extends State<_VoiceDraftSheet> {
     final ymd =
         '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
     final walletColor = scheme.primary;
+    final rows = <(String, String, bool)>[
+      (tr('voice_d_title'), d.title.isEmpty ? '-' : d.title, true),
+      (tr('voice_d_datetime'), txWhenLabel(ymd, dt.toIso8601String()), false),
+      (tr('voice_d_wallet'), d.walletName ?? '-', false),
+      (tr('voice_d_category'), d.category ?? '-', false),
+      (tr('voice_d_subcategory'), '-', false),
+      (tr('voice_d_type'), d.type == 'in' ? tr('tx_in') : tr('tx_out'), false),
+      (tr('voice_d_note'), d.note.isEmpty ? '-' : d.note, false),
+      (
+        tr('voice_source'),
+        d.source == 'ai'
+            ? tr('voice_source_ai')
+            : tr('voice_source_device'),
+        false,
+      ),
+    ];
 
     return Container(
       decoration: BoxDecoration(
@@ -229,55 +283,90 @@ class _VoiceDraftSheetState extends State<_VoiceDraftSheet> {
                   scheme.outlineVariant,
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            tr('voice_draft_title'),
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
-                ?.copyWith(fontWeight: FontWeight.w700),
+          const SizedBox(height: 14),
+          AiStaggerIn(
+            index: 0,
+            child: Text(
+              tr('voice_draft_title'),
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
           ),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _circle(AppIcons.wallet, walletColor),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Icon(Icons.arrow_forward_rounded,
-                    size: 20, color: scheme.onSurfaceVariant),
-              ),
-              _circle(iconForCategory(d.category), catColor),
-            ],
-          ),
-          const SizedBox(height: 8),
           Flexible(
             child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  _row(scheme, tr('voice_d_title'),
-                      d.title.isEmpty ? '-' : d.title,
-                      strong: true),
-                  _row(scheme, tr('voice_d_amount'), amt(d.amount),
-                      strong: true),
-                  _row(scheme, tr('voice_d_datetime'),
-                      txWhenLabel(ymd, dt.toIso8601String())),
-                  _row(scheme, tr('voice_d_wallet'),
-                      d.walletName ?? '-'),
-                  _row(scheme, tr('voice_d_category'),
-                      d.category ?? '-'),
-                  _row(scheme, tr('voice_d_subcategory'), '-'),
-                  _row(scheme, tr('voice_d_type'),
-                      d.type == 'in' ? tr('tx_in') : tr('tx_out')),
-                  _row(scheme, tr('voice_d_note'),
-                      d.note.isEmpty ? '-' : d.note),
-                  _row(
-                      scheme,
-                      tr('voice_source'),
-                      d.source == 'ai'
-                          ? tr('voice_source_ai')
-                          : tr('voice_source_device')),
-                ],
+              child: AiGlassCard(
+                child: Column(
+                  children: [
+                    // Orb suara menyusut jadi header draft: lingkaran
+                    // dompet -> kategori masuk berjenjang.
+                    AiStaggerIn(
+                      index: 1,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _circle(AppIcons.wallet, walletColor),
+                          Padding(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 12),
+                            child: Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 20,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          _circle(iconForCategory(d.category), catColor),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    AiStaggerIn(
+                      index: 2,
+                      child: Text(
+                        amt(d.amount),
+                        style: TextStyle(
+                          fontSize: 34,
+                          fontWeight: FontWeight.w800,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    AiStaggerIn(
+                      index: 3,
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _chip(
+                            AppIcons.wallet,
+                            d.walletName ?? '-',
+                            walletColor,
+                          ),
+                          _chip(
+                            iconForCategory(d.category),
+                            d.category ?? '-',
+                            catColor,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    for (var i = 0; i < rows.length; i++)
+                      AiStaggerIn(
+                        index: 3 + i,
+                        child: _row(
+                          scheme,
+                          rows[i].$1,
+                          rows[i].$2,
+                          strong: rows[i].$3,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -296,19 +385,23 @@ class _VoiceDraftSheetState extends State<_VoiceDraftSheet> {
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 15),
+                    backgroundColor:
+                        scheme.primary.withValues(alpha: 0.08),
+                    side: BorderSide(
+                      color: scheme.primary.withValues(alpha: 0.4),
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(SsrRadius.button),
                     ),
                   ),
-                  onPressed: _saving
-                      ? null
-                      : () {
-                          widget.onEdit();
-                          Navigator.of(context).pop();
-                        },
-                  child: Text(tr('voice_d_edit'),
-                      style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w700)),
+                  onPressed: _saving ? null : widget.onEdit,
+                  child: Text(
+                    tr('voice_d_edit'),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -329,9 +422,13 @@ class _VoiceDraftSheetState extends State<_VoiceDraftSheet> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : Text(tr('voice_d_save'),
+                      : Text(
+                          tr('voice_d_save'),
                           style: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w700)),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                 ),
               ),
             ],

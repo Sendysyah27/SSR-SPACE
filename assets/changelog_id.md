@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.19+339
+
+1. Asisten suara jauh lebih ringan: cahaya tepi, gelombang suara, dan panel kaca kini digambar dengan jauh lebih sedikit lapisan blur, jadi animasinya tidak lagi terasa berat. Judul tidak lagi terpotong garis gelombang, bola mikrofon lebih ramping, dan gelombang tetap bernapas halus saat AI memproses.
+2. Alur suara kini satu gerakan berkesinambungan: selesai bicara, layar yang sama berubah jadi kartu draft bergaya kaca dengan nominal besar, chip dompet dan kategori, dan rincian yang muncul berjenjang — tinggal periksa lalu Simpan.
+
+## What's new in 2.88.19+339
+
+1. The voice assistant is far lighter: the edge glow, voice wave, and glass panel now draw with far fewer blur layers, so the animation no longer feels heavy. The headline is no longer cut by the wave line, the microphone orb is slimmer, and the wave keeps breathing gently while AI processes.
+2. The voice flow is now one continuous motion: when you finish speaking, the same screen morphs into a glass-style draft card with a large amount, wallet and category chips, and details appearing in sequence — just review and Save.
+
 ## Yang baru di 2.88.18+338
 
 1. Layar suara kini jauh lebih hidup: panel kaca cair turun dari atas dengan tepi bergelombang yang bergerak mengikuti keras-lembutnya suara Anda, lalu menyusut halus seperti tetesan saat AI memproses. Bola mikrofon jadi kaca berlapis bercahaya, gelombang suara lebih besar dan bergradasi, dan judulnya bergradasi warna.
