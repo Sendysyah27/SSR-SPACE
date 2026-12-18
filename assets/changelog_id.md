@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.30+350
+
+1. Perbaikan widget layar utama: widget Hari Ini, Budget, dan Saldo gaya Ledger Editorial yang sebelumnya gagal dimuat ("Can't load widget") kini memakai elemen yang didukung launcher, sehingga widget bisa tampil lagi. Tampilan tetap sama: hitam-putih mengikuti tema aplikasi, kucing clay, grafik keluar 7 hari, dan tombol − Keluar / + Masuk / NFC.
+2. Termasuk widget Ledger Editorial 2.88.29+349: tiga widget 3x2 (Hari Ini/Budget/Saldo) dengan metrik besar, kolom kanan, tanggal, dan label berbeda di pemilih widget.
+
+## What's new in 2.88.30+350
+
+1. Home-screen widget fix: the Ledger Editorial Today, Budget, and Balance widgets that previously failed to load ("Can't load widget") now use launcher-supported elements so the widgets can render again. The look is unchanged: black-and-white following the app theme, clay cat, 7-day spending chart, and − Out / + In / NFC actions.
+2. Includes the 2.88.29+349 Ledger Editorial widgets: three 3x2 widgets (Today/Budget/Balance) with a large metric, right column, date, and distinct labels in the widget picker.
+
 ## Yang baru di 2.88.28+348
 
 1. E-Money NFC kini memakai kartu FULL DATAR selebar layar: kartu putih di tema terang, kartu hitam di tema gelap, dengan kucing berkacamata yang sama seperti Beranda dan ikon aplikasi. Saldo dan nomor kartu asli hasil cek terakhir tampil di atas kartu. Animasi scan tetap jalan: ring bentuk kartu berdenyut dan garis scan menyapu saat menunggu, tanda centang saat berhasil, diam bila kurangi animasi aktif.

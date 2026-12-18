@@ -111,7 +111,7 @@ hairline, metrik besar kiri, kolom metrik kanan dipisah garis
 vertikal, chart keluar 7 hari tangga abu (bar tertinggi ink), aksi
 − Keluar primer invers / + Masuk / NFC. Nol hijau/emas; merah tidak
 dipakai di widget. Picker membedakan ketiganya lewat label +
-previewLayout.
+previewLayout. Hotfix +350: hairline/divider/spacer wajib elemen whitelist RemoteViews (LinearLayout), bukan View polos; metrik tanpa autoSize, ukuran diatur provider dari panjang string.
 
 ## Dials
 

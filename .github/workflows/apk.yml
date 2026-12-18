@@ -1220,7 +1220,8 @@ jobs:
       - run: |
           python3 - <<'EOF'
           import glob, pathlib, re, shutil
-          # Widget Ledger Editorial (+349, style C pilihan Sendy):
+          # Widget Ledger Editorial (+349 style C; hotfix +350: nol View
+          # polos/auto-size — RemoteViews whitelist, assertion di bawah):
           # timpa provider/layout/info Hari Ini + Budget + Saldo dengan
           # permukaan datar radius 24 monokrom ikut tema app (snapshot
           # field theme), medallion kucing clay yang sama, metrik besar
@@ -1320,7 +1321,7 @@ jobs:
                       android:scaleType="centerInside"
                       android:contentDescription="SSR SPACE" />
               </LinearLayout>
-              <View android:id="@+id/wg_hairline"
+              <LinearLayout android:id="@+id/wg_hairline"
                   android:layout_width="match_parent" android:layout_height="1dp"
                   android:layout_marginTop="5dp" android:layout_marginBottom="6dp"
                   android:background="#1A000000" />
@@ -1342,11 +1343,7 @@ jobs:
                           android:layout_height="wrap_content"
                           android:text="—" android:textSize="22sp"
                           android:textStyle="bold" android:textColor="#000000"
-                          android:maxLines="1" android:ellipsize="end"
-                          android:autoSizeTextType="uniform"
-                          android:autoSizeMinTextSize="14sp"
-                          android:autoSizeMaxTextSize="22sp"
-                          android:autoSizeStepGranularity="1sp" />
+                          android:maxLines="1" android:ellipsize="end" />
                       <TextView android:id="@+id/wg_primary_meta"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
@@ -1354,7 +1351,7 @@ jobs:
                           android:textSize="11sp" android:textColor="#525252"
                           android:maxLines="1" android:ellipsize="end" />
                   </LinearLayout>
-                  <View android:id="@+id/wg_divider"
+                  <LinearLayout android:id="@+id/wg_divider"
                       android:layout_width="1dp" android:layout_height="match_parent"
                       android:layout_marginLeft="10dp"
                       android:layout_marginRight="10dp"
@@ -1373,12 +1370,8 @@ jobs:
                           android:layout_height="wrap_content"
                           android:text="—" android:textSize="14sp"
                           android:textStyle="bold" android:textColor="#000000"
-                          android:maxLines="1" android:ellipsize="end"
-                          android:autoSizeTextType="uniform"
-                          android:autoSizeMinTextSize="11sp"
-                          android:autoSizeMaxTextSize="14sp"
-                          android:autoSizeStepGranularity="1sp" />
-                      <View android:layout_width="match_parent"
+                          android:maxLines="1" android:ellipsize="end" />
+                      <LinearLayout android:layout_width="match_parent"
                           android:layout_height="0dp" android:layout_weight="1" />
                       <TextView android:id="@+id/wg_right2_label"
                           android:layout_width="match_parent"
@@ -1391,11 +1384,7 @@ jobs:
                           android:layout_height="wrap_content"
                           android:text="—" android:textSize="14sp"
                           android:textStyle="bold" android:textColor="#000000"
-                          android:maxLines="1" android:ellipsize="end"
-                          android:autoSizeTextType="uniform"
-                          android:autoSizeMinTextSize="11sp"
-                          android:autoSizeMaxTextSize="14sp"
-                          android:autoSizeStepGranularity="1sp" />
+                          android:maxLines="1" android:ellipsize="end" />
                   </LinearLayout>
               </LinearLayout>
               <LinearLayout android:layout_width="match_parent"
@@ -1417,7 +1406,7 @@ jobs:
                           android:text="Keluar 7 hari" android:textSize="9sp"
                           android:textColor="#737373" android:maxLines="1" />
                   </LinearLayout>
-                  <View android:layout_width="0dp" android:layout_height="1dp"
+                  <LinearLayout android:layout_width="0dp" android:layout_height="1dp"
                       android:layout_weight="1" />
                   <TextView android:id="@+id/wg_btn_out"
                       android:layout_width="wrap_content"
@@ -1457,6 +1446,7 @@ jobs:
           import android.content.SharedPreferences;
           import android.content.res.Configuration;
           import android.net.Uri;
+          import android.util.TypedValue;
           import android.widget.RemoteViews;
 
           public class __CLS__ extends AppWidgetProvider {
@@ -1545,6 +1535,16 @@ jobs:
                       v.setTextViewText(R.id.wg_right2_label, r2Label);
                       v.setTextViewText(R.id.wg_right2_value, r2Value);
                       v.setTextViewText(R.id.wg_chart_label, chartLabel);
+                      v.setTextViewTextSize(R.id.wg_primary_value,
+                              TypedValue.COMPLEX_UNIT_SP,
+                              pValue.length() <= 12 ? 22f
+                                      : (pValue.length() <= 16 ? 18f : 15f));
+                      v.setTextViewTextSize(R.id.wg_right1_value,
+                              TypedValue.COMPLEX_UNIT_SP,
+                              r1Value.length() <= 12 ? 14f : 11.5f);
+                      v.setTextViewTextSize(R.id.wg_right2_value,
+                              TypedValue.COMPLEX_UNIT_SP,
+                              r2Value.length() <= 12 ? 14f : 11.5f);
                       v.setTextColor(R.id.wg_wordmark, ink);
                       v.setTextColor(R.id.wg_date, sub);
                       v.setTextColor(R.id.wg_primary_label, faint);
@@ -1712,6 +1712,25 @@ jobs:
                              'ssrspace://nfc-scan', 'FLAG_IMMUTABLE'):
                   assert needle in fs, cls + ' kehilangan: ' + needle
               ls = (laydir / (layout + '.xml')).read_text()
+              # Hotfix +350: RemoteViews hanya inflate elemen whitelist;
+              # View/Space polos = "Can't load widget" di launcher
+              # (defect +349 terbukti HP). auto-size dilarang; setInt
+              # hanya method @RemotableViewMethod yang terverifikasi.
+              _allowed = {'AnalogClock', 'Button', 'Chronometer',
+                          'FrameLayout', 'GridLayout', 'GridView',
+                          'ImageButton', 'ImageView', 'LinearLayout',
+                          'ListView', 'ProgressBar', 'RelativeLayout',
+                          'StackView', 'TextView', 'ViewFlipper',
+                          'AdapterViewFlipper', 'TextClock'}
+              _tags = re.findall(r'<([A-Za-z][A-Za-z0-9]*)[\s>]', ls)
+              _bad = [t for t in _tags if t not in _allowed]
+              assert not _bad, layout + ' elemen tak didukung RemoteViews: ' + str(_bad)
+              assert 'autoSize' not in ls, layout + ' autoSize dilarang di widget'
+              _methods = re.findall(r'setInt\([^,]+,\s*"([A-Za-z]+)"', fs)
+              _ok_methods = {'setBackgroundResource', 'setBackgroundColor',
+                             'setMinHeight'}
+              assert all(m in _ok_methods for m in _methods), \
+                  cls + ' setInt method tak remotable: ' + str(_methods)
               for needle in ('wg_cat', 'ssr_widget_cat', 'wg_hairline',
                              'wg_divider', 'wg_chart_label', pl, r1, r2):
                   assert needle in ls, layout + ' kehilangan: ' + needle
