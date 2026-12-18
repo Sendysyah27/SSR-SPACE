@@ -1846,13 +1846,10 @@ class BerandaScreenState extends State<BerandaScreen> {
                                                   (i < 6 ? i : 6),
                                         ),
                                         curve: SsrMotion.enter,
-                                        builder: (context, h, _) =>
-                                            AnimatedContainer(
-                                          duration: SsrMotion.dur(
-                                            context,
-                                            SsrMotion.micro,
-                                          ),
-                                          curve: SsrMotion.enter,
+                                        // +346 perf: tanpa AnimatedContainer
+                                        // bersarang — tween sudah menganimasi
+                                        // tinggi; wadah polos cukup.
+                                        builder: (context, h, _) => Container(
                                           width: 28,
                                           constraints: const BoxConstraints(
                                             maxWidth: 28,
@@ -2188,7 +2185,77 @@ class BerandaScreenState extends State<BerandaScreen> {
     final pctOut = totalOut <= 0 ? null : (surplus / totalOut * 100).round();
     _ensureMemo(items);
     final buckets = _memoBuckets!;
-    return ListView(
+    // +346 perf: seksi sebagai closure + ListView.builder — seksi di
+    // bawah lipatan (dashboard registry, tagihan, transaksi terakhir)
+    // tak dibangun/dilayout sampai mendekati viewport. Sebelumnya
+    // ListView(children) membangun semua seksi di frame pertama.
+    final sections = <Widget Function()>[
+      () => Padding(
+            padding: const EdgeInsets.only(bottom: SsrSpace.sm),
+            child: _greetingCard(theme, scheme, _memoToday!),
+          ),
+      if (refreshing)
+        () => const Padding(
+              padding: EdgeInsets.only(bottom: SsrSpace.sm),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  SizedBox(width: 8),
+                  Text('Memperbarui…'),
+                ],
+              ),
+            ),
+      () => _PeriodPills(onCalendarTap: _pickCustomRange),
+      () => const SizedBox(height: SsrSpace.sm),
+      () => RepaintBoundary(
+            child: _surplusCard(totalIn, totalOut, surplus, inShare, pctOut),
+          ),
+      () => const SizedBox(height: SsrSpace.md),
+      () => RepaintBoundary(child: _periodBarsCard()),
+      () => const SizedBox(height: SsrSpace.md),
+      () => _periodNavigator(),
+      () => const SizedBox(height: SsrSpace.sm),
+      () => const _HomeMenuRow(),
+      () => const SizedBox(height: SsrSpace.md),
+      for (final w in _dashSection()) () => w,
+      () => const SizedBox(height: SsrSpace.xl),
+      if (billsDue.isNotEmpty) ...[
+        () => _BillsSuggest(
+              bills: billsDue,
+              onRecord: _recordBill,
+              onSkip: _skipBill,
+            ),
+        () => const SizedBox(height: SsrSpace.xl),
+      ],
+      () => PremiumSectionHeader(
+            title: tr('beranda_recent'),
+            actionLabel: figN > 0
+                ? tr('beranda_tx_line')
+                    .replaceFirst('{n}', figTruncated ? '500+' : '$figN')
+                    .replaceFirst('{m}', _periodLower())
+                : null,
+            onAction: _openMonthTx,
+          ),
+      if (figN == 0)
+        () => SizedBox(
+              height: 280,
+              child: EmptyView(
+                icon: AppIcons.transactions,
+                illustration: 'assets/illustrations/gen_transaksi.png',
+                title: tr('beranda_empty_t'),
+                subtitle: tr('beranda_empty_s'),
+                actionLabel: tr('beranda_empty_a'),
+                onAction: _goCatat,
+              ),
+            )
+      else
+        for (final w in _recentSection(buckets)) () => w,
+    ];
+    return ListView.builder(
       key: key,
       padding: const EdgeInsets.fromLTRB(
         SsrSpace.lg,
@@ -2196,75 +2263,8 @@ class BerandaScreenState extends State<BerandaScreen> {
         SsrSpace.lg,
         96,
       ),
-      children: [
-        // Large Title tab akar: item pertama scroll konten (branch
-        // konten saja — loading/error di _body tak membawanya).
-        // Padding (0,0,0,8): padding ListView lg (16) sudah memberi
-        // inset kiri/atas, jadi teks mendarat di 16dp sejajar kartu.
-        Padding(
-          padding: const EdgeInsets.only(bottom: SsrSpace.sm),
-          child: _greetingCard(theme, scheme, _memoToday!),
-        ),
-        // F3: indikator refresh latar di atas konten lama (tanpa
-        // kunci strings baru — strings.dart di luar cakupan workstream).
-        if (refreshing) ...[
-          const Row(
-            children: [
-              SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-              SizedBox(width: 8),
-              Text('Memperbarui…'),
-            ],
-          ),
-          const SizedBox(height: SsrSpace.sm),
-        ],
-        _PeriodPills(onCalendarTap: _pickCustomRange),
-        const SizedBox(height: SsrSpace.sm),
-        _surplusCard(totalIn, totalOut, surplus, inShare, pctOut),
-        const SizedBox(height: SsrSpace.md),
-        _periodBarsCard(),
-        const SizedBox(height: SsrSpace.md),
-        _periodNavigator(),
-        const SizedBox(height: SsrSpace.sm),
-        const _HomeMenuRow(),
-        const SizedBox(height: SsrSpace.md),
-        ..._dashSection(),
-        const SizedBox(height: SsrSpace.xl),
-        if (billsDue.isNotEmpty) ...[
-          _BillsSuggest(
-            bills: billsDue,
-            onRecord: _recordBill,
-            onSkip: _skipBill,
-          ),
-          const SizedBox(height: SsrSpace.xl),
-        ],
-        PremiumSectionHeader(
-          title: tr('beranda_recent'),
-          actionLabel: figN > 0
-              ? tr('beranda_tx_line')
-                  .replaceFirst('{n}', figTruncated ? '500+' : '$figN')
-                  .replaceFirst('{m}', _periodLower())
-              : null,
-          onAction: _openMonthTx,
-        ),
-        if (figN == 0)
-          SizedBox(
-            height: 280,
-            child: EmptyView(
-              icon: AppIcons.transactions,
-              illustration: 'assets/illustrations/gen_transaksi.png',
-              title: tr('beranda_empty_t'),
-              subtitle: tr('beranda_empty_s'),
-              actionLabel: tr('beranda_empty_a'),
-              onAction: _goCatat,
-            ),
-          )
-        else
-          ..._recentSection(buckets),
-      ],
+      itemCount: sections.length,
+      itemBuilder: (context, i) => sections[i](),
     );
   }
 

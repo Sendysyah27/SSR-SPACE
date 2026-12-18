@@ -9,12 +9,27 @@ import 'package:ssr_space/widgets/section_card.dart';
 /// ([sectionCardDecoration]) dengan separator inset 16 antar baris
 /// (wrapper Divider eksplisit per mekanisme Task 3, tanpa separator
 /// setelah baris terakhir). Virtualisasi tetap lazy per hari.
+// Memo bucket hari (+346 perf): groupDayBuckets menyortir ulang
+// seluruh halaman tiap build; identitas list sama = bucket sama.
+// List baru (muat ulang/paginasi/filter) otomatis hitung ulang.
+List<SaasTransaction>? _bucketSrc;
+List<DayBucket>? _bucketMemo;
+
+List<DayBucket> _bucketsOf(List<SaasTransaction> items) {
+  final memo = _bucketMemo;
+  if (memo != null && identical(_bucketSrc, items)) return memo;
+  final buckets = groupDayBuckets(items);
+  _bucketSrc = items;
+  _bucketMemo = buckets;
+  return buckets;
+}
+
 Widget txDaySliverList({
   required BuildContext context,
   required List<SaasTransaction> items,
   required Widget Function(SaasTransaction tx) buildRow,
 }) {
-  final buckets = groupDayBuckets(items);
+  final buckets = _bucketsOf(items);
   return SliverMainAxisGroup(
     slivers: [
       for (final b in buckets) ...[

@@ -20,7 +20,6 @@ import 'package:ssr_space/services/entity_sync.dart';
 import 'package:ssr_space/services/tx_outbox.dart';
 import 'package:ssr_space/services/guest_store.dart';
 import 'package:ssr_space/services/wallet_service.dart';
-import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/theme/glass.dart';
@@ -525,16 +524,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         ),
       builder: (ctx) => _QaSheet(
         items: [
-          _QaItem(_QuickAction.addTx, tr('qa_add_tx'), AppIcons.add,
-              const Color(0xFF0E4B44)),
-          _QaItem(_QuickAction.scan, tr('qa_scan'), AppIcons.scan,
-              const Color(0xFF22B07D)),
-          _QaItem(_QuickAction.ocr, tr('qa_ocr'), AppIcons.docOcr,
-              const Color(0xFFC07A1A)),
-          _QaItem(_QuickAction.voice, tr('qa_voice'), AppIcons.voice,
-              const Color(0xFFFF9F43)),
-          _QaItem(_QuickAction.chat, tr('qa_chat'), AppIcons.chat,
-              const Color(0xFF00A19A)),
+          _QaItem(_QuickAction.addTx, tr('qa_add_tx'),
+              'assets/illustrations/clay_quick_add.png'),
+          _QaItem(_QuickAction.scan, tr('qa_scan'),
+              'assets/illustrations/clay_quick_scan.png'),
+          _QaItem(_QuickAction.ocr, tr('qa_ocr'),
+              'assets/illustrations/clay_quick_ocr.png'),
+          _QaItem(_QuickAction.voice, tr('qa_voice'),
+              'assets/illustrations/clay_quick_voice.png'),
+          _QaItem(_QuickAction.chat, tr('qa_chat'),
+              'assets/illustrations/clay_quick_chat.png'),
         ],
           onSelect: (act) => Navigator.pop(ctx, act),
         ),
@@ -685,19 +684,18 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 /// Pilihan item sheet Aksi Cepat (FAB '+').
 enum _QuickAction { addTx, scan, ocr, voice, chat }
 
-/// Item lingkaran pastel untuk sheet aksi cepat gaya Ollo.
+/// Item sheet aksi cepat: ikon clay hitam-putih (+346).
 class _QaItem {
   final _QuickAction action;
   final String label;
-  final IconData icon;
-  final Color color;
-  const _QaItem(this.action, this.label, this.icon, this.color);
+  final String asset;
+  const _QaItem(this.action, this.label, this.asset);
 }
 
 /// Sheet aksi cepat 5 item dengan stagger animasi (1 AnimationController,
 /// 380ms). Urutan muncul: tengah dulu (index 2), lalu 1, 3, 0, 4 menyebar.
-/// Tanpa latar tile: ikon + label langsung di permukaan sheet, ikon
-/// dicerahkan 25% di dark mode agar terbaca.
+/// Ikon clay hitam-putih (+346) di tile abu/charcoal ikut tema; label
+/// memakai lebar kolom penuh (Expanded) agar tak terpotong di tepi.
 class _QaSheet extends StatefulWidget {
   final List<_QaItem> items;
   final ValueChanged<_QuickAction?> onSelect;
@@ -749,7 +747,7 @@ class _QaSheetState extends State<_QaSheet>
           top: Radius.circular(SsrRadius.hero),
         ),
       ),
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 28),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -771,11 +769,10 @@ class _QaSheetState extends State<_QaSheet>
           ),
           const SizedBox(height: 16),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (var i = 0; i < widget.items.length; i++)
-                _staggerItem(widget.items[i], i),
+                Expanded(child: _staggerItem(widget.items[i], i)),
             ],
           ),
         ],
@@ -783,7 +780,7 @@ class _QaSheetState extends State<_QaSheet>
     );
   }
 
-  /// Satu item lingkaran pastel dengan animasi stagger (scale + fade).
+  /// Satu item clay dengan animasi stagger (scale + fade).
   Widget _staggerItem(_QaItem it, int index) {
     final step = _orderIndex(index) / widget.items.length;
     final start = (step * 0.6).clamp(0.0, 0.6);
@@ -792,11 +789,7 @@ class _QaSheetState extends State<_QaSheet>
       curve: Interval(start, (start + 0.4).clamp(0.0, 1.0),
           curve: SsrMotion.enter),
     );
-    // Tanpa latar kotak: ikon + label langsung di permukaan sheet,
-    // warna aksi hanya pada glyph.
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final iconColor =
-        isDark ? Color.lerp(it.color, Colors.white, 0.25)! : it.color;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return AnimatedBuilder(
       animation: anim,
       builder: (ctx, _) {
@@ -812,33 +805,46 @@ class _QaSheetState extends State<_QaSheet>
               child: InkWell(
                 onTap: () => widget.onSelect(it.action),
                 borderRadius: BorderRadius.circular(20),
-                child: SizedBox(
-                width: 64,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 64,
-                      height: 64,
-                      child: Center(
-                        child: SsrIcon(it.icon, size: 28, color: iconColor),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: dark
+                              ? const Color(0xFF2C2C2E)
+                              : const Color(0xFFEDEDF0),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Center(
+                          child: Image.asset(
+                            it.asset,
+                            width: 42,
+                            height: 42,
+                            fit: BoxFit.contain,
+                            cacheWidth: 126,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      it.label,
-                      maxLines: 2,
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: Theme.of(ctx).colorScheme.onSurface,
+                      const SizedBox(height: 6),
+                      Text(
+                        it.label,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          height: 1.15,
+                          color: Theme.of(ctx).colorScheme.onSurface,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
             ),
           ),
         );
@@ -992,8 +998,9 @@ class _GlassTabPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final primary = dark ? Ind.primaryD : Ind.primaryL;
-    final glyph = dark ? Ind.onPrimaryD : Colors.white;
+    // Indikator aktif hitam-putih (+346): terang pill hitam, gelap
+    // pill putih; nol hijau di nav.
+    final ink = dark ? Colors.white : Colors.black;
     final pillRadius = BorderRadius.circular(SsrRadius.pill);
     // Lapisan ripple: bayangan hero di Container transparan luar supaya
     // tidak terpotong Material, Material transparan jadi alas, Ink
@@ -1047,9 +1054,7 @@ class _GlassTabPill extends StatelessWidget {
                           height: 48,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: primary.withValues(
-                                alpha: dark ? 0.22 : 0.14,
-                              ),
+                              color: ink,
                               borderRadius: pillRadius,
                             ),
                           ),
@@ -1057,13 +1062,13 @@ class _GlassTabPill extends StatelessWidget {
                         Row(
                           children: [
                     _NavBtn(
-                      icon: AppIcons.home,
+                      asset: 'assets/illustrations/clay_nav_home.png',
                       label: tr('nav_beranda'),
                       selected: index == 0,
                       onTap: () => onSelect(0),
                     ),
                     _NavBtn(
-                      icon: AppIcons.transactions,
+                      asset: 'assets/illustrations/clay_nav_tx.png',
                       label: tr('nav_transaksi'),
                       selected: index == 1,
                       onTap: () => onSelect(1),
@@ -1077,27 +1082,19 @@ class _GlassTabPill extends StatelessWidget {
                           child: InkWell(
                             customBorder: const CircleBorder(),
                             onTap: onAdd,
-                            child: Ink(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: primary,
-                                shape: BoxShape.circle,
+                            child: AnimatedRotation(
+                              turns: qaOpen ? 0.125 : 0,
+                              duration: SsrMotion.dur(
+                                context,
+                                SsrMotion.standard,
                               ),
-                              child: Center(
-                                child: AnimatedRotation(
-                                  turns: qaOpen ? 0.125 : 0,
-                                  duration: SsrMotion.dur(
-                                    context,
-                                    SsrMotion.standard,
-                                  ),
-                                  curve: SsrMotion.move,
-                                  child: DuoIcon(
-                                    AppIcons.add,
-                                    color: glyph,
-                                    size: 24,
-                                  ),
-                                ),
+                              curve: SsrMotion.move,
+                              child: Image.asset(
+                                'assets/illustrations/clay_nav_add.png',
+                                width: 48,
+                                height: 48,
+                                fit: BoxFit.contain,
+                                cacheWidth: 144,
                               ),
                             ),
                           ),
@@ -1105,13 +1102,13 @@ class _GlassTabPill extends StatelessWidget {
                       ),
                     ),
                     _NavBtn(
-                      icon: AppIcons.budget,
+                      asset: 'assets/illustrations/clay_nav_budget.png',
                       label: tr('nav_budget'),
                       selected: index == 2,
                       onTap: () => onSelect(2),
                     ),
                             _NavBtn(
-                              icon: AppIcons.reports,
+                              asset: 'assets/illustrations/clay_nav_reports.png',
                               label: tr('nav_laporan'),
                               selected: index == 3,
                               onTap: () => onSelect(3),
@@ -1132,15 +1129,18 @@ class _GlassTabPill extends StatelessWidget {
 }
 
 
-/// Satu tombol tab: ikon 24 + label 10, terpilih w600 primer, lain w500 sekunder.
+/// Satu tombol tab: ikon clay hitam-putih 26 + label 10 (+346).
+/// Terpilih: pill ink di belakang (AnimatedPositioned shell), ikon
+/// penuh + skala 1,08, label kontras pill; lain: ikon opacity 0,55,
+/// label sekunder. Nol hijau.
 class _NavBtn extends StatelessWidget {
-  final IconData icon;
+  final String asset;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   const _NavBtn({
-    required this.icon,
+    required this.asset,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -1149,8 +1149,8 @@ class _NavBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final color = selected
-        ? (dark ? Ind.primaryD : Ind.primaryL)
+    final labelColor = selected
+        ? (dark ? Colors.black : Colors.white)
         : (dark ? Ind.secondaryD : Ind.secondaryL);
     return Expanded(
       child: InkWell(
@@ -1166,7 +1166,16 @@ class _NavBtn extends StatelessWidget {
                 scale: selected ? 1.08 : 1.0,
                 duration: SsrMotion.dur(context, SsrMotion.micro),
                 curve: SsrMotion.enter,
-                child: DuoIcon(icon, color: color, size: 24),
+                child: Opacity(
+                  opacity: selected ? 1.0 : 0.55,
+                  child: Image.asset(
+                    asset,
+                    width: 26,
+                    height: 26,
+                    fit: BoxFit.contain,
+                    cacheWidth: 78,
+                  ),
+                ),
               ),
               const SizedBox(height: 2),
               Text(
@@ -1176,11 +1185,11 @@ class _NavBtn extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: color,
+                  color: labelColor,
                 ),
               ),
             ],
-        ),
+          ),
         ),
       ),
     );

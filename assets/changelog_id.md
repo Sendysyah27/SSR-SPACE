@@ -1,5 +1,23 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.26+346
+
+1. Laporan kini hitam-putih clay: Insight Mang AI memakai robot clay (tile ungu dan emoji robot hilang), saran transfer memakai ikon panah clay, grafik donat/batang dan tombol unduh CSV/XLSX/PDF tangga abu mengikuti tema gelap/terang. Nominal masuk/keluar tetap warna arti uang.
+2. Target Nabung memakai ilustrasi toples clay hitam-putih; tombol Buat target/Simpan, sakelar, dan semua aksen hijau di halaman itu kini hitam-putih mengikuti tema. Kartu tabungan di Budget ikut memakai toples yang sama.
+3. Daftar Dompet: ketuk kartu kini ada animasi angkat halus sebelum masuk detail (strip atas tetap bisa diketuk, scroll tetap bebas).
+4. Aksi Cepat memakai 5 ikon clay hitam-putih (Tambah, Scan Struk, Scan OCR, Suara, Chat AI) dan label "Add Transaction" tidak lagi terpotong di tepi kiri.
+5. Navigasi bawah memakai ikon clay hitam-putih untuk Beranda, Transaksi, tombol +, Budget, dan Laporan; tab aktif ditandai pill hitam/putih mengikuti tema.
+6. Performa scroll ditingkatkan: Beranda dan Budget membangun seksi secara malas, hitungan transfer/grup hari di Laporan dan Transaksi di-cache, gambar di-decode seukuran tampil, dan grafik/kartu dompet terisolasi repaint-nya.
+
+## What's new in 2.88.26+346
+
+1. Reports is now black-and-white clay: Mang AI Insight uses the clay robot (lavender tile and robot emoji gone), transfer hints use the clay arrows icon, and the donut/bar charts plus CSV/XLSX/PDF download buttons use a gray ramp following dark/light theme. Income/expense amounts keep their money colors.
+2. Saving goals uses the black-and-white clay jar illustration; Create goal/Save buttons, the switch, and every green accent on that page are now black-and-white following the theme. The Budget savings card uses the same jar.
+3. Wallets: tapping a card now lifts it smoothly before opening its detail (the top strip stays tappable, scrolling stays free).
+4. Quick Actions uses 5 black-and-white clay icons (Add, Scan Receipt, Scan OCR, Voice, AI Chat) and the "Add Transaction" label is no longer clipped at the left edge.
+5. Bottom navigation uses black-and-white clay icons for Home, Transactions, the + button, Budget, and Reports; the active tab is marked by a black/white pill following the theme.
+6. Scroll performance improved: Home and Budget build sections lazily, transfer/day-group calculations in Reports and Transactions are cached, images decode at display size, and charts/wallet cards repaint in isolation.
+
 ## Yang baru di 2.88.25+345
 
 1. Kartu surplus Beranda kini kartu debit datar hitam-putih SSR SPACE: gelap kartu hitam teks putih, terang kartu putih teks hitam, lengkap maskot kucing clay, chip, dan pola gelombang halus. Angka surplus, Masuk/Keluar, dan persen tetap dinamis mengikuti periode Hari/Minggu/Bulan/Tahun/Kalender dan ikut tersamar saat nominal disembunyikan.

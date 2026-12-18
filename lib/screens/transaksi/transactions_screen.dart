@@ -413,6 +413,11 @@ class TransactionsScreenState extends State<TransactionsScreen> {
 class _TxHistorySection {
   final String month;
   final List<SaasTransaction> items;
+
+  /// Hasil saring dari _TxListBody (+346 perf: applyTxFilter +
+  /// where tanpa-dompet dulu dihitung 2x per build).
+  final List<SaasTransaction> shown;
+  final List<SaasTransaction> noWallet;
   final ValueChanged<SaasTransaction> onTap;
   final VoidCallback onEmptyAction;
   final bool onlyNoWallet;
@@ -423,6 +428,8 @@ class _TxHistorySection {
   const _TxHistorySection({
     required this.month,
     required this.items,
+    required this.shown,
+    required this.noWallet,
     required this.onTap,
     required this.onEmptyAction,
     required this.onlyNoWallet,
@@ -431,16 +438,8 @@ class _TxHistorySection {
     required this.onResetFilter,
   });
 
-  List<SaasTransaction> get _noWallet => items.where(hasNoWallet).toList();
-
-  List<SaasTransaction> get _shown => applyTxFilter(
-        onlyNoWallet ? _noWallet : items,
-        filter,
-      );
-
   /// Judul + banner sebagai adapter, daftar sebagai SliverList lazy.
   List<Widget> slivers(BuildContext context) {
-    final shown = _shown;
     final head = SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: SsrSpace.lg),
       sliver: SliverToBoxAdapter(
@@ -541,7 +540,7 @@ class _TxHistorySection {
   }
 
   Widget _noWalletBanner() {
-    final missing = _noWallet;
+    final missing = noWallet;
     if (missing.isEmpty) return const SizedBox.shrink();
     return _NoWalletBanner(
       text: tr('tx_nowallet_banner')
@@ -684,7 +683,8 @@ class _TxListBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = onlyNoWallet ? items.where(hasNoWallet).toList() : items;
+    final noWallet = items.where(hasNoWallet).toList();
+    final base = onlyNoWallet ? noWallet : items;
     final shown = applyTxFilter(base, filter);
     final filtering = !filter.isEmpty;
     return CustomScrollView(
@@ -755,6 +755,8 @@ class _TxListBody extends StatelessWidget {
         ..._TxHistorySection(
           month: month,
           items: items,
+          shown: shown,
+          noWallet: noWallet,
           onTap: onTap,
           onEmptyAction: onEmptyAction,
           onlyNoWallet: onlyNoWallet,

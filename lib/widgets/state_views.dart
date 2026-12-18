@@ -50,7 +50,13 @@ class EmptyView extends StatelessWidget {
       // Ilustrasi PNG hasil generate (transparan, detail 3D) tampil lebih
       // besar; SVG lama tetap 120.
       if (ill.endsWith('.png')) {
-        return Image.asset(ill, height: 150, fit: BoxFit.contain);
+        return Image.asset(
+          ill,
+          height: 150,
+          fit: BoxFit.contain,
+          // +346 perf: ilustrasi 512px tak didecode penuh untuk 150dp.
+          cacheWidth: 450,
+        );
       }
       return SvgPicture.asset(ill, height: 120, fit: BoxFit.contain);
     }

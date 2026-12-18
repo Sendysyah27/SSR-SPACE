@@ -80,6 +80,14 @@ hitam, dan 10 ikon kategori clay hitam-putih varian per tema di
 semua permukaan kategori. Warna arti uang di luar permukaan ini
 tidak berubah.
 
+### Clay nav/quick/reports/saving (2026-12-18, +346)
+
+Bottom nav, Aksi Cepat, Insight/transfer Laporan, dan ilustrasi
+Saving goals memakai ikon clay hitam-putih generate (192px, jar
+384px) dengan cacheWidth; tab aktif pill ink hitam/putih, quick di
+tile abu/charcoal, Saving goals tema monokrom lokal, grafik Laporan
+tangga abu. Nominal arti uang tidak berubah.
+
 ## Dials
 
 Dial: ENERGY 1 / RHYTHM 2 / MOTION 1.

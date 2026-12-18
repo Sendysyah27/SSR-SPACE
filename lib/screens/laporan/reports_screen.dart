@@ -27,7 +27,6 @@ import 'package:ssr_space/services/report_pdf.dart';
 import 'package:ssr_space/services/report_xlsx.dart';
 import 'package:ssr_space/services/xlsx_layout.dart';
 import 'package:ssr_space/services/reports_topn.dart';
-import 'package:ssr_space/services/category_icons.dart';
 import 'package:ssr_space/widgets/category_clay_icon.dart';
 import 'package:ssr_space/services/transaction_service.dart';
 import 'package:ssr_space/services/transfer_detect.dart';
@@ -633,7 +632,7 @@ class ReportsScreenState extends State<ReportsScreen> {
           sliver: SliverToBoxAdapter(
             child: EmptyView(
               icon: AppIcons.reports,
-              illustration: 'assets/illustrations/gen_laporan.png',
+              illustration: 'assets/illustrations/clay_nav_reports.png',
               title: tr('r_empty_t'),
               subtitle: tr('r_empty_s'),
               actionLabel: tr('reload'),
@@ -720,14 +719,32 @@ class ReportsScreenState extends State<ReportsScreen> {
     return const [];
   }
 
+  // Memo _flowParts (+346 perf): detectTransferPairs O(out x in)
+  // dengan parse tanggal di loop dalam; build berulang (scroll/setState
+  // kecil) tak boleh menghitung ulang selama identitas list + filter
+  // sama. List baru dari _load/_loadMore otomatis memaksa hitung ulang.
+  List<SaasTransaction>? _flowSrc;
+  String? _flowFilterMemo;
+  ({List<SaasTransaction> visible, List<TransferPair> pairs})? _flowMemo;
+
   /// Saring alur + deteksi pasangan transfer (dipakai list widget & slivers).
   ({List<SaasTransaction> visible, List<TransferPair> pairs}) _flowParts(
     List<SaasTransaction> filtered,
   ) {
+    final memo = _flowMemo;
+    if (memo != null &&
+        identical(_flowSrc, filtered) &&
+        _flowFilterMemo == flowFilter) {
+      return memo;
+    }
     final visible = filtered
         .where((t) => flowFilter == 'all' || t.type == flowFilter)
         .toList();
-    return (visible: visible, pairs: detectTransferPairs(filtered));
+    final result = (visible: visible, pairs: detectTransferPairs(filtered));
+    _flowSrc = filtered;
+    _flowFilterMemo = flowFilter;
+    _flowMemo = result;
+    return result;
   }
 
 }
@@ -906,9 +923,9 @@ class _ReportSections extends StatelessWidget {
   }
 }
 
-/// Donut 3 iris bulan terpilih: emerald (masuk), rust (belanja
-/// non-tabungan), gold (tabungan). Persen masuk di tengah, legenda
-/// mask-aware di bawah.
+/// Donut 3 iris bulan terpilih tangga abu hitam-putih (+346):
+/// masuk ink, belanja abu tengah, tabungan abu muda. Persen masuk
+/// di tengah, legenda mask-aware di bawah.
 class _MonthFlowChart extends StatelessWidget {
   final double totalIn;
   final double spendOut;
@@ -924,28 +941,32 @@ class _MonthFlowChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = totalIn + spendOut + savingOut;
     final pctIn = total <= 0 ? 0 : (totalIn / total * 100).round();
-    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return DribCard(
       padding: const EdgeInsets.all(GlassSpace.lg),
-      child: DonutChart(
-        centerText: '$pctIn%',
-        slices: [
-          DonutSlice(
-            value: totalIn,
-            label: tr('tx_in'),
-            color: scheme.primary,
-          ),
-          DonutSlice(
-            value: spendOut,
-            label: tr('tx_out'),
-            color: scheme.onSurface,
-          ),
-          DonutSlice(
-            value: savingOut,
-            label: tr('sv_label'),
-            color: AppColors.gold,
-          ),
-        ],
+      child: RepaintBoundary(
+        child: DonutChart(
+          centerText: '$pctIn%',
+          slices: [
+            DonutSlice(
+              value: totalIn,
+              label: tr('tx_in'),
+              color: dark ? Colors.white : Colors.black,
+            ),
+            DonutSlice(
+              value: spendOut,
+              label: tr('tx_out'),
+              color: const Color(0xFF8E8E93),
+            ),
+            DonutSlice(
+              value: savingOut,
+              label: tr('sv_label'),
+              color: dark
+                  ? const Color(0xFF48484A)
+                  : const Color(0xFFC7C7CC),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1017,11 +1038,25 @@ class _TransferHints extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            tr('r_hints').replaceFirst('{n}', '${pairs.length}'),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
+          Row(
+            children: [
+              Image.asset(
+                'assets/illustrations/clay_transfer.png',
+                width: 38,
+                height: 38,
+                fit: BoxFit.contain,
+                cacheWidth: 114,
+              ),
+              const SizedBox(width: SsrSpace.sm),
+              Expanded(
+                child: Text(
+                  tr('r_hints').replaceFirst('{n}', '${pairs.length}'),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                 ),
+              ),
+            ],
           ),
           const SizedBox(height: SsrSpace.xs),
           for (final p in pairs)
@@ -1038,6 +1073,33 @@ class _TransferHints extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tangga abu iris donut rekap (+346): gelap->muda di terang,
+/// muda->gelap di gelap; nol warna kategori pastel di Laporan.
+Color _grayRamp(int i, Brightness brightness) {
+  const light = [
+    Color(0xFF000000),
+    Color(0xFF3A3A3C),
+    Color(0xFF636366),
+    Color(0xFF8E8E93),
+    Color(0xFFAEAEB2),
+    Color(0xFFC7C7CC),
+    Color(0xFFD1D1D6),
+    Color(0xFFE5E5EA),
+  ];
+  const dark = [
+    Color(0xFFFFFFFF),
+    Color(0xFFE5E5EA),
+    Color(0xFFC7C7CC),
+    Color(0xFFAEAEB2),
+    Color(0xFF8E8E93),
+    Color(0xFF636366),
+    Color(0xFF48484A),
+    Color(0xFF3A3A3C),
+  ];
+  final ramp = brightness == Brightness.dark ? dark : light;
+  return ramp[i.clamp(0, ramp.length - 1)];
 }
 
 /// Rekap kategori Top-8 plus Others (P2): saat toggle Top-N ON dan
@@ -1102,23 +1164,25 @@ class _CategoryRecapState extends State<_CategoryRecap> {
           ),
           child: Column(
             children: [
-              DonutChart(
-                height: 150,
-                showLegend: false,
-                slices: [
-                  for (final c in result.top)
-                    DonutSlice(
-                      value: c.total,
-                      label: c.name,
-                      color: catPastelFor(c.name).fg,
-                    ),
-                  if (result.othersTotal > 0)
-                    DonutSlice(
-                      value: result.othersTotal,
-                      label: '',
-                      color: DribTokens.success,
-                    ),
-                ],
+              RepaintBoundary(
+                child: DonutChart(
+                  height: 150,
+                  showLegend: false,
+                  slices: [
+                    for (var i = 0; i < result.top.length; i++)
+                      DonutSlice(
+                        value: result.top[i].total,
+                        label: result.top[i].name,
+                        color: _grayRamp(i, theme.brightness),
+                      ),
+                    if (result.othersTotal > 0)
+                      DonutSlice(
+                        value: result.othersTotal,
+                        label: '',
+                        color: const Color(0xFFAEAEB2),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: SsrSpace.sm),
               for (final c in shown)
@@ -1139,7 +1203,7 @@ class _CategoryRecapState extends State<_CategoryRecap> {
                       Text(
                         expanded ? tr('r_collapse') : tr('r_see_all'),
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: DribTokens.primaryOf(context),
+                          color: DribTokens.inkOf(context),
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -1339,7 +1403,11 @@ class _TxListCard extends StatelessWidget {
         sliver: txDaySliverList(
           context: context,
           items: items,
-          buildRow: (t) => TxRow(tx: t),
+          buildRow: (t) => TxRow(
+            key: ValueKey(t.id),
+            tx: t,
+            onTap: onTapTx == null ? null : () => onTapTx!(t),
+          ),
         ),
       ),
     ];
@@ -1368,8 +1436,9 @@ class _YearFlowCard extends StatelessWidget {
       if (b.masuk > maxV) maxV = b.masuk;
       if (b.keluar > maxV) maxV = b.keluar;
     }
-    final inColor = scheme.primary;
-    final outColor = scheme.onSurface;
+    final dark = theme.brightness == Brightness.dark;
+    final inColor = dark ? Colors.white : Colors.black;
+    final outColor = const Color(0xFF8E8E93);
     final chartMaxY = maxV <= 0 ? 1.0 : maxV * 1.15;
     final gridColor = theme.brightness == Brightness.dark
         ? Ind.separatorD
@@ -1387,7 +1456,8 @@ class _YearFlowCard extends StatelessWidget {
                 ),
           ),
           const SizedBox(height: SsrSpace.md),
-          SizedBox(
+          RepaintBoundary(
+            child: SizedBox(
             height: 170,
             child: bars.isEmpty
                 ? Center(
@@ -1462,8 +1532,7 @@ class _YearFlowCard extends StatelessWidget {
                                   show:
                                       bars[i].month == nowM,
                                   toY: chartMaxY,
-                                  color: scheme.primary
-                                      .withValues(alpha: 0.10),
+                                  color: inColor.withValues(alpha: 0.10),
                                 ),
                               ),
                               BarChartRodData(
@@ -1479,6 +1548,7 @@ class _YearFlowCard extends StatelessWidget {
                       ],
                     ),
                   ),
+            ),
           ),
           const SizedBox(height: SsrSpace.sm),
           Text(
@@ -1494,8 +1564,8 @@ class _YearFlowCard extends StatelessWidget {
 }
 
 /// Kartu INSIGHT MANG AI (brief §5.1): 2-3 kalimat manusiawi, cache
-/// prefs 1 jam, fail-silent (sembunyi bila gagal). Tint ungu-biru
-/// sebagai penanda identitas AI (R-01: alasan tertulis, satu kartu).
+/// prefs 1 jam, fail-silent (sembunyi bila gagal). Ikon robot clay
+/// hitam-putih (+346); tile lavender + emoji robot dibuang.
 class _InsightCard extends StatelessWidget {
   final String text;
 
@@ -1510,18 +1580,12 @@ class _InsightCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: DribTokens.purpleBg,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: const Icon(
-                  Icons.auto_awesome,
-                  size: 18,
-                  color: DribTokens.purple,
-                ),
+              Image.asset(
+                'assets/illustrations/clay_mang_robot.png',
+                width: 46,
+                height: 46,
+                fit: BoxFit.contain,
+                cacheWidth: 138,
               ),
               const SizedBox(width: SsrSpace.sm),
               Expanded(
@@ -1605,11 +1669,13 @@ class _MonthlySummary extends StatelessWidget {
     );
   }
 
-  Widget _exportButton(String label, VoidCallback onTap) {
+  Widget _exportButton(BuildContext context, String label, VoidCallback onTap) {
     final enabled = hasItems && !exporting;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? Colors.white : Colors.black;
     return Expanded(
       child: Material(
-        color: const Color(0xFFE3EEFD),
+        color: dark ? const Color(0xFF2C2C2E) : const Color(0xFFEDEDF0),
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -1625,16 +1691,14 @@ class _MonthlySummary extends StatelessWidget {
                     height: 14,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: DribTokens.primaryStrong,
+                      color: ink,
                     ),
                   )
                 else
                   Icon(
                     Icons.download,
                     size: 14,
-                    color: enabled
-                        ? DribTokens.primaryStrong
-                        : DribTokens.textSecondary,
+                    color: enabled ? ink : DribTokens.textSecondary,
                   ),
                 const SizedBox(width: 6),
                 Text(
@@ -1642,9 +1706,7 @@ class _MonthlySummary extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: enabled
-                        ? DribTokens.primaryStrong
-                        : DribTokens.textSecondary,
+                    color: enabled ? ink : DribTokens.textSecondary,
                   ),
                 ),
               ],
@@ -1687,11 +1749,11 @@ class _MonthlySummary extends StatelessWidget {
         const SizedBox(height: SsrSpace.md),
         Row(
           children: [
-            _exportButton('CSV', onExportCsv),
+            _exportButton(context, 'CSV', onExportCsv),
             const SizedBox(width: SsrSpace.sm),
-            _exportButton('XLSX', onExportXlsx),
+            _exportButton(context, 'XLSX', onExportXlsx),
             const SizedBox(width: SsrSpace.sm),
-            _exportButton('PDF', onExportPdf),
+            _exportButton(context, 'PDF', onExportPdf),
           ],
         ),
       ],

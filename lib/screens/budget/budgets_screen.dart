@@ -385,43 +385,58 @@ class BudgetsScreenState extends State<BudgetsScreen> {
       ),
       body: SsrCrossfade(
         stateKey: 'content',
-        child: ListView(
+        // +346 perf: builder seksi — entri budget di bawah lipatan
+        // tak dibangun sampai mendekati viewport.
+        child: ListView.builder(
         padding: const EdgeInsets.all(SsrSpace.lg),
-        children: [
-          // Large Title tab akar: item pertama scroll konten.
-          // Aritmetika: padding ListView lg (16) semua sisi + padding
-          // bar (0,0,0,8) => judul x=16 sejajar kartu, atas 16.
-          SsrLargeTitleBar(
-            title: _title,
-            padding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
-          ),
-          _BudgetAlertBanner(
-            alerts: alerts,
-            seen: alertsSeen,
-            onTap: _markAlertsSeen,
-          ),
-          _OverAllocBanner(data: data),
-          _MonthCaption(leftDays: _daysLeft()),
-          if (items.isEmpty)
-            EmptyView(
-              icon: AppIcons.budget,
-              illustration: 'assets/illustrations/gen_budget.png',
-              title: tr('b_empty_t'),
-              subtitle: tr('b_empty_s'),
-              actionLabel: tr('b_empty_a'),
-              onAction: () => _openAdd(null),
-            ),
-          for (final b in items)
-            _BudgetEntry(
+        itemCount: items.length + 4,
+        itemBuilder: (context, i) {
+          if (i == 0) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SsrLargeTitleBar(
+                  title: _title,
+                  padding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
+                ),
+                _BudgetAlertBanner(
+                  alerts: alerts,
+                  seen: alertsSeen,
+                  onTap: _markAlertsSeen,
+                ),
+                _OverAllocBanner(data: data),
+                _MonthCaption(leftDays: _daysLeft()),
+                if (items.isEmpty)
+                  EmptyView(
+                    icon: AppIcons.budget,
+                    illustration: 'assets/illustrations/gen_budget.png',
+                    title: tr('b_empty_t'),
+                    subtitle: tr('b_empty_s'),
+                    actionLabel: tr('b_empty_a'),
+                    onAction: () => _openAdd(null),
+                  ),
+              ],
+            );
+          }
+          if (i <= items.length) {
+            final b = items[i - 1];
+            return _BudgetEntry(
+              key: ValueKey(b.category),
               budget: b,
               onTap: () => _openEdit(b),
-            ),
-          const SizedBox(height: SsrSpace.md),
-          _OthersChips(
-            items: items,
-            onPick: (cat) => _openAdd(cat),
-          ),
-        ],
+            );
+          }
+          if (i == items.length + 1) {
+            return const SizedBox(height: SsrSpace.md);
+          }
+          if (i == items.length + 2) {
+            return _OthersChips(
+              items: items,
+              onPick: (cat) => _openAdd(cat),
+            );
+          }
+          return const SizedBox.shrink();
+        },
         ),
       ),
     );
@@ -675,9 +690,10 @@ class _SavingCard extends StatelessWidget {
           Row(
             children: [
               Image.asset(
-                'assets/illustrations/gen_target.png',
+                'assets/illustrations/clay_saving_jar.png',
                 height: 64,
                 fit: BoxFit.contain,
+                cacheWidth: 192,
               ),
               const SizedBox(width: SsrSpace.md),
               Expanded(

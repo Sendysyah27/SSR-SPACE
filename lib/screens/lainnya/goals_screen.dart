@@ -330,8 +330,62 @@ class GoalsScreenState extends State<GoalsScreen> {
     }
   }
 
+  /// Tema monokrom lokal halaman Saving goals (+346): primer hijau
+  /// tema diganti ink hitam/putih untuk tombol, switch, fokus input,
+  /// dan back — hanya di halaman ini, perilaku form tetap.
+  ThemeData _monoTheme(BuildContext context) {
+    final base = Theme.of(context);
+    final dark = base.brightness == Brightness.dark;
+    final ink = dark ? Colors.white : Colors.black;
+    final onInk = dark ? Colors.black : Colors.white;
+    return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: ink,
+        onPrimary: onInk,
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: ink,
+          foregroundColor: onInk,
+          elevation: 0,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: ink,
+          side: BorderSide(color: ink.withValues(alpha: 0.45)),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: ink),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? onInk : null,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? ink : null,
+        ),
+      ),
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(SsrRadius.input),
+          borderSide: BorderSide(color: ink, width: 1.6),
+        ),
+        floatingLabelStyle: TextStyle(color: ink),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: ink),
+      iconTheme: base.iconTheme.copyWith(color: ink),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    return Theme(data: _monoTheme(context), child: _buildPage(context));
+  }
+
+  Widget _buildPage(BuildContext context) {
     if (loading) {
       return Scaffold(
         appBar: AppBar(
@@ -361,7 +415,7 @@ class GoalsScreenState extends State<GoalsScreen> {
           if (goals.isEmpty)
             EmptyView(
               icon: AppIcons.topup,
-              illustration: 'assets/illustrations/gen_target.png',
+              illustration: 'assets/illustrations/clay_saving_jar.png',
               title: tr('goal_empty_t'),
               subtitle: tr('goal_empty_s'),
               actionLabel: tr('goal_empty_a'),
@@ -461,7 +515,9 @@ class _GoalCard extends StatelessWidget {
                     heightFactor: 1,
                     alignment: Alignment.centerLeft,
                     child: ColoredBox(
-                      color: done ? AppColors.gold : scheme.primary,
+                      color: theme.brightness == Brightness.dark
+                          ? Colors.white
+                          : Colors.black,
                     ),
                   ),
                 ],

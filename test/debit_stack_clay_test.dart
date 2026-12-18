@@ -120,9 +120,10 @@ void main() {
       // Logo brand dimonokromkan via ColorFiltered; Kas = inisial K.
       expect(find.byType(ColorFiltered), findsNWidgets(2));
       expect(find.text('K'), findsOneWidget);
-      // Ketuk strip kartu pertama masuk detail dompet itu.
+      // Ketuk strip kartu pertama masuk detail dompet itu
+      // (+346: sesudah animasi angkat 150ms).
       await tester.tap(find.text('BCA'));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 180));
       expect(tapped?.id, '1');
     });
 

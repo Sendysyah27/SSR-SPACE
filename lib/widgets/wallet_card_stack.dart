@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/services/brand_icon.dart';
+import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 
 /// Tumpukan kartu dompet vertikal overlap (+345): tiap dompet satu
@@ -42,12 +45,16 @@ class WalletCardStack extends StatelessWidget {
               left: 0,
               right: 0,
               height: cardHeight,
-              child: _WalletDebitCard(
-                wallet: items[i],
-                typeLabel: typeLabelOf(items[i].type),
-                balanceText: balanceTextOf(items[i].id),
-                front: i == items.length - 1,
-                onTap: () => onTap(items[i]),
+              // RepaintBoundary: shadow + ColorFiltered logo tiap kartu
+              // tak ikut repaint saat scroll/animasi kartu lain (+346).
+              child: RepaintBoundary(
+                child: _WalletDebitCard(
+                  wallet: items[i],
+                  typeLabel: typeLabelOf(items[i].type),
+                  balanceText: balanceTextOf(items[i].id),
+                  front: i == items.length - 1,
+                  onTap: () => onTap(items[i]),
+                ),
               ),
             ),
         ],
@@ -56,7 +63,12 @@ class WalletCardStack extends StatelessWidget {
   }
 }
 
-class _WalletDebitCard extends StatelessWidget {
+/// Kartu dompet dengan animasi klik (+346): tekan = skala 0,985 +
+/// turun 2px, lepas = terangkat (skala 1,015, naik 6px, bayangan
+/// menguat) lalu navigasi detail sesudah maks 150ms. Hanya transform
+/// + bayangan (compositor), tap recognizer tak menghalangi scroll,
+/// strip atas tetap area ketuk yang sama. Reduce-motion = langsung.
+class _WalletDebitCard extends StatefulWidget {
   final Wallet wallet;
   final String typeLabel;
   final String balanceText;
@@ -72,29 +84,86 @@ class _WalletDebitCard extends StatelessWidget {
   });
 
   @override
+  State<_WalletDebitCard> createState() => _WalletDebitCardState();
+}
+
+class _WalletDebitCardState extends State<_WalletDebitCard> {
+  bool _pressed = false;
+  bool _lifted = false;
+  Timer? _navTimer;
+
+  @override
+  void dispose() {
+    _navTimer?.cancel();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    SsrHaptics.light();
+    if (SsrMotion.reduced(context)) {
+      widget.onTap();
+      return;
+    }
+    setState(() {
+      _pressed = false;
+      _lifted = true;
+    });
+    _navTimer?.cancel();
+    _navTimer = Timer(const Duration(milliseconds: 150), () {
+      if (!mounted) return;
+      setState(() => _lifted = false);
+      widget.onTap();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final wallet = widget.wallet;
+    final typeLabel = widget.typeLabel;
+    final balanceText = widget.balanceText;
+    final front = widget.front;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final bg = dark ? const Color(0xFF050505) : Colors.white;
     final fg = dark ? Colors.white : Colors.black;
     final dim = fg.withValues(alpha: 0.62);
     final hairline = fg.withValues(alpha: dark ? 0.30 : 0.16);
-    return SsrPressable(
-      onTap: onTap,
-      wide: true,
-      semanticLabel: wallet.name,
-      child: Container(
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: hairline),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: dark ? 0.45 : 0.14),
-              blurRadius: 14,
-              offset: const Offset(0, -4),
-            ),
-          ],
-        ),
+    final scale = _pressed ? 0.985 : (_lifted ? 1.015 : 1.0);
+    final dy = _pressed ? 2.0 : (_lifted ? -6.0 : 0.0);
+    return Semantics(
+      button: true,
+      label: wallet.name,
+      onTap: widget.onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: _handleTap,
+        child: AnimatedContainer(
+          duration: SsrMotion.dur(
+            context,
+            const Duration(milliseconds: 150),
+          ),
+          curve: SsrMotion.enter,
+          transform: Matrix4.translationValues(0, dy, 0)
+            ..multiply(Matrix4.diagonal3Values(scale, scale, 1)),
+          transformAlignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: hairline),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(
+                  alpha: _lifted
+                      ? (dark ? 0.60 : 0.24)
+                      : (dark ? 0.45 : 0.14),
+                ),
+                blurRadius: _lifted ? 22 : 14,
+                offset: Offset(0, _lifted ? 2 : -4),
+              ),
+            ],
+          ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: Stack(
@@ -207,6 +276,7 @@ class _WalletDebitCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

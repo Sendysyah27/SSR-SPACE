@@ -26,6 +26,7 @@ class BrandIcon extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
+        cacheWidth: (size * 3).round(),
         errorBuilder: (_, _, _) => SizedBox(
           width: size,
           height: size,
