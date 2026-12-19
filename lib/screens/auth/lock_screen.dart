@@ -160,7 +160,21 @@ class _LockScreenState extends State<LockScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 8),
+                    // Logo maskot opsi A (+358, pilihan Sendy) di area
+                    // kosong atas, di atas eyebrow. Murni tampilan;
+                    // logika PIN/biometrik tidak disentuh. Ikut tema.
+                    SizedBox(
+                      width: 240,
+                      height: 160,
+                      child: Image.asset(
+                        dark
+                            ? 'assets/illustrations/pin_logo_dark.png'
+                            : 'assets/illustrations/pin_logo_light.png',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     Text(
                       tr('lk_eyebrow'),
                       style: TextStyle(

@@ -3,12 +3,14 @@
 ## Yang baru di 2.88.38+358
 
 1. Catatan perubahan dan roadmap dirapihkan sampai versi terbaru. Catatan perubahan kini menampilkan 5 versi terakhir saja, dan roadmap menampilkan 5 item teratas: yang sedang dikerjakan lebih dulu.
-2. Ringkasan rilis sebelumnya: widget Hari Ini, Budget, dan Saldo kini tampil dengan data asli di layar utama; widget Catat Cepat baru untuk Bicara (asisten suara) dan Scan Struk; keduanya tampil melayang di atas layar utama tanpa PIN, sementara aplikasi utama tetap terkunci PIN.
+2. Layar pembuka kini memakai logo maskot kucing medali SSR SPACE, dan layar PIN memakai logo maskot SSR SPACE di bagian atas.
+3. Ringkasan rilis sebelumnya: widget Hari Ini, Budget, dan Saldo kini tampil dengan data asli di layar utama; widget Catat Cepat baru untuk Bicara (asisten suara) dan Scan Struk; keduanya tampil melayang di atas layar utama tanpa PIN, sementara aplikasi utama tetap terkunci PIN.
 
 ## What's new in 2.88.38+358
 
 1. The changelog and roadmap are tidied up to the latest version. The changelog now shows only the last 5 versions, and the roadmap shows its top 5 items, with work in progress first.
-2. Recap of earlier releases: the Today, Budget, and Balance widgets now show real data on the home screen; the new Quick Record widget covers Speak (voice assistant) and Scan Receipt; both open as an overlay above the launcher without a PIN, while the main app stays PIN-locked.
+2. The opening screen now uses the SSR SPACE cat-medallion mascot logo, and the PIN screen shows the SSR SPACE mascot logo at the top.
+3. Recap of earlier releases: the Today, Budget, and Balance widgets now show real data on the home screen; the new Quick Record widget covers Speak (voice assistant) and Scan Receipt; both open as an overlay above the launcher without a PIN, while the main app stays PIN-locked.
 
 ## Yang baru di 2.88.37+357
 

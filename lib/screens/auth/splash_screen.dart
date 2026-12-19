@@ -249,14 +249,13 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 }
 
-/// Bagian splash saat boot: wordmark + tagline (fade-in) + indikator muat.
+/// Bagian splash saat boot: logo maskot F + tagline (fade-in) + indikator muat.
 class _SplashLoading extends StatelessWidget {
   final bool visible;
   const _SplashLoading({required this.visible});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -266,36 +265,15 @@ class _SplashLoading extends StatelessWidget {
           curve: SsrMotion.curve,
           child: Column(
             children: [
-              Container(
-                width: 76,
-                height: 76,
-                decoration: BoxDecoration(
-                  color: scheme.surface,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: DribTokens.borderOf(context),
-                    width: 0.5,
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  'SSR',
-                  style: TextStyle(
-                    color: scheme.onSurface,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-              ),
-              const SizedBox(height: SsrSpace.lg),
-              Text(
-                tr('au_title'),
-                style: TextStyle(
-                  color: scheme.onSurface,
-                  fontSize: 23,
-                  fontWeight: FontWeight.w800,
-                ),
+              // Logo maskot gaya F (+358, pilihan Sendy): kucing kacamata
+              // ngintip dari atas medali lingkaran SSR SPACE, satu kesatuan
+              // menggantikan kotak SSR + judul terpisah. Ikut tema.
+              Image.asset(
+                Theme.of(context).brightness == Brightness.dark
+                    ? 'assets/illustrations/splash_logo_dark.png'
+                    : 'assets/illustrations/splash_logo_light.png',
+                width: 230,
+                fit: BoxFit.contain,
               ),
               const SizedBox(height: SsrSpace.md),
               Text(
