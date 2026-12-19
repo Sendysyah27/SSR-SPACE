@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/models/wallet.dart';
+import 'package:ssr_space/widgets/entry/parts/ssr_category_picker.dart';
 import 'package:ssr_space/widgets/entry/ssr_entry_sheet.dart';
 
 final _wallets = [
@@ -10,6 +11,40 @@ final _wallets = [
   Wallet(id: 'w2', orgId: 'o1', name: 'GOPAY', type: 'ewallet'),
 ];
 const _balances = {'w1': 401560.0, 'w2': 85000.0};
+
+Widget _sheetApp({
+  required Size size,
+  double textScale = 1,
+  double keyboard = 0,
+  SaasTransaction? editing,
+  List<Wallet>? wallets,
+}) {
+  return MaterialApp(
+    home: Scaffold(
+      body: MediaQuery(
+        data: MediaQueryData(
+          size: size,
+          textScaler: TextScaler.linear(textScale),
+          viewInsets: EdgeInsets.only(bottom: keyboard),
+        ),
+        child: Center(
+          child: SizedBox(
+            width: size.width,
+            height: size.height - keyboard,
+            child: Material(
+              child: SsrEntrySheet(
+                orgId: 'o1',
+                wallets: wallets ?? _wallets,
+                balances: _balances,
+                editing: editing,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -23,35 +58,34 @@ Future<void> _pump(
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        body: MediaQuery(
-          data: MediaQueryData(
-            size: size,
-            textScaler: TextScaler.linear(textScale),
-            viewInsets: EdgeInsets.only(bottom: keyboard),
-          ),
-          child: Center(
-            child: SizedBox(
-              width: size.width,
-              height: size.height - keyboard,
-              child: Material(
-                child: SsrEntrySheet(
-                  orgId: 'o1',
-                  wallets: wallets ?? _wallets,
-                  balances: _balances,
-                  editing: editing,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
+  await tester.pumpWidget(_sheetApp(
+    size: size,
+    textScale: textScale,
+    keyboard: keyboard,
+    editing: editing,
+    wallets: wallets,
+  ));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
+}
+
+/// Naik/turun keyboard sistem di tengah sesi (viewInsets berubah
+/// sesudah field terfokus) — jalur persis laporan +361.
+Future<void> _setKeyboard(
+  WidgetTester tester, {
+  required Size size,
+  required double keyboard,
+}) async {
+  await tester.pumpWidget(_sheetApp(size: size, keyboard: keyboard));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+}
+
+bool _fieldFocused(WidgetTester tester, int index) {
+  return tester
+      .widget<EditableText>(find.byType(EditableText).at(index))
+      .focusNode
+      .hasFocus;
 }
 
 void main() {
@@ -159,5 +193,189 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Hapus transaksi ini?'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  // Regresi +361: tap field -> keyboard sistem naik (viewInsets
+  // berubah, pohon sheet berubah) -> fokus TIDAK boleh hilang,
+  // keyboard tidak mental, ketikan masuk controller, bar Simpan
+  // terlihat; keyboard turun -> keypad app balik.
+  // Urutan EditableText: 0 ketik cepat, 1 Judul, 2 Catatan.
+  testWidgets('tap Judul: fokus bertahan saat keyboard naik',
+      (tester) async {
+    const size = Size(412, 800);
+    await _pump(tester, size: size);
+    await tester.ensureVisible(find.text('Judul'));
+    await tester.pump();
+    await tester.tap(find.text('Judul'));
+    await tester.pump();
+    expect(_fieldFocused(tester, 1), isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+    await _setKeyboard(tester, size: size, keyboard: 300);
+    expect(tester.takeException(), isNull);
+    expect(_fieldFocused(tester, 1), isTrue,
+        reason: 'fokus Judul hilang saat keyboard naik');
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(find.text('Simpan'), findsOneWidget);
+    expect(find.text('000'), findsNothing);
+    tester.testTextInput.enterText('Kopi susu');
+    await tester.pump();
+    expect(find.text('Kopi susu'), findsOneWidget);
+    await _setKeyboard(tester, size: size, keyboard: 0);
+    expect(tester.takeException(), isNull);
+    expect(find.text('000'), findsOneWidget,
+        reason: 'keypad app tidak balik sesudah keyboard turun');
+    expect(find.text('Kopi susu'), findsOneWidget);
+  });
+
+  testWidgets('tap Catatan: fokus bertahan saat keyboard naik',
+      (tester) async {
+    const size = Size(412, 800);
+    await _pump(tester, size: size);
+    await tester.ensureVisible(find.text('Tambah catatan...'));
+    await tester.pump();
+    await tester.tap(find.text('Tambah catatan...'));
+    await tester.pump();
+    expect(_fieldFocused(tester, 2), isTrue);
+    await _setKeyboard(tester, size: size, keyboard: 300);
+    expect(tester.takeException(), isNull);
+    expect(_fieldFocused(tester, 2), isTrue,
+        reason: 'fokus Catatan hilang saat keyboard naik');
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(find.text('Simpan'), findsOneWidget);
+    tester.testTextInput.enterText('buat stok dapur');
+    await tester.pump();
+    expect(find.text('buat stok dapur'), findsOneWidget);
+  });
+
+  testWidgets('tap Ketik cepat: fokus bertahan saat keyboard naik',
+      (tester) async {
+    const size = Size(412, 800);
+    await _pump(tester, size: size);
+    await tester.tap(find.text('Ketik cepat: kopi 20rb gopay'));
+    await tester.pump();
+    expect(_fieldFocused(tester, 0), isTrue);
+    await _setKeyboard(tester, size: size, keyboard: 300);
+    expect(tester.takeException(), isNull);
+    expect(_fieldFocused(tester, 0), isTrue,
+        reason: 'fokus Ketik cepat hilang saat keyboard naik');
+    expect(find.text('Simpan'), findsOneWidget);
+  });
+
+  // Amendemen 19 Des 2026: chip subkategori + tag satu baris
+  // geser samping, tidak menumpuk ke bawah.
+  testWidgets('chip subkategori+tag satu baris, bisa geser samping',
+      (tester) async {
+    await _pump(tester, size: const Size(320, 640));
+    expect(tester.takeException(), isNull);
+    final labels = [
+      'Belanja > Kebutuhan rumah',
+      'Belanja > Pakaian',
+      'Reimburse',
+      'Bagi tagihan',
+      'CC/Paylater',
+      '+ Tag',
+    ];
+    final dys = [
+      for (final l in labels) tester.getCenter(find.text(l)).dy,
+    ];
+    for (final dy in dys) {
+      expect(dy, closeTo(dys.first, 0.5),
+          reason: 'chip tidak satu baris: $dys');
+    }
+    // +Tag awalnya di luar layar kanan (mengintip/tergeser),
+    // sesudah geser baris ke kiri ia masuk pandangan.
+    final before = tester.getCenter(find.text('+ Tag')).dx;
+    expect(before, greaterThan(320));
+    await tester.drag(find.text('Reimburse'), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final after = tester.getCenter(find.text('+ Tag')).dx;
+    expect(after, lessThan(before));
+    expect(after, lessThan(320));
+    // Chip tetap satu baris sesudah digeser.
+    expect(tester.getCenter(find.text('+ Tag')).dy,
+        closeTo(dys.first, 0.5));
+  });
+
+  testWidgets('chip satu baris font 1.3x di 320dp tanpa overflow',
+      (tester) async {
+    await _pump(tester, size: const Size(320, 640), textScale: 1.3);
+    expect(tester.takeException(), isNull);
+    final dySub =
+        tester.getCenter(find.text('Belanja > Kebutuhan rumah')).dy;
+    final dyTag = tester.getCenter(find.text('+ Tag')).dy;
+    expect(dyTag, closeTo(dySub, 0.5));
+  });
+
+  testWidgets('dialog +Tag: autofocus, ketik masuk, simpan jadi chip',
+      (tester) async {
+    const size = Size(412, 800);
+    await _pump(tester, size: size);
+    await tester.ensureVisible(find.text('+ Tag'));
+    await tester.pump();
+    // +Tag di ujung baris chip: geser dulu supaya bisa diketuk.
+    await tester.drag(find.text('Reimburse'), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+ Tag'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nama tag'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isTrue);
+    await _setKeyboard(tester, size: size, keyboard: 300);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Nama tag'), findsOneWidget);
+    tester.testTextInput.enterText('Liburan');
+    await tester.pump();
+    expect(find.text('Liburan'), findsOneWidget);
+    await tester.tap(find.text('Simpan').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Nama tag'), findsNothing);
+    expect(find.text('Liburan'), findsOneWidget);
+  });
+
+  testWidgets('picker kategori: teks bebas fokus bertahan keyboard naik',
+      (tester) async {
+    Widget app(double keyboard) => MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: const Size(412, 800),
+              viewInsets: EdgeInsets.only(bottom: keyboard),
+            ),
+            child: Scaffold(
+              body: Builder(
+                builder: (ctx) => Center(
+                  child: ElevatedButton(
+                    onPressed: () => showSsrCategoryPicker(
+                      ctx,
+                      categories: const ['Belanja', 'Makanan'],
+                      category: 'Belanja',
+                      subcategory: '',
+                    ),
+                    child: const Text('Buka picker'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    tester.view.physicalSize = const Size(412, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(0));
+    await tester.tap(find.text('Buka picker'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Kategori teks bebas'));
+    await tester.pump();
+    await tester.tap(find.byType(TextField).first);
+    await tester.pump();
+    expect(_fieldFocused(tester, 0), isTrue);
+    await tester.pumpWidget(app(300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
+    expect(_fieldFocused(tester, 0), isTrue,
+        reason: 'fokus teks bebas kategori hilang saat keyboard naik');
+    tester.testTextInput.enterText('Hobi');
+    await tester.pump();
+    expect(find.text('Hobi'), findsOneWidget);
   });
 }

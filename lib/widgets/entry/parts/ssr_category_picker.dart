@@ -49,6 +49,15 @@ class _SsrCategoryPickerBodyState extends State<_SsrCategoryPickerBody> {
   late String _sub;
   final _freeTopC = TextEditingController();
   final _freeSubC = TextEditingController();
+
+  // Mekanisme fokus yang sama dengan sheet utama: FocusNode +
+  // GlobalKey dipegang State supaya field teks bebas tidak
+  // ter-unmount (fokus hilang, keyboard mental) saat pohon
+  // berubah — keyboard naik, chip sub muncul/hilang, error tampil.
+  final _freeTopFocus = FocusNode();
+  final _freeSubFocus = FocusNode();
+  final _freeTopKey = GlobalKey();
+  final _freeSubKey = GlobalKey();
   String? _err;
 
   @override
@@ -69,6 +78,8 @@ class _SsrCategoryPickerBodyState extends State<_SsrCategoryPickerBody> {
   void dispose() {
     _freeTopC.dispose();
     _freeSubC.dispose();
+    _freeTopFocus.dispose();
+    _freeSubFocus.dispose();
     super.dispose();
   }
 
@@ -221,7 +232,9 @@ class _SsrCategoryPickerBodyState extends State<_SsrCategoryPickerBody> {
               ],
               const SizedBox(height: 16),
               TextField(
+                key: _freeTopKey,
                 controller: _freeTopC,
+                focusNode: _freeTopFocus,
                 decoration: ssrFloatingInputDecoration(
                   context,
                   label: tr('entry_cat_free'),
@@ -230,7 +243,9 @@ class _SsrCategoryPickerBodyState extends State<_SsrCategoryPickerBody> {
                 onChanged: (_) => setState(() => _err = null),
               ),
               TextField(
+                key: _freeSubKey,
                 controller: _freeSubC,
+                focusNode: _freeSubFocus,
                 decoration: ssrFloatingInputDecoration(
                   context,
                   label: tr('entry_sub_label'),

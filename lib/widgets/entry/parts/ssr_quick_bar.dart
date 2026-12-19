@@ -7,6 +7,7 @@ import 'package:ssr_space/widgets/entry/parts/ssr_entry_header.dart';
 /// diterapkan (tombol Pakai), tidak menimpa isi pengguna diam-diam.
 class SsrQuickBar extends StatelessWidget {
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final String? readText;
   final bool canApply;
   final ValueChanged<String> onChanged;
@@ -15,6 +16,7 @@ class SsrQuickBar extends StatelessWidget {
   const SsrQuickBar({
     super.key,
     required this.controller,
+    this.focusNode,
     required this.readText,
     required this.canApply,
     required this.onChanged,
@@ -37,6 +39,7 @@ class SsrQuickBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
             controller: controller,
+            focusNode: focusNode,
             onChanged: onChanged,
             textInputAction: TextInputAction.done,
             decoration: InputDecoration(

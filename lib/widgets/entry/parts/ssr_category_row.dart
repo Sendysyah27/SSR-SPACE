@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/category_clay_icon.dart';
@@ -24,7 +25,8 @@ class SsrEntryChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 32),
+        constraints:
+            const BoxConstraints(minHeight: 32, maxWidth: 260),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(99),
@@ -44,22 +46,124 @@ class SsrEntryChip extends StatelessWidget {
               ),
               const SizedBox(width: 4),
             ],
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: selected
-                      ? scheme.surface
-                      : scheme.onSurfaceVariant,
-                ),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: selected
+                    ? scheme.surface
+                    : scheme.onSurfaceVariant,
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// Satu baris chip scroll horizontal (keputusan Sendy 19 Des 2026):
+/// subkategori + tag tidak lagi wrap menumpuk ke bawah, supaya
+/// nominal/judul/catatan/dompet naik lebih atas. Chip berikutnya
+/// mengintip di tepi sebagai petunjuk bisa digeser; tinggi baris
+/// mengikuti isi (font sistem besar tidak overflow). Chip
+/// terpilih ([revealId]) digeser masuk pandangan saat dipilih
+/// atau saat draft/edit dimuat, bila belum terlihat penuh.
+class _ChipScrollRow extends StatefulWidget {
+  final List<String> ids;
+  final List<Widget> children;
+  final String? revealId;
+
+  const _ChipScrollRow({
+    required this.ids,
+    required this.children,
+    this.revealId,
+  });
+
+  @override
+  State<_ChipScrollRow> createState() => _ChipScrollRowState();
+}
+
+class _ChipScrollRowState extends State<_ChipScrollRow> {
+  final _scroll = ScrollController();
+  final _keys = <String, GlobalKey>{};
+
+  GlobalKey _keyFor(String id) => _keys.putIfAbsent(id, GlobalKey.new);
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleReveal();
+  }
+
+  @override
+  void didUpdateWidget(_ChipScrollRow old) {
+    super.didUpdateWidget(old);
+    if (widget.revealId != old.revealId ||
+        widget.ids.join('|') != old.ids.join('|')) {
+      _scheduleReveal();
+    }
+  }
+
+  void _scheduleReveal() {
+    final id = widget.revealId;
+    if (id == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(id));
+  }
+
+  void _reveal(String id) {
+    if (!mounted || !_scroll.hasClients) return;
+    final ctx = _keys[id]?.currentContext;
+    if (ctx == null) return;
+    final box = ctx.findRenderObject() as RenderBox?;
+    final viewBox = context.findRenderObject() as RenderBox?;
+    if (box == null || viewBox == null || !box.attached) return;
+    final chipRect = box.localToGlobal(Offset.zero) & box.size;
+    final viewRect = viewBox.localToGlobal(Offset.zero) & viewBox.size;
+    // Sudah terlihat penuh: jangan gerakkan baris.
+    if (chipRect.left >= viewRect.left &&
+        chipRect.right <= viewRect.right) {
+      return;
+    }
+    final target = RenderAbstractViewport.of(box)
+        .getOffsetToReveal(box, 0.5)
+        .offset
+        .clamp(0.0, _scroll.position.maxScrollExtent);
+    _scroll.animateTo(
+      target,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      controller: _scroll,
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < widget.children.length; i++)
+            KeyedSubtree(
+              key: _keyFor(widget.ids[i]),
+              child: Padding(
+                padding: EdgeInsets.only(
+                  right: i == widget.children.length - 1 ? 0 : 8,
+                ),
+                child: widget.children[i],
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -97,6 +201,21 @@ class SsrCategoryRow extends StatelessWidget {
     required this.onOpenPicker,
     required this.onAddTag,
   });
+
+  /// Chip terpilih yang digeser masuk pandangan: subkategori
+  /// terpilih didahulukan, lalu tag terpilih pertama.
+  String? _revealId(List<String> customTags) {
+    if (subcategory.isNotEmpty && subOptions.contains(subcategory)) {
+      return 'sub:$subcategory';
+    }
+    for (final label in tagLabels) {
+      if (tags.any((t) => t.toLowerCase() == label.toLowerCase())) {
+        return 'tag:$label';
+      }
+    }
+    if (customTags.isNotEmpty) return 'tag:${customTags.first}';
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -204,27 +323,25 @@ class SsrCategoryRow extends StatelessWidget {
             },
           ),
         ),
-        if (subOptions.isNotEmpty || subcategory.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final s in subOptions)
-                SsrEntryChip(
-                  label: category.isEmpty ? s : '$category > $s',
-                  selected: subcategory == s,
-                  onTap: () =>
-                      onSubcategory(subcategory == s ? '' : s),
-                ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        const SizedBox(height: 10),
+        // Subkategori + tag satu baris geser samping: subkategori
+        // dulu, lalu Reimburse/Split Bill/CC-Paylater/tag custom/
+        // +Tag. Tidak menumpuk ke bawah lagi.
+        _ChipScrollRow(
+          ids: [
+            for (final s in subOptions) 'sub:$s',
+            for (final label in tagLabels) 'tag:$label',
+            for (final t in customTags) 'tag:$t',
+            'add-tag',
+          ],
+          revealId: _revealId(customTags),
           children: [
+            for (final s in subOptions)
+              SsrEntryChip(
+                label: category.isEmpty ? s : '$category > $s',
+                selected: subcategory == s,
+                onTap: () => onSubcategory(subcategory == s ? '' : s),
+              ),
             for (final label in tagLabels)
               SsrEntryChip(
                 label: label,
@@ -274,9 +391,12 @@ class SsrTransferCategoryChips extends StatelessWidget {
       if (subcategory.isNotEmpty && !options.contains(subcategory))
         subcategory,
     ];
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    return _ChipScrollRow(
+      ids: [for (final s in all) 'sub:$s', 'pick-category'],
+      revealId:
+          subcategory.isNotEmpty && all.contains(subcategory)
+              ? 'sub:$subcategory'
+              : null,
       children: [
         for (final s in all)
           SsrEntryChip(

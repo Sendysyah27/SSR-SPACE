@@ -297,6 +297,18 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
   final _titleC = TextEditingController();
   final _noteC = TextEditingController();
   final _quickC = TextEditingController();
+
+  // Fokus field teks dipegang State + GlobalKey per field: pohon
+  // sheet berubah saat keyboard sistem naik (header/tabs ikut
+  // scroll, keypad <-> bar Simpan, mode layout bisa berganti) —
+  // tanpa ini EditableText ter-unmount di tengah animasi keyboard,
+  // fokus hilang, keyboard mental tertutup lagi (laporan +361).
+  final _titleFocus = FocusNode();
+  final _noteFocus = FocusNode();
+  final _quickFocus = FocusNode();
+  final _titleFieldKey = GlobalKey();
+  final _noteFieldKey = GlobalKey();
+  final _quickFieldKey = GlobalKey();
   bool _saving = false;
   bool _scanning = false;
   bool _saved = false;
@@ -556,6 +568,9 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
     _titleC.dispose();
     _noteC.dispose();
     _quickC.dispose();
+    _titleFocus.dispose();
+    _noteFocus.dispose();
+    _quickFocus.dispose();
     super.dispose();
   }
 
@@ -784,12 +799,14 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
 
   Future<void> _addTag() async {
     final c = TextEditingController();
+    final focus = FocusNode();
     final value = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr('entry_add_tag')),
         content: TextField(
           controller: c,
+          focusNode: focus,
           autofocus: true,
           decoration: InputDecoration(hintText: tr('entry_tag_hint')),
           onSubmitted: (v) => Navigator.pop(ctx, v),
@@ -807,6 +824,7 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
       ),
     );
     c.dispose();
+    focus.dispose();
     final tag = value?.trim() ?? '';
     if (tag.isEmpty || !mounted) return;
     setState(() {
@@ -1634,7 +1652,9 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
     final titleField = _fieldBox(
       label: tr('entry_title_label'),
       child: TextField(
+        key: _titleFieldKey,
         controller: _titleC,
+        focusNode: _titleFocus,
         decoration: InputDecoration(
           border: InputBorder.none,
           isDense: true,
@@ -1689,7 +1709,9 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
     return _fieldBox(
       label: tr('entry_note_label'),
       child: TextField(
+        key: _noteFieldKey,
         controller: _noteC,
+        focusNode: _noteFocus,
         maxLines: 3,
         minLines: 1,
         decoration: InputDecoration(
@@ -1838,7 +1860,9 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
       children: [
         if (!_isEdit) ...[
           SsrQuickBar(
+            key: _quickFieldKey,
             controller: _quickC,
+            focusNode: _quickFocus,
             readText: _quickStatus,
             canApply: _quickParsed != null,
             onChanged: _onQuickChanged,
@@ -2095,9 +2119,14 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
             const TxBgWatermark(),
             LayoutBuilder(
               builder: (context, constraints) {
+                // Tinggi acuan layout = tinggi sheet penuh, bukan
+                // sisa di atas keyboard: mode layout tidak boleh
+                // berganti (mis. jatuh ke dua-kolom landscape)
+                // hanya karena keyboard sistem naik.
                 final layout = resolveSsrEntryLayout(
                   width: constraints.maxWidth,
-                  height: constraints.maxHeight,
+                  height:
+                      constraints.maxHeight + media.viewInsets.bottom,
                   textScale: media.textScaler.scale(1),
                 );
                 final header = Padding(

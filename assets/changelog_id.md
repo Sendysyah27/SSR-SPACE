@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.42+362
+
+1. Keyboard di sheet catat transaksi tidak mental lagi: ketuk Judul, Catatan, Ketik cepat, Tag, atau kategori teks bebas, keyboard muncul dan tetap tampil sampai selesai mengetik, dengan tombol Simpan tetap terlihat di atas keyboard.
+2. Pilihan subkategori dan tag kini satu baris yang bisa digeser ke samping, tidak lagi menumpuk ke bawah — nominal, judul, catatan, dan dompet jadi lebih ringkas di layar.
+
+## What's new in 2.88.42+362
+
+1. The keyboard in the record-transaction sheet no longer bounces away: tap Title, Note, Quick type, Tag, or a free-text category and the keyboard opens and stays until you finish typing, with the Save button visible above it.
+2. Subcategory and tag choices now sit in a single row you can slide sideways instead of stacking downward — amount, title, note, and wallet sit more compactly on screen.
+
 ## Yang baru di 2.88.41+361
 
 1. Sheet catat transaksi kini satu tampilan yang sama dari semua pintu: tombol catat, widget Keluar/Masuk, edit transaksi, scan struk, suara, dan mode tamu.
@@ -43,15 +53,3 @@
 1. The changelog and roadmap are tidied up to the latest version. The changelog now shows only the last 5 versions, and the roadmap shows its top 5 items, with work in progress first.
 2. The opening screen now uses the SSR SPACE cat-medallion mascot logo, the PIN screen shows the SSR SPACE mascot logo at the top, and the record-transaction sheet now has a soft mascot-logo background.
 3. Recap of earlier releases: the Today, Budget, and Balance widgets now show real data on the home screen; the new Quick Record widget covers Speak (voice assistant) and Scan Receipt; both open as an overlay above the launcher without a PIN, while the main app stays PIN-locked.
-
-## Yang baru di 2.88.37+357
-
-1. Widget layar utama lebih padat: grafik keluar 7 hari lebih tinggi dan angka-angkanya lebih besar, jadi ruang kosongnya berkurang.
-2. Kartu e-money yang sudah tersimpan kini otomatis terpilih dompetnya saat dicek ulang, dan menekan Simpan kartu tidak lagi menghilangkan tautannya.
-3. Pembacaan kartu e-money Indonesia diperkeras: hanya membaca saldo dan histori (tidak pernah mengubah saldo kartu), tautan dompet tidak hilang saat pembacaan gagal.
-
-## What's new in 2.88.37+357
-
-1. The home-screen widgets are denser: the 7-day spending chart is taller and the numbers are bigger, so there is less empty space.
-2. A saved e-money card now automatically selects its linked wallet when checked again, and tapping Save card no longer removes the link.
-3. Reading Indonesian e-money cards is hardened: it only reads the balance and history (never changes the card balance), and the wallet link survives a failed read.
