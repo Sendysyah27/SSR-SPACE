@@ -286,8 +286,12 @@ void main() {
     // sesudah geser baris ke kiri ia masuk pandangan.
     final before = tester.getCenter(find.text('+ Tag')).dx;
     expect(before, greaterThan(320));
-    await tester.drag(find.text('Reimburse'), const Offset(-600, 0));
-    await tester.pumpAndSettle();
+    // Geser baris chip dari titik yang terlihat di layar.
+    for (var i = 0; i < 4; i++) {
+      await tester.dragFrom(
+          Offset(160, dys.first), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+    }
     expect(tester.takeException(), isNull);
     final after = tester.getCenter(find.text('+ Tag')).dx;
     expect(after, lessThan(before));
@@ -313,9 +317,8 @@ void main() {
     await _pump(tester, size: size);
     await tester.ensureVisible(find.text('+ Tag'));
     await tester.pump();
-    // +Tag di ujung baris chip: geser dulu supaya bisa diketuk.
-    await tester.drag(find.text('Reimburse'), const Offset(-600, 0));
-    await tester.pumpAndSettle();
+    // +Tag di ujung baris chip: ensureVisible di atas sudah
+    // menggeser barisnya masuk pandangan.
     await tester.tap(find.text('+ Tag'));
     await tester.pumpAndSettle();
     expect(find.text('Nama tag'), findsOneWidget);
