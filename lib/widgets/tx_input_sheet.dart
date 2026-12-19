@@ -1189,6 +1189,28 @@ class _TxInputSheetState extends State<TxInputSheet> {
       child: SafeArea(
       child: Stack(
         children: [
+          // Background watermark logo maskot F (+358, permintaan Sendy):
+          // di belakang semua konten, IgnorePointer, opacity lembut pola
+          // background NFC +348. Aset splash_logo dipakai ulang.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Center(
+                child: Opacity(
+                  opacity:
+                      Theme.of(context).brightness == Brightness.dark
+                          ? 0.09
+                          : 0.07,
+                  child: Image.asset(
+                    Theme.of(context).brightness == Brightness.dark
+                        ? 'assets/illustrations/splash_logo_dark.png'
+                        : 'assets/illustrations/splash_logo_light.png',
+                    width: 300,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+            ),
+          ),
           SingleChildScrollView(
         padding: EdgeInsets.only(
           left: SsrSpace.lg,
