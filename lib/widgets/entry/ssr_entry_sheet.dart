@@ -2161,7 +2161,9 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
                             ),
                             SizedBox(
                               width: 264,
-                              child: Padding(
+                              // Kolom kanan ikut scroll: area pendek
+                              // (keyboard naik/landscape) tidak overflow.
+                              child: SingleChildScrollView(
                                 padding: EdgeInsets.fromLTRB(
                                   8,
                                   4,
