@@ -123,4 +123,82 @@ void main() {
     expect(resolveInitialNfcWalletId(null, ['w1', 'w2']), isNull);
     expect(resolveInitialNfcWalletId('w1', const []), isNull);
   });
+
+  test('label bank kanonis semua kartu e-money Indonesia (+357)', () {
+    expect(nfcBankLabel('Mandiri'), 'MANDIRI');
+    expect(nfcBankLabel('e-money'), 'MANDIRI');
+    expect(nfcBankLabel('MANDIRI E-MONEY'), 'MANDIRI');
+    expect(nfcBankLabel('BCA'), 'BCA FLAZZ');
+    expect(nfcBankLabel('Flazz'), 'BCA FLAZZ');
+    expect(nfcBankLabel('BCA Flazz'), 'BCA FLAZZ');
+    expect(nfcBankLabel('BRI'), 'BRI BRIZZI');
+    expect(nfcBankLabel('brizzi'), 'BRI BRIZZI');
+    expect(nfcBankLabel('BNI'), 'BNI TAPCASH');
+    expect(nfcBankLabel('TapCash'), 'BNI TAPCASH');
+    expect(nfcBankLabel('JakCard'), 'JAKCARD');
+    expect(nfcBankLabel('Bank DKI'), 'JAKCARD');
+    expect(nfcBankLabel('JakLingko'), 'JAKCARD');
+    expect(nfcBankLabel('MegaCash'), 'MEGACASH');
+    expect(nfcBankLabel('Bank Mega'), 'MEGACASH');
+    expect(nfcBankLabel('Nobu e-money'), 'NOBU');
+    expect(nfcBankLabel('KMT'), 'KMT');
+    expect(nfcBankLabel('Commuter'), 'KMT');
+    expect(nfcBankLabel('bank asing'), 'BANK ASING');
+    expect(nfcBankLabel('  '), 'UNKNOWN');
+  });
+
+  test('UID normalisasi + cocok tautan beda format (+357)', () {
+    expect(normalizeNfcUid(' cf:ef-1c cd '), 'CFEF1CCD');
+    expect(nfcUidMatches('cfef1ccd', 'CF:EF:1C:CD'), isTrue);
+    expect(nfcUidMatches('CFEF-1CCD', 'cfef1ccd'), isTrue);
+    expect(nfcUidMatches('CFEF1CCD', 'CFEF1CCE'), isFalse);
+    expect(nfcUidMatches('', ''), isFalse);
+    // Kartu lama format lama termuat ternormalisasi + label kanonis.
+    final old = NfcCard.tryParse({
+      'uid': 'cf:ef-1c cd',
+      'bank': 'mandiri',
+      'last4': '3976',
+      'label': 'x',
+      'walletId': 'w1',
+      'addedAt': '',
+    })!;
+    expect(old.uid, 'CFEF1CCD');
+    expect(old.bank, 'MANDIRI');
+    expect(nfcUidMatches(old.uid, 'cfef1ccd'), isTrue);
+  });
+
+  test('parse saldo toleran format, sampah ditolak (+357)', () {
+    expect(parseNfcBalance('45500'), 45500);
+    expect(parseNfcBalance('45.500'), 45500);
+    expect(parseNfcBalance('45,500'), 45500);
+    expect(parseNfcBalance('Rp45.500'), 45500);
+    expect(parseNfcBalance('Rp 45.500'), 45500);
+    expect(parseNfcBalance('45.500,00'), 45500);
+    expect(parseNfcBalance('45500.0'), 45500);
+    expect(parseNfcBalance('0'), 0);
+    expect(parseNfcBalance('-45500'), isNull);
+    expect(parseNfcBalance('45500.50'), isNull);
+    expect(parseNfcBalance('45.50.0'), isNull);
+    expect(parseNfcBalance('Rp'), isNull);
+    expect(parseNfcBalance('45rb'), isNull);
+  });
+
+  test('last4 digit saja, nomor berformat aman (+357)', () {
+    expect(nfcLast4('6032 9860 7271 3976'), '3976');
+    expect(nfcLast4('6032-9860-7271-3976'), '3976');
+    expect(nfcLast4('3976'), '3976');
+    expect(nfcLast4('123'), '');
+    expect(nfcLast4(''), '');
+    expect(maskCardNumber('6032 9860 7271 3976'), '6032 •••• 3976');
+  });
+
+  test('histori tipe asing unknown + baris negatif dibuang (+357)', () {
+    final out = parseNfcHistory(
+        '[{"amount":"9.000","balance":"100","counter":"15","date":"d","tid":"t","type":"9999"},'
+        '{"amount":-5000,"balance":100,"counter":14,"date":"d","tid":"t","type":"2001"},'
+        '{"amount":5000,"balance":-1,"counter":13,"date":"d","tid":"t","type":"1"}]');
+    expect(out.length, 1);
+    expect(out.first.amount, 9000);
+    expect(out.first.dir, NfcEntryDir.unknown);
+  });
 }

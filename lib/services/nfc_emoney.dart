@@ -102,7 +102,7 @@ Future<NfcCardRead> nfcReadCard() async {
   }
   return NfcCardRead(
     ok: ok,
-    uid: uid[0],
+    uid: normalizeNfcUid(uid[0]),
     number: num[0],
     balance: parseNfcBalance(bal[0]),
     bank: nfcBankLabel(bank[0]),
@@ -238,7 +238,7 @@ Future<String> linkCardAsWallet({
       await WalletService().create(orgId, '$bank •• $last4', 'ewallet');
   try {
     final all = await loadNfcCards();
-    all.removeWhere((c) => c.uid == uid);
+    all.removeWhere((c) => nfcUidMatches(c.uid, uid));
     all.insert(
       0,
       NfcCard(
@@ -275,7 +275,7 @@ Future<String> linkCardAsWallet({
       await WalletService().deleteWallet(walletId, orgId);
     } catch (_) {}
     final all = await loadNfcCards();
-    all.removeWhere((c) => c.uid == uid);
+    all.removeWhere((c) => nfcUidMatches(c.uid, uid));
     await saveNfcCards(all);
     rethrow;
   }

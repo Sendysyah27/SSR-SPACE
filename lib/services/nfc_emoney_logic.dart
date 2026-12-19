@@ -4,8 +4,28 @@ import 'dart:convert';
 
 int? _toInt(dynamic v) {
   if (v is num) return v.toInt();
-  if (v is String) return int.tryParse(v.trim());
+  if (v is String) return parseNfcBalance(v);
   return null;
+}
+
+/// UID baku (+357): trim, uppercase, buang spasi/titik-dua/strip.
+/// Kartu yang sama bisa terbaca beda kapital/pemisah antar bank;
+/// format baku membuat tautan wallet selalu ketemu.
+String normalizeNfcUid(String uid) =>
+    uid.trim().toUpperCase().replaceAll(RegExp(r'[\s:\-]'), '');
+
+/// Cocok UID dua sisi ternormalisasi: kartu lama tersimpan format
+/// lama tetap ketemu walau format baca sekarang beda.
+bool nfcUidMatches(String a, String b) {
+  final na = normalizeNfcUid(a);
+  return na.isNotEmpty && na == normalizeNfcUid(b);
+}
+
+/// 4 digit terakhir nomor kartu (+357): digit saja yang dihitung,
+/// nomor berformat spasi/strip aman. Kurang dari 4 digit -> ''.
+String nfcLast4(String number) {
+  final digits = number.replaceAll(RegExp(r'[^0-9]'), '');
+  return digits.length >= 4 ? digits.substring(digits.length - 4) : '';
 }
 
 enum NfcEntryDir { credit, debit, unknown }
@@ -16,19 +36,59 @@ NfcEntryDir nfcDirOf(String type) => switch (type) {
       _ => NfcEntryDir.unknown,
     };
 
-int? parseNfcBalance(String raw) => int.tryParse(raw.trim());
+/// Saldo toleran format (+357): "45500", "45.500", "45,500",
+/// "Rp45.500", "45.500,00", "45500.0" -> 45500. Kosong, sampah,
+/// negatif, atau desimal bukan-nol -> null (jangan tebak saldo).
+int? parseNfcBalance(String raw) {
+  var s = raw.trim();
+  if (s.toLowerCase().startsWith('rp')) s = s.substring(2).trim();
+  s = s.replaceAll(' ', '');
+  if (s.isEmpty || s.startsWith('-') || s.startsWith('+')) return null;
+  if (!RegExp(r'^[0-9.,]+$').hasMatch(s)) return null;
+  int? finish(String intPart, String? frac) {
+    if (frac != null && frac.split('').any((c) => c != '0')) return null;
+    return int.tryParse(intPart);
+  }
 
+  var m = RegExp(r'^(\d+)$').firstMatch(s);
+  if (m != null) return int.tryParse(m.group(1)!);
+  m = RegExp(r'^(\d{1,3}(?:\.\d{3})+)(?:,(\d+))?$').firstMatch(s);
+  if (m != null) return finish(m.group(1)!.replaceAll('.', ''), m.group(2));
+  m = RegExp(r'^(\d{1,3}(?:,\d{3})+)(?:\.(\d+))?$').firstMatch(s);
+  if (m != null) return finish(m.group(1)!.replaceAll(',', ''), m.group(2));
+  m = RegExp(r'^(\d+)[.,](\d+)$').firstMatch(s);
+  if (m != null) return finish(m.group(1)!, m.group(2));
+  return null;
+}
+
+/// Label bank kanonis (+357): normalisasi teks yang diterima dari
+/// library ke label baku kartu e-money Indonesia. Urutan penting:
+/// produk spesifik (Flazz/Brizzi/TapCash/Nobu) sebelum generik
+/// e-money. Tak dikenal -> uppercase apa adanya, kosong -> UNKNOWN.
 String nfcBankLabel(String bank) {
-  final b = bank.trim();
+  final b = bank.trim().toUpperCase();
   if (b.isEmpty) return 'UNKNOWN';
-  return b.toUpperCase();
+  final flat = b.replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  if (flat.contains('FLAZZ') || flat.contains('BCA')) return 'BCA FLAZZ';
+  if (flat.contains('BRIZZI') || flat.contains('BRI')) return 'BRI BRIZZI';
+  if (flat.contains('TAPCASH') || flat.contains('BNI')) return 'BNI TAPCASH';
+  if (flat.contains('JAKCARD') ||
+      flat.contains('JAKLINGKO') ||
+      flat.contains('DKI')) {
+    return 'JAKCARD';
+  }
+  if (flat.contains('MEGACASH') || flat.contains('MEGA')) return 'MEGACASH';
+  if (flat.contains('NOBU')) return 'NOBU';
+  if (flat.contains('KMT') || flat.contains('COMMUTER')) return 'KMT';
+  if (flat.contains('MANDIRI') || flat.contains('EMONEY')) return 'MANDIRI';
+  return b;
 }
 
 String maskCardNumber(String number) {
-  final n = number.trim();
-  if (n.isEmpty) return '-';
-  if (n.length < 8) return n;
-  return '${n.substring(0, 4)} •••• ${n.substring(n.length - 4)}';
+  final digits = number.replaceAll(RegExp(r'[^0-9]'), '');
+  if (digits.isEmpty) return '-';
+  if (digits.length < 8) return number.trim();
+  return '${digits.substring(0, 4)} •••• ${nfcLast4(number)}';
 }
 
 class NfcCardEntry {
@@ -64,6 +124,7 @@ List<NfcCardEntry> parseNfcHistory(String raw) {
       final tid = e['tid']?.toString() ?? '';
       final type = e['type']?.toString() ?? '';
       if (amount == null || balance == null || counter == null) continue;
+      if (amount < 0 || balance < 0 || counter < 0) continue;
       out.add(NfcCardEntry(
         amount: amount,
         balance: balance,
@@ -98,8 +159,8 @@ class NfcCard {
   });
 
   Map<String, dynamic> toJson() => {
-        'uid': uid,
-        'bank': bank,
+        'uid': normalizeNfcUid(uid),
+        'bank': nfcBankLabel(bank),
         'last4': last4,
         'label': label,
         'walletId': walletId,
@@ -108,11 +169,11 @@ class NfcCard {
 
   static NfcCard? tryParse(dynamic raw) {
     if (raw is! Map) return null;
-    final uid = raw['uid']?.toString() ?? '';
+    final uid = normalizeNfcUid(raw['uid']?.toString() ?? '');
     if (uid.isEmpty) return null;
     return NfcCard(
       uid: uid,
-      bank: raw['bank']?.toString() ?? 'UNKNOWN',
+      bank: nfcBankLabel(raw['bank']?.toString() ?? ''),
       last4: raw['last4']?.toString() ?? '',
       label: raw['label']?.toString() ?? uid,
       walletId: raw['walletId']?.toString(),
@@ -134,23 +195,26 @@ class NfcCheck {
   });
 
   Map<String, dynamic> toJson() => {
-        'uid': uid,
-        'bank': bank,
+        'uid': normalizeNfcUid(uid),
+        'bank': nfcBankLabel(bank),
         'balance': balance,
         'at': at,
       };
 
   static NfcCheck? tryParse(dynamic raw) {
     if (raw is! Map) return null;
-    final uid = raw['uid']?.toString() ?? '';
+    final uid = normalizeNfcUid(raw['uid']?.toString() ?? '');
     final balance = _toInt(raw['balance']);
     final at = raw['at']?.toString() ?? '';
-    if (uid.isEmpty || balance == null || DateTime.tryParse(at) == null) {
+    if (uid.isEmpty ||
+        balance == null ||
+        balance < 0 ||
+        DateTime.tryParse(at) == null) {
       return null;
     }
     return NfcCheck(
       uid: uid,
-      bank: raw['bank']?.toString() ?? 'UNKNOWN',
+      bank: nfcBankLabel(raw['bank']?.toString() ?? ''),
       balance: balance,
       at: at,
     );

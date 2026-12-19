@@ -23,10 +23,7 @@ import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/widgets/nfc_scan_hero.dart';
 
-String _last4(String n) {
-  final t = n.trim();
-  return t.length >= 4 ? t.substring(t.length - 4) : '';
-}
+String _last4(String n) => nfcLast4(n);
 
 class NfcCardsScreen extends StatefulWidget {
   const NfcCardsScreen({super.key, this.autoScan = false});
@@ -144,7 +141,7 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
 
   String? _linkedId(String uid) {
     for (final c in cards) {
-      if (c.uid == uid) return c.walletId;
+      if (nfcUidMatches(c.uid, uid)) return c.walletId;
     }
     return null;
   }
@@ -177,6 +174,7 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
     nfcDiag('scan-linked');
     final orgId = await activeOrgId();
     double? book;
+    var bookError = false;
     try {
       final bs = await WalletService().balances(orgId);
       for (final b in bs) {
@@ -186,11 +184,19 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
         }
       }
     } catch (e) {
+      // +357: gagal ambil saldo buku BUKAN wallet hilang — jangan
+      // unlink kartu; tampilkan sheet dengan tautan tetap.
+      bookError = true;
       debugPrint('nfc book: $e');
+    }
+    if (bookError) {
+      if (!mounted) return;
+      await _showResult(read, wid: wid, matched: false);
+      return;
     }
     if (book == null) {
       final all = await loadNfcCards();
-      all.removeWhere((c) => c.uid == read.uid);
+      all.removeWhere((c) => nfcUidMatches(c.uid, read.uid));
       await saveNfcCards(all);
       await _load();
       await _showResult(read, wid: null, matched: false);
@@ -266,17 +272,16 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
 
   Future<void> _save(NfcCardRead read, String? walletId) async {
     final now = DateTime.now().toIso8601String();
-    final num = read.number.trim();
     final card = NfcCard(
       uid: read.uid,
       bank: read.bank,
-      last4: num.length >= 4 ? num.substring(num.length - 4) : '',
-      label: '${read.bank} •• ${num.length >= 4 ? num.substring(num.length - 4) : ''}',
+      last4: _last4(read.number),
+      label: '${read.bank} •• ${_last4(read.number)}',
       walletId: (walletId == null || walletId.isEmpty) ? null : walletId,
       addedAt: now,
     );
     final all = await loadNfcCards();
-    all.removeWhere((c) => c.uid == card.uid);
+    all.removeWhere((c) => nfcUidMatches(c.uid, card.uid));
     all.insert(0, card);
     await saveNfcCards(all);
     if (read.balance != null) {
@@ -313,7 +318,7 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
     );
     if (ok != true) return;
     final all = await loadNfcCards();
-    all.removeWhere((c) => c.uid == card.uid);
+    all.removeWhere((c) => nfcUidMatches(c.uid, card.uid));
     await saveNfcCards(all);
     await _load();
   }
@@ -326,7 +331,7 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
     if (lastCheck != null) {
       cardLabel = lastCheck.bank;
       for (final c in cards) {
-        if (c.uid == lastCheck.uid && c.last4.isNotEmpty) {
+        if (nfcUidMatches(c.uid, lastCheck.uid) && c.last4.isNotEmpty) {
           cardLabel = '•••• ${c.last4} · ${c.bank}';
         }
       }
