@@ -1189,9 +1189,10 @@ class _TxInputSheetState extends State<TxInputSheet> {
       child: SafeArea(
       child: Stack(
         children: [
-          // Background watermark logo maskot F (+358, permintaan Sendy):
-          // di belakang semua konten, IgnorePointer, opacity lembut pola
-          // background NFC +348. Aset splash_logo dipakai ulang.
+          // Background watermark logo maskot D (+358, koreksi Sendy
+          // 16:16 WIB: kucing tidur melingkar, bukan medali F): di
+          // belakang semua konten, IgnorePointer, opacity lembut pola
+          // background NFC +348.
           Positioned.fill(
             child: IgnorePointer(
               child: Center(
@@ -1202,9 +1203,9 @@ class _TxInputSheetState extends State<TxInputSheet> {
                           : 0.07,
                   child: Image.asset(
                     Theme.of(context).brightness == Brightness.dark
-                        ? 'assets/illustrations/splash_logo_dark.png'
-                        : 'assets/illustrations/splash_logo_light.png',
-                    width: 300,
+                        ? 'assets/illustrations/tx_bg_logo_dark.png'
+                        : 'assets/illustrations/tx_bg_logo_light.png',
+                    width: 320,
                     fit: BoxFit.contain,
                   ),
                 ),
