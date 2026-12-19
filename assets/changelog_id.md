@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.39+359
+
+1. Logo maskot di layar PIN kini pas di tengah, di antara batas atas layar dan tulisan keamanan di bawahnya.
+2. Background kucing di sheet catat transaksi kini terlihat jelas, tetap lembut di belakang angka dan tombol.
+
+## What's new in 2.88.39+359
+
+1. The mascot logo on the PIN screen now sits exactly in the middle, between the top of the screen and the security label below it.
+2. The cat background on the record-transaction sheet is now clearly visible, still soft behind the numbers and buttons.
+
 ## Yang baru di 2.88.38+358
 
 1. Catatan perubahan dan roadmap dirapihkan sampai versi terbaru. Catatan perubahan kini menampilkan 5 versi terakhir saja, dan roadmap menampilkan 5 item teratas: yang sedang dikerjakan lebih dulu.
@@ -39,11 +49,3 @@
 ## What's new in 2.88.35+355
 
 1. The Out, In, Transfer, and NFC actions from the widgets, the quick-settings tile, and shortcuts now open as an overlay above the launcher without a PIN, just like Speak and Scan Receipt. The main app stays PIN-locked.
-
-## Yang baru di 2.88.34+354
-
-1. Perbaikan Catat Cepat dari widget: mikrofon Bicara kini bekerja di tampilan melayang, dan latar belakangnya transparan sehingga layar utama tetap terlihat di belakangnya.
-
-## What's new in 2.88.34+354
-
-1. Quick Record from the widget is fixed: the Speak microphone now works in the overlay, and its background is transparent so the launcher stays visible behind it.

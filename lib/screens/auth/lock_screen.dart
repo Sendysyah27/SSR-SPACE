@@ -157,21 +157,33 @@ class _LockScreenState extends State<LockScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                // IntrinsicHeight: pola Expanded-di-scrollview supaya
+                // logo bisa di tengah ruang atas tanpa error unbounded,
+                // dan tetap bisa scroll di layar pendek.
+                child: IntrinsicHeight(
+                  child: Column(
+                  mainAxisAlignment: MainAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 8),
+                    // +359: logo pas di tengah ruang antara batas atas
+                    // (safe area) dan eyebrow SECURITY (screenshot Sendy
+                    // 16:36 "kurang center"): Expanded menyerap sisa
+                    // ruang atas, Center menaruh logo di tengahnya.
+                    Expanded(
+                      child: Center(
+                        child:
                     // Logo maskot opsi A (+358, pilihan Sendy) di area
                     // kosong atas, di atas eyebrow. Murni tampilan;
                     // logika PIN/biometrik tidak disentuh. Ikut tema.
-                    SizedBox(
-                      width: 240,
-                      height: 160,
-                      child: Image.asset(
-                        dark
-                            ? 'assets/illustrations/pin_logo_dark.png'
-                            : 'assets/illustrations/pin_logo_light.png',
-                        fit: BoxFit.contain,
+                        SizedBox(
+                          width: 240,
+                          height: 160,
+                          child: Image.asset(
+                            dark
+                                ? 'assets/illustrations/pin_logo_dark.png'
+                                : 'assets/illustrations/pin_logo_light.png',
+                            fit: BoxFit.contain,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -223,6 +235,7 @@ class _LockScreenState extends State<LockScreen> {
                     _keypad(dark, ink),
                     const SizedBox(height: 24),
                   ],
+                  ),
                 ),
               ),
             );

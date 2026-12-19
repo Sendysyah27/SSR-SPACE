@@ -1197,10 +1197,13 @@ class _TxInputSheetState extends State<TxInputSheet> {
             child: IgnorePointer(
               child: Center(
                 child: Opacity(
+                  // +359: 0.07/0.09 terlalu samar, kucing tidak
+                  // terlihat di HP Sendy (16:35). Naik sampai terlihat
+                  // jelas tapi tetap watermark.
                   opacity:
                       Theme.of(context).brightness == Brightness.dark
-                          ? 0.09
-                          : 0.07,
+                          ? 0.17
+                          : 0.15,
                   child: Image.asset(
                     Theme.of(context).brightness == Brightness.dark
                         ? 'assets/illustrations/tx_bg_logo_dark.png'
