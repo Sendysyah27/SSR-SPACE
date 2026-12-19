@@ -13,9 +13,19 @@ const catatScheme = 'ssrspace';
 const voiceRecordHost = 'voice-record';
 const receiptScanHost = 'receipt-scan';
 
-/// Aksi catat cepat yang dikenal.
+/// +355: host tombol Keluar/Masuk/NFC widget Hari Ini/Budget/Saldo,
+/// ikut pindah ke CatatActivity (overlay tanpa PIN, pola +353).
+const catatQuickEntryHost = 'quick-entry';
+const catatNfcHost = 'nfc-scan';
+
+/// Aksi catat cepat yang dikenal. Nilai out/in/transfer sengaja sama
+/// dengan initialType openTxInputSheet existing.
 const catatActionVoice = 'voice';
 const catatActionScan = 'scan';
+const catatActionOut = 'out';
+const catatActionIn = 'in';
+const catatActionTransfer = 'transfer';
+const catatActionNfc = 'nfc';
 
 /// Prefs key antrean satu-slot, format `{"action":"voice","at":<ms>}`.
 const pendingCatatKey = 'pending_catat_action';
@@ -29,6 +39,14 @@ String? parseCatatLink(Uri? uri) {
   if (uri == null || uri.scheme != catatScheme) return null;
   if (uri.host == voiceRecordHost) return catatActionVoice;
   if (uri.host == receiptScanHost) return catatActionScan;
+  if (uri.host == catatNfcHost) return catatActionNfc;
+  if (uri.host == catatQuickEntryHost) {
+    // Sama seperti parseQuickLink: tipe asing/absen -> out.
+    final t = uri.queryParameters['type'];
+    if (t == catatActionIn) return catatActionIn;
+    if (t == catatActionTransfer) return catatActionTransfer;
+    return catatActionOut;
+  }
   return null;
 }
 
@@ -52,9 +70,15 @@ Future<String?> takePendingCatat() async {
   if (raw == null || raw.isEmpty) return null;
   final action =
       RegExp(r'"action"\s*:\s*"([a-z]+)"').firstMatch(raw)?.group(1);
-  if (action != catatActionVoice && action != catatActionScan) {
-    return null;
-  }
+  const known = {
+    catatActionVoice,
+    catatActionScan,
+    catatActionOut,
+    catatActionIn,
+    catatActionTransfer,
+    catatActionNfc,
+  };
+  if (!known.contains(action)) return null;
   final atMs = int.tryParse(
     RegExp(r'"at"\s*:\s*(\d+)').firstMatch(raw)?.group(1) ?? '',
   );
@@ -64,17 +88,35 @@ Future<String?> takePendingCatat() async {
   return action;
 }
 
-/// Rute awal CatatActivity (+353): activity translucent task terpisah
-/// yang membuka layout catat melayang di atas launcher TANPA PIN dan
-/// tanpa mendarat di Beranda. Hanya dua rute ini yang boleh melewati
-/// gerbang PIN; rute lain (termasuk '/') tetap alur splash -> lock.
+/// Rute awal CatatActivity (+353, diperluas +355): activity
+/// translucent task terpisah yang membuka layout catat melayang di
+/// atas launcher TANPA PIN dan tanpa mendarat di Beranda. Hanya rute
+/// catat exact ini yang boleh melewati gerbang PIN; rute lain
+/// (termasuk '/') tetap alur splash -> lock.
 const catatRouteVoice = '/catat-voice';
 const catatRouteScan = '/catat-scan';
+const catatRouteOut = '/catat-out';
+const catatRouteIn = '/catat-in';
+const catatRouteTransfer = '/catat-transfer';
+const catatRouteNfc = '/catat-nfc';
 
-/// Aksi dari rute awal CatatActivity; selain dua rute exact -> null
+/// Aksi dari rute awal CatatActivity; selain rute catat exact -> null
 /// (fail-closed: app utama tetap minta PIN).
 String? catatActionFromRoute(String? route) {
-  if (route == catatRouteVoice) return catatActionVoice;
-  if (route == catatRouteScan) return catatActionScan;
-  return null;
+  switch (route) {
+    case catatRouteVoice:
+      return catatActionVoice;
+    case catatRouteScan:
+      return catatActionScan;
+    case catatRouteOut:
+      return catatActionOut;
+    case catatRouteIn:
+      return catatActionIn;
+    case catatRouteTransfer:
+      return catatActionTransfer;
+    case catatRouteNfc:
+      return catatActionNfc;
+    default:
+      return null;
+  }
 }

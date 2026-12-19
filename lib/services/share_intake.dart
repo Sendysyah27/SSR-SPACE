@@ -141,19 +141,15 @@ class ShareIntake {
     try {
       final uri = await AppLinks().getInitialLink();
       if (uri != null) {
-        final type = parseQuickLink(uri);
-        if (type != null) {
-          try {
-            await queuePending(type);
-          } catch (_) {}
-        }
+        // +355: parseCatatLink kini mencakup quick-entry + nfc-scan;
+        // antre SATU jalur saja (catat) agar sheet tak terbuka ganda.
         final catat = parseCatatLink(uri);
         if (catat != null) {
           try {
             await queuePendingCatat(catat);
           } catch (_) {}
         }
-        if (isNfcScanLink(uri)) {
+        if (catat == null && isNfcScanLink(uri)) {
           nfcDiag('stash-nfc');
           try {
             await queuePendingNfcScan();
@@ -517,11 +513,22 @@ class ShareIntake {
     if (_busy || !context.mounted) return false;
     _busy = true;
     try {
-      if (action == catatActionVoice) {
-        return await openOlloVoiceFlow(context);
+      switch (action) {
+        case catatActionVoice:
+          return await openOlloVoiceFlow(context);
+        case catatActionScan:
+          await showOlloEntrySheet(context, autoScan: true);
+          return true;
+        case catatActionNfc:
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => const NfcCardsScreen(autoScan: true),
+            ),
+          );
+          return true;
+        default: // out | in | transfer (+355)
+          return await openTxInputSheet(context, initialType: action);
       }
-      await showOlloEntrySheet(context, autoScan: true);
-      return true;
     } catch (_) {
       return false;
     } finally {

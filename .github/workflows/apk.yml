@@ -1174,26 +1174,13 @@ jobs:
                          '          </receiver>\n')
                   assert '</application>' in s, 'application block tak ketemu'
                   s = s.replace('</application>', rcv + '</application>', 1)
-          if 'android:scheme="ssrspace"' not in s:
-              filt_qe = '''          <intent-filter>
-                  <action android:name="android.intent.action.VIEW" />
-                  <category android:name="android.intent.category.DEFAULT" />
-                  <category android:name="android.intent.category.BROWSABLE" />
-                  <data android:scheme="ssrspace" android:host="quick-entry" />
-              </intent-filter>
-          '''
-              assert '</activity>' in s, 'activity block tak ketemu (qe)'
-              s = s.replace('</activity>', filt_qe + '      </activity>', 1)
-          if 'android:host="nfc-scan"' not in s:
-              filt_nfc = '''          <intent-filter>
-                  <action android:name="android.intent.action.VIEW" />
-                  <category android:name="android.intent.category.DEFAULT" />
-                  <category android:name="android.intent.category.BROWSABLE" />
-                  <data android:scheme="ssrspace" android:host="nfc-scan" />
-              </intent-filter>
-          '''
-              assert '</activity>' in s, 'activity block tak ketemu (nfc)'
-              s = s.replace('</activity>', filt_nfc + '      </activity>', 1)
+          # +355 (Gas Sendy 19 Des 07:44): intent-filter quick-entry
+          # + nfc-scan TIDAK lagi di MainActivity — pindah ke
+          # CatatActivity (overlay tanpa PIN pola +353, step widget
+          # catat di bawah) agar tombol Keluar/Masuk/NFC widget
+          # langsung membuka layout di atas launcher, bukan antre
+          # sesudah PIN lalu mendarat Beranda. Assertion host tepat
+          # satu + di dalam blok CatatActivity ada di step itu.
           if 'android:mimeType="image/*"' not in s:
               filt_sh = '''          <intent-filter>
                   <action android:name="android.intent.action.SEND" />
@@ -1214,8 +1201,6 @@ jobs:
               'BudgetWidgetProvider', 'BalanceWidgetProvider',
               '@xml/budget_widget_info', '@xml/balance_widget_info',
               'TodayWidgetProvider', 'SsrQsTile',
-              'android:scheme="ssrspace"', 'android:host="quick-entry"',
-              'android:host="nfc-scan"',
               'android:name="android.intent.action.SEND"',
               'android:name="android.intent.action.SEND_MULTIPLE"',
               'android:mimeType="image/*"',
@@ -2221,6 +2206,16 @@ jobs:
                       Uri d = getIntent() == null ? null : getIntent().getData();
                       String host = d == null ? "" : d.getHost();
                       if ("receipt-scan".equals(host)) return "/catat-scan";
+                      // +355: Keluar/Masuk/NFC widget overlay tanpa PIN.
+                      if ("nfc-scan".equals(host)) return "/catat-nfc";
+                      if ("quick-entry".equals(host)) {
+                          String t = d.getQueryParameter("type");
+                          if ("in".equals(t)) return "/catat-in";
+                          if ("transfer".equals(t)) {
+                              return "/catat-transfer";
+                          }
+                          return "/catat-out";
+                      }
                   } catch (Throwable ignored) {
                   }
                   return "/catat-voice";
@@ -2257,7 +2252,8 @@ jobs:
                      'uiMode"'
                      ' android:hardwareAccelerated="true"'
                      ' android:windowSoftInputMode="adjustResize">\n')
-              for host in ('voice-record', 'receipt-scan'):
+              for host in ('voice-record', 'receipt-scan',
+                           'quick-entry', 'nfc-scan'):
                   act += ('              <intent-filter>\n'
                           '                  <action android:name='
                           '"android.intent.action.VIEW" />\n'
@@ -2279,6 +2275,8 @@ jobs:
                          '@xml/catat_widget_info',
                          'android:host="voice-record"',
                          'android:host="receipt-scan"',
+                         'android:host="quick-entry"',
+                         'android:host="nfc-scan"',
                          '<activity android:name=".CatatActivity"',
                          'android:taskAffinity=".catat"',
                          'android:launchMode="singleInstance"',
@@ -2288,16 +2286,29 @@ jobs:
           # Batas keamanan +353: host catat hanya SATU kali, di dalam
           # blok CatatActivity — tidak boleh bocor ke MainActivity
           # (gerbang PIN app utama tidak dilemahkan).
-          for host in ('voice-record', 'receipt-scan'):
+          for host in ('voice-record', 'receipt-scan',
+                       'quick-entry', 'nfc-scan'):
               assert t.count('android:host="' + host + '"') == 1, \
                   host + ' harus tepat satu intent-filter (CatatActivity)'
           _ca = t.split('<activity android:name=".CatatActivity"', 1)[1] \
               .split('</activity>', 1)[0]
-          assert 'voice-record' in _ca and 'receipt-scan' in _ca, \
-              'intent-filter catat di luar CatatActivity'
+          for host in ('voice-record', 'receipt-scan',
+                       'quick-entry', 'nfc-scan'):
+              assert host in _ca, \
+                  'intent-filter ' + host + ' di luar CatatActivity'
+          # +355: host overlay TIDAK boleh ada di MainActivity
+          # (gerbang PIN app utama tidak dilemahkan/dilewati diam-diam).
+          _main = t.split('.MainActivity"', 1)[1] \
+              .split('</activity>', 1)[0]
+          for host in ('voice-record', 'receipt-scan',
+                       'quick-entry', 'nfc-scan'):
+              assert host not in _main, \
+                  'intent-filter ' + host + ' bocor ke MainActivity'
           _cat_java = (jdir / 'CatatActivity.java').read_text()
           for needle in ('extends MainActivity', 'getInitialRoute',
-                         '/catat-voice', '/catat-scan', 'recreate()',
+                         '/catat-voice', '/catat-scan', '/catat-out',
+                         '/catat-in', '/catat-transfer', '/catat-nfc',
+                         'quick-entry', 'nfc-scan', 'recreate()',
                          'getBackgroundMode',
                          'BackgroundMode.transparent'):
               assert needle in _cat_java, 'CatatActivity kehilangan: ' + needle

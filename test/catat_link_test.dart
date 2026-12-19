@@ -18,16 +18,40 @@ void main() {
     });
     test('asing -> null', () {
       expect(parseCatatLink(Uri.parse('https://voice-record')), isNull);
-      expect(parseCatatLink(Uri.parse('ssrspace://nfc-scan')), isNull);
-      expect(parseCatatLink(Uri.parse('ssrspace://quick-entry')), isNull);
+      expect(parseCatatLink(Uri.parse('https://nfc-scan')), isNull);
+      expect(parseCatatLink(Uri.parse('ssrspace://beranda')), isNull);
       expect(parseCatatLink(null), isNull);
+    });
+    test('quick-entry out/in/transfer (+355)', () {
+      expect(parseCatatLink(Uri.parse('ssrspace://quick-entry?type=out')),
+          catatActionOut);
+      expect(parseCatatLink(Uri.parse('ssrspace://quick-entry?type=in')),
+          catatActionIn);
+      expect(
+          parseCatatLink(Uri.parse('ssrspace://quick-entry?type=transfer')),
+          catatActionTransfer);
+      // Tipe absen/asing -> out, sama seperti parseQuickLink.
+      expect(parseCatatLink(Uri.parse('ssrspace://quick-entry')),
+          catatActionOut);
+      expect(parseCatatLink(Uri.parse('ssrspace://quick-entry?type=bogus')),
+          catatActionOut);
+    });
+    test('nfc-scan -> nfc (+355)', () {
+      expect(parseCatatLink(Uri.parse('ssrspace://nfc-scan')),
+          catatActionNfc);
+      expect(parseCatatLink(Uri.parse('ssrspace://nfc-scan?x=1')),
+          catatActionNfc);
     });
   });
 
   group('catatActionFromRoute (+353 tanpa PIN)', () {
-    test('dua rute catat exact -> aksi', () {
+    test('rute catat exact -> aksi', () {
       expect(catatActionFromRoute(catatRouteVoice), catatActionVoice);
       expect(catatActionFromRoute(catatRouteScan), catatActionScan);
+      expect(catatActionFromRoute(catatRouteOut), catatActionOut);
+      expect(catatActionFromRoute(catatRouteIn), catatActionIn);
+      expect(catatActionFromRoute(catatRouteTransfer), catatActionTransfer);
+      expect(catatActionFromRoute(catatRouteNfc), catatActionNfc);
     });
     test('rute lain fail-closed -> null (PIN tetap berlaku)', () {
       expect(catatActionFromRoute('/'), isNull);
@@ -35,6 +59,8 @@ void main() {
       expect(catatActionFromRoute(null), isNull);
       expect(catatActionFromRoute('/catat'), isNull);
       expect(catatActionFromRoute('/catat-voice/extra'), isNull);
+      expect(catatActionFromRoute('/catat-out/extra'), isNull);
+      expect(catatActionFromRoute('/catat-nfcx'), isNull);
       expect(catatActionFromRoute('/beranda'), isNull);
     });
   });
