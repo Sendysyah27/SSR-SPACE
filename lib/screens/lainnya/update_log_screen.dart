@@ -91,7 +91,7 @@ class _LogBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final versions = parseChangelog(text);
+    final versions = latestChangelog(parseChangelog(text));
     if (versions.isEmpty) {
       return SingleChildScrollView(
         padding: const EdgeInsets.all(SsrSpace.lg),

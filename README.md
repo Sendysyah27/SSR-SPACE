@@ -15,6 +15,8 @@ Aplikasi Android untuk mencatat pengeluaran & pemasukan — multi-dompet, worksp
 - **Budget & alert** — pengingat anggaran per kategori.
 - **Laporan** — ringkasan pemasukan/pengeluaran per periode, mix bulanan (`month_mix`).
 - **Sinkronisasi realtime** — perubahan data tampil langsung antar anggota workspace.
+- **Widget layar utama** — Hari Ini, Budget, Saldo (grafik keluar 7 hari) plus Catat Cepat: Bicara (asisten suara Mang AI) dan Scan Struk tampil melayang di atas launcher tanpa PIN; tombol Keluar/Masuk/Transfer/NFC, tile pengaturan cepat, dan shortcut ikut jalur yang sama. Aplikasi utama tetap terkunci PIN.
+- **E-Money NFC** — baca saldo + histori kartu e-money Indonesia (Mandiri, Flazz, Brizzi, TapCash, JakCard, MegaCash, Nobu, KMT) secara read-only, tautkan ke dompet, dan selisih saldo ditawarkan untuk dicatat.
 
 ---
 

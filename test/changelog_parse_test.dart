@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ssr_space/services/changelog_parse.dart';
+import 'package:ssr_space/utils/app_info.dart';
 
 void main() {
   test('parseChangelog blok per-versi + isInstalledVersion', () {
@@ -48,34 +49,38 @@ Versi terpasang: 1.0.0.
     expect(vs.single.items, ['Satu', 'Dua', 'Tiga']);
   });
 
-  test('aset nyata: blok 2.4.5 tepat 7 item, tanpa bocoran section luar', () {
+  test('latestChangelog: >5 versi tampil 5 teratas, <=5 tak berubah', () {
+    ChangelogVersion v(String n) => ChangelogVersion(version: n, items: const []);
+    final many = [for (var i = 8; i >= 1; i--) v('v$i')];
+    expect(latestChangelog(many).map((e) => e.version),
+        ['v8', 'v7', 'v6', 'v5', 'v4']);
+    final few = many.sublist(0, 3);
+    expect(latestChangelog(few), few);
+    expect(latestChangelog(const []), isEmpty);
+  });
+
+  test('aset nyata: tepat 5 versi, teratas == pubspec + AppInfo', () {
     final md = File('assets/changelog_id.md').readAsStringSync();
     final vs = parseChangelog(md);
-
-    final v245 = vs.where((v) => v.version == '2.4.5').toList();
-    expect(v245.length, 1);
-    expect(v245.single.items.length, 7);
+    expect(vs.length, 5);
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final m = RegExp(r'^version:\s*(\S+)', multiLine: true).firstMatch(pubspec);
+    expect(m, isNotNull);
+    expect(vs.first.version, m!.group(1));
+    expect(vs.first.version, AppInfo.version);
+    expect(isInstalledVersion(vs.first, AppInfo.version), isTrue);
     expect(
-      v245.single.items.first,
-      'Layar Bantuan: tutorial pemakaian per fitur plus tanya jawab umum.',
+      vs.map((e) => e.version),
+      [
+        '2.88.38+358',
+        '2.88.37+357',
+        '2.88.36+356',
+        '2.88.35+355',
+        '2.88.34+354',
+      ],
     );
-    expect(
-      v245.single.items.last,
-      'Tema Otomatis dan Noir bisa diganti bolak-balik.',
-    );
-
-    // heading `## ` non-Yang-baru tak jadi versi & itemnya tak bocor
-    expect(vs.any((v) => v.version.contains('Sebelumnya')), isFalse);
-    expect(vs.any((v) => v.version.contains('Inti')), isFalse);
-    expect(
-      vs.any((v) => v.items.any((i) => i.contains('Target tabungan'))),
-      isFalse,
-    );
-    expect(
-      vs.any((v) => v.items.any((i) => i.contains('Workspace bersama'))),
-      isFalse,
-    );
-    // semua versi berasal dari blok `## Yang baru di …`
-    expect(vs.every((v) => RegExp(r'^\d').hasMatch(v.version)), isTrue);
+    expect(vs.every((e) => e.items.isNotEmpty), isTrue);
+    // heading EN tak jadi versi & itemnya tak bocor ke blok ID
+    expect(vs.any((e) => e.version.contains("What's")), isFalse);
   });
 }

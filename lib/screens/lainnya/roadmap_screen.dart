@@ -10,8 +10,8 @@ import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
 
-/// Roadmap produk: server dulu (RPC), fallback aset bawaan. Urut `sortOrder`
-/// naik; status Direncanakan / Sedang dikerjakan / Selesai.
+/// Roadmap produk: server dulu (RPC), fallback aset bawaan. Tampil 5
+/// teratas (in_progress, planned, done; sortOrder naik) via topRoadmapItems.
 class RoadmapScreen extends StatefulWidget {
   const RoadmapScreen({super.key});
 
@@ -32,7 +32,7 @@ class _RoadmapScreenState extends State<RoadmapScreen> {
   Future<void> _load() async {
     setState(() => _loading = true);
     final list = await fetchRoadmap();
-    final sorted = [...list]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    final sorted = topRoadmapItems(list);
     if (!mounted) return;
     setState(() {
       _items = sorted;

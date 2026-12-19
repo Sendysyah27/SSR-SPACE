@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ssr_space/services/announcement_parse.dart';
 
@@ -113,5 +116,39 @@ void main() {
       unorderedEquals(['a2', 'a3']),
     );
     expect(pendingReadIds(items, const <String>{}), isEmpty);
+  });
+
+  test('topRoadmapItems: campuran status tampil 5 urutan benar', () {
+    RoadmapItem r(String id, String status, int order) => RoadmapItem(
+        id: id, title: id, description: '', status: status, sortOrder: order);
+    final items = [
+      r('done-lama', 'done', 10),
+      r('done-baru', 'done', 30),
+      r('jalan-2', 'in_progress', 20),
+      r('rencana', 'planned', 5),
+      r('jalan-1', 'in_progress', 10),
+      r('done-tengah', 'done', 20),
+      r('done-terbaru', 'done', 40),
+    ];
+    expect(topRoadmapItems(items).map((e) => e.id),
+        ['jalan-1', 'jalan-2', 'rencana', 'done-lama', 'done-tengah']);
+    final few = items.sublist(0, 3);
+    expect(topRoadmapItems(few).length, 3);
+    expect(topRoadmapItems(const []), isEmpty);
+  });
+
+  test('aset roadmap: tepat 5 item, status valid, id unik', () {
+    final raw = File('assets/roadmap_id.json').readAsStringSync();
+    final items = parseRoadmap(jsonDecode(raw));
+    expect(items.length, 5);
+    expect(items.map((e) => e.id).toSet().length, 5);
+    expect(
+      items.every(
+          (e) => {'planned', 'in_progress', 'done'}.contains(e.status)),
+      isTrue,
+    );
+    expect(items.where((e) => e.status == 'in_progress').length, 2);
+    expect(items.where((e) => e.status == 'done').length, 3);
+    expect(topRoadmapItems(items).length, 5);
   });
 }

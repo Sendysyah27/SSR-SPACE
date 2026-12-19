@@ -77,6 +77,28 @@ List<Announcement> parseAnnouncements(Object? raw) {
   return out;
 }
 
+/// [limit] item roadmap teratas untuk ditampilkan (+358, permintaan
+/// Sendy: roadmap tampil 5 saja). Urutan pilih: in_progress dulu, lalu
+/// planned, lalu done; dalam status sama sortOrder naik, seri mengikuti
+/// urutan masukan. Berlaku sama untuk data server dan fallback aset
+/// karena dipotong sesudah parse di titik konsumsi layar.
+List<RoadmapItem> topRoadmapItems(List<RoadmapItem> items, [int limit = 5]) {
+  int rank(String status) => switch (status) {
+        'in_progress' => 0,
+        'done' => 2,
+        _ => 1,
+      };
+  final indexed = [for (var i = 0; i < items.length; i++) (i, items[i])];
+  indexed.sort((a, b) {
+    final r = rank(a.$2.status).compareTo(rank(b.$2.status));
+    if (r != 0) return r;
+    final o = a.$2.sortOrder.compareTo(b.$2.sortOrder);
+    return o != 0 ? o : a.$1.compareTo(b.$1);
+  });
+  final sorted = [for (final e in indexed) e.$2];
+  return sorted.length <= limit ? sorted : sorted.sublist(0, limit);
+}
+
 /// Urai daftar roadmap. Toleransi sama dengan [parseAnnouncements];
 /// status tak dikenal → `planned`, `sort_order` non-int → 0.
 List<RoadmapItem> parseRoadmap(Object? raw) {

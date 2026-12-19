@@ -1,36 +1,36 @@
 [
   {
-    "id": "rm-announcements",
-    "title": "Pengumuman dalam aplikasi",
-    "description": "Kabar dan promo terbaru langsung di aplikasi.",
-    "status": "done",
+    "id": "rm-card-physical-verify",
+    "title": "Verifikasi kartu e-money fisik",
+    "description": "Tes tap langsung kartu Flazz, Brizzi, TapCash, dan JakCard di perangkat.",
+    "status": "in_progress",
     "sort_order": 10
   },
   {
-    "id": "rm-roadmap",
-    "title": "Roadmap publik",
-    "description": "Rencana dan progres fitur yang sedang dikerjakan.",
-    "status": "done",
+    "id": "rm-cloud-sync-verify",
+    "title": "Sinkron cloud",
+    "description": "Sinkronisasi sudah rilis; verifikasi pemakaian nyata antar perangkat.",
+    "status": "in_progress",
     "sort_order": 20
   },
   {
-    "id": "rm-update-log",
-    "title": "Riwayat pembaruan",
-    "description": "Catatan perubahan tiap versi di satu tempat.",
+    "id": "rm-widget-quick-record",
+    "title": "Widget layar utama + Catat Cepat",
+    "description": "Widget Hari Ini/Budget/Saldo dan Catat Cepat Bicara/Scan Struk tampil melayang tanpa PIN.",
     "status": "done",
     "sort_order": 30
   },
   {
-    "id": "rm-i18n",
-    "title": "Dukungan bahasa penuh",
-    "description": "Rapikan terjemahan Indonesia dan Inggris di seluruh layar.",
+    "id": "rm-emoney-nfc",
+    "title": "E-Money NFC kartu Indonesia",
+    "description": "Baca saldo dan histori kartu e-money lalu tautkan ke dompet, hanya membaca.",
     "status": "done",
     "sort_order": 40
   },
   {
-    "id": "rm-multicurrency",
-    "title": "Multi-mata uang",
-    "description": "Catat transaksi dengan mata uang selain Rupiah.",
+    "id": "rm-mang-ai-voice",
+    "title": "Mang AI asisten suara",
+    "description": "Catat transaksi cukup dengan bicara, AI menyusun drafnya.",
     "status": "done",
     "sort_order": 50
   }

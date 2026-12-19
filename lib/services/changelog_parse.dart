@@ -66,6 +66,15 @@ String? _itemOf(String line) {
   return null;
 }
 
+/// [limit] versi teratas (terbaru) untuk ditampilkan (+358, permintaan
+/// Sendy: changelog tampil 5 terakhir saja). Urutan masukan dipertahankan
+/// (aset ditulis terbaru di atas); daftar <= [limit] tak berubah.
+List<ChangelogVersion> latestChangelog(
+  List<ChangelogVersion> versions, [
+  int limit = 5,
+]) =>
+    versions.length <= limit ? versions : versions.sublist(0, limit);
+
 /// Apakah [v] adalah versi yang terpasang di perangkat.
 bool isInstalledVersion(ChangelogVersion v, String installed) =>
     v.version == installed;

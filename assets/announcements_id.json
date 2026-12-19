@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-19-widget-catat-cepat-nfc",
+    "title": "Widget Catat Cepat + E-Money NFC",
+    "body": "Catat transaksi langsung dari layar utama: Bicara, Scan Struk, Keluar, Masuk, dan NFC tampil melayang tanpa PIN. Kartu e-money yang sudah tersimpan juga kini otomatis terpilih dompetnya saat dicek ulang.",
+    "kind": "update",
+    "pinned": false,
+    "published_at": "2026-12-19T00:00:00Z"
+  },
+  {
     "id": "2026-10-17-selamat-datang",
     "title": "Selamat datang di Pengumuman & Roadmap",
     "body": "Mulai sekarang kabar terbaru aplikasi muncul di sini. Buka Pengumuman untuk membaca info, promo, dan catatan pembaruan; cek Roadmap untuk melihat rencana dan progres fitur berikutnya.",
