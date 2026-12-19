@@ -11,7 +11,7 @@ import 'package:ssr_space/utils/strings.dart';
 // dirender sebagai widget kosong (aman).
 //
 // Batch 285 tahap C menambah 4 jenis kartu (pola VisualizationBuilder
-// Ollo): banding_periode, tren_30, top_merchant, progres_target.
+// SSR): banding_periode, tren_30, top_merchant, progres_target.
 
 /// Selisih persen cur vs prev, bertanda: '+12%', '-8%', atau '—' bila
 /// tak bisa dihitung. Murni (testable).

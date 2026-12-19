@@ -7,7 +7,7 @@ import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
-import 'package:ssr_space/widgets/tx_input_sheet.dart';
+import 'package:ssr_space/widgets/entry/ssr_entry_sheet.dart';
 import 'package:ssr_space/widgets/tx_row.dart';
 
 /// Beranda mode tamu (P0-3): catat + lihat + ubah/hapus transaksi
@@ -47,7 +47,7 @@ class _GuestHomeScreenState extends State<GuestHomeScreen> {
 
   Future<void> _catat([SaasTransaction? editing]) async {
     final wasEmpty = _txs.isEmpty;
-    final ok = await openTxInputSheet(context, editing: editing);
+    final ok = await showSsrEntrySheet(context, editing: editing);
     if (!ok || !mounted) return;
     await _load();
     if (wasEmpty && editing == null && mounted) {

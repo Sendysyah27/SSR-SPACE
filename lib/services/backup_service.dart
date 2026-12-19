@@ -15,6 +15,8 @@ import 'package:ssr_space/services/transaction_service.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
+import 'package:ssr_space/services/tx_entry_logic.dart';
+import 'package:ssr_space/services/tx_outbox.dart';
 
 /// Hasil restore: hitung jujur per baris (ok/lewat/gagal + dompet dibuat
 /// + tertahan kuota + data lokal yang ikut pulih). quotaBlocked =
@@ -320,7 +322,12 @@ Future<RestoreResult> restoreBackup(
   var quotaBlocked = 0;
   for (final entry in plan.missingWallets.entries) {
     try {
-      final id = await WalletService().create(orgId, entry.key, entry.value);
+      final id = await WalletService().create(
+        orgId,
+        entry.key,
+        entry.value,
+        currency: plan.missingWalletCurrencies[entry.key] ?? 'IDR',
+      );
       nameToId[entry.key.trim().toLowerCase()] = id;
       created++;
     } on QuotaExceededException {
@@ -387,6 +394,19 @@ Future<RestoreResult> restoreBackup(
       date: date.isEmpty ? null : date,
       createdAt: createdAt.isEmpty ? null : createdAt,
       createdBy: uid,
+      title: (r['title'] ?? '').toString().isEmpty
+          ? null
+          : r['title'].toString(),
+      tags: r['tags'] is List
+          ? [for (final t in r['tags'] as List) t.toString()]
+          : null,
+      currency: (r['currency'] ?? '').toString().isEmpty
+          ? null
+          : r['currency'].toString(),
+      amountOriginal: (r['amount_original'] as num?)?.toDouble(),
+      amountTo: (r['amount_to'] as num?)?.toDouble(),
+      fxRate: (r['fx_rate'] as num?)?.toDouble(),
+      feeAmount: (r['fee_amount'] as num?)?.toDouble(),
     );
     // Pertahankan id asal (uuid) agar restore ulang ter-dedup.
     // Kode TX tidak di-mint per baris di sini (20rb RPC = lambat);
@@ -404,6 +424,27 @@ Future<RestoreResult> restoreBackup(
       await SupabaseConfig.client.from('transactions').insert(chunk);
       ok += chunk.length;
     } on PostgrestException catch (e) {
+      if (isMissingNewColumnError(e.code, e.message)) {
+        // Server pra-migration_40: data inti masuk, field baru
+        // dititipkan lokal per transaksi (tidak hilang diam-diam).
+        for (final pl in chunk) {
+          final id = pl['id']?.toString();
+          if (id != null && id.isNotEmpty) {
+            await TxNewFieldStash.stash(id, pl);
+          }
+        }
+        try {
+          await SupabaseConfig.client.from('transactions').insert([
+            for (final pl in chunk) stripNewTxColumns(pl),
+          ]);
+          ok += chunk.length;
+        } catch (_) {
+          failed += chunk.length;
+        }
+        done += chunk.length;
+        onProgress?.call(done, payloads.length);
+        continue;
+      }
       if (e.code == '23505' || pgIsQuotaExceeded(e)) {
         for (final pl in chunk) {
           try {

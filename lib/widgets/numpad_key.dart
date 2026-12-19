@@ -3,7 +3,7 @@ import 'package:ssr_space/theme/app_theme.dart';
 
 /// Satu tombol numpad: 60px (di atas minimum sentuh 44px), isian fill
 /// token per tema radius 12 tanpa bayangan/border, cipratan primer
-/// saat ditekan. Dipakai TxNumpad (nominal) dan PinPad (PIN) supaya
+/// saat ditekan. Dipakai keypad SSR Entry Sheet dan PinPad (PIN) supaya
 /// gaya seragam.
 class NumpadKey extends StatelessWidget {
   final Widget child;

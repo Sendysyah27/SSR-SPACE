@@ -36,7 +36,7 @@ List<String> sortIdsByUse(Map<String, int> counts, Map<String, String> names) {
 
 /// Id dompet default pengaturan bila masih ada di daftar; selain
 /// itu null (pemanggil menentukan fallback sendiri: sheet input
-/// membiarkan kosong untuk dipilih manual, sheet Ollo jatuh ke
+/// membiarkan kosong untuk dipilih manual, sheet SSR jatuh ke
 /// dompet pertama). Satu sumber untuk kedua pembaca agar setting
 /// yang sama tidak ditafsir berbeda antar jalur input.
 String? resolveDefaultWalletId(List<Wallet> wallets, String defaultId) {

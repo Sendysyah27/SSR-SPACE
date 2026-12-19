@@ -6,12 +6,12 @@ import 'package:ssr_space/services/ai_merchant_alias.dart';
 import 'package:ssr_space/services/receipt_parse.dart';
 
 // Validator konsistensi struk (batch 284 tahap A, pola ReceiptValidator
-// Ollo): aturan murah lokal atas angka hasil scan (Vision maupun OCR).
+// SSR): aturan murah lokal atas angka hasil scan (Vision maupun OCR).
 // Sifatnya PERINGATAN — tidak pernah memblokir simpan; user tetap
 // memutuskan di layar review (review-first).
 //
 // Statistik nominal per merchant disimpan lokal (prefs) dari scan yang
-// sukses; riwayat itulah bahan aturan rentang/caps ala Ollo
+// sukses; riwayat itulah bahan aturan rentang/caps ala SSR
 // (amount_exceeds_merchant_range, merchant_amount_caps). Memori alias
 // 281D tidak menyimpan nominal, jadi statistiknya dicatat terpisah di
 // sini. Semua IO fail-silent.

@@ -104,7 +104,16 @@ class WalletService {
         .toList();
     // P0-2: saldo ikut menghitung antrean offline (delta lokal).
     await TxOutbox.load();
-    final delta = pendingWalletDelta(TxOutbox.opsForOrg(orgId));
+    final ops = TxOutbox.opsForOrg(orgId);
+    // Mata uang dompet untuk kaki delta beda mata uang/fee;
+    // gagal ambil = delta IDR apa adanya (perilaku lama).
+    var currencies = const <String, String>{};
+    if (ops.isNotEmpty) {
+      try {
+        currencies = {for (final w in await list(orgId)) w.id: w.currency};
+      } catch (_) {}
+    }
+    final delta = pendingWalletDelta(ops, walletCurrencies: currencies);
     if (delta.isEmpty) return base;
     return [
       for (final b in base)

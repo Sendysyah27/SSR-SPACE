@@ -12,16 +12,15 @@ import 'package:ssr_space/widgets/entry/ocr_camera_screen.dart';
 import 'package:ssr_space/screens/lainnya/scan_draft_list_screen.dart';
 import 'package:ssr_space/services/app_categories.dart';
 import 'package:ssr_space/services/receipt_kind.dart';
-import 'package:ssr_space/widgets/entry/ollo_entry_sheet.dart';
+import 'package:ssr_space/widgets/entry/ssr_entry_sheet.dart';
 import 'package:ssr_space/widgets/entry/receipt_draft_review.dart';
-import 'package:ssr_space/widgets/entry/voice_draft_sheet.dart';
 
 /// Sumber yang dipilih user di picker OCR (batch 286: + draft).
 enum _OcrPick { camera, gallery, drafts }
 
 /// Alur Scan OCR on-device (TANPA AI/cloud): sumber gambar -> pengaturan ->
 /// OCR -> parser utama -> review draft terstruktur (batch 286 tahap C,
-/// pola AiDraftScreen yang sama dengan scan AI) -> form entri Ollo.
+/// pola AiDraftScreen yang sama dengan scan AI) -> form entri SSR.
 /// true bila alur selesai dibuka (form entri me-return void seperti
 /// jalur Edit draft suara; pemanggil memuat ulang datanya).
 Future<bool> openOcrFlow(BuildContext context) async {
@@ -99,7 +98,7 @@ Future<bool> openOcrFlow(BuildContext context) async {
   return _openEntryFromScan(context, edited);
 }
 
-/// Buka form entri Ollo terprefill dari hasil review scan (pola draft
+/// Buka form entri SSR terprefill dari hasil review scan (pola draft
 /// suara): dompet default & kategori tebakan terisi di form; user
 /// mengoreksi lalu menyimpan di sana.
 Future<bool> _openEntryFromScan(BuildContext context, ReceiptData data) async {
@@ -108,10 +107,10 @@ Future<bool> _openEntryFromScan(BuildContext context, ReceiptData data) async {
     items: data.items,
     categories: appCategories.value,
   );
-  await showOlloEntrySheet(
+  await showSsrEntrySheet(
     context,
-    initialDraft: VoiceDraft(
-      amount: data.amount ?? 0,
+    initialPrefill: SsrEntryPrefill(
+      amountIdr: data.amount ?? 0,
       type: 'out',
       title: data.merchant ?? '',
       note: receiptNote(data),

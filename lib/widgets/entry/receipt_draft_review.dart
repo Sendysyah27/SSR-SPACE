@@ -19,7 +19,7 @@ class ScanReviewOutcome {
   const ScanReviewOutcome({this.data, this.savedDraft = false});
 }
 
-/// Buka review terstruktur ala Ollo ([AiDraftScreen]) untuk hasil scan
+/// Buka review terstruktur ala SSR ([AiDraftScreen]) untuk hasil scan
 /// apa pun — OCR lokal maupun scan AI — supaya semua jalur bermuara
 /// ke review yang sama sebelum jadi transaksi.
 ///

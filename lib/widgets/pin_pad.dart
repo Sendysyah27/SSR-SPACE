@@ -7,7 +7,7 @@ import 'package:ssr_space/widgets/numpad_key.dart';
 /// Numpad PIN on-screen: 1-9, slot kosong, 0, hapus.
 /// Menulis langsung ke [controller] (listener `PinField` yang gambar);
 /// keyboard sistem tak pernah dibuka. Gaya tombol sama dengan
-/// `TxNumpad`, satu motif numpad untuk seluruh app.
+/// keypad SSR Entry Sheet, satu motif numpad untuk seluruh app.
 /// Tekan-lama tombol hapus = bersihkan semua.
 class PinPad extends StatelessWidget {
   final TextEditingController controller;

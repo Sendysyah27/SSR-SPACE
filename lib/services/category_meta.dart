@@ -108,3 +108,45 @@ Future<Map<String, CatMeta>> refreshCategoryMeta() async {
   categoryMeta.value = m;
   return m;
 }
+
+/// Anak subkategori bawaan per kategori (konstanta logic tahap 1).
+/// Teks bebas tetap boleh; subkategori di luar daftar ini (termasuk
+/// data semu lama ala `Belanja > Gaji`) tampil apa adanya, tidak
+/// pernah dibuang diam-diam.
+const kDefaultSubcategories = <String, List<String>>{
+  'Makanan': ['Makan di luar', 'Belanja dapur', 'Jajan', 'Kopi'],
+  'Transportasi': ['Bensin', 'Transport umum', 'Parkir', 'Tol', 'Ojek online'],
+  'Belanja': ['Kebutuhan rumah', 'Pakaian', 'Elektronik', 'Perawatan diri'],
+  'Tagihan': ['Listrik', 'Air', 'Internet', 'Telepon', 'Sewa'],
+  'Kesehatan': ['Obat', 'Dokter', 'Asuransi'],
+  'Pendidikan': ['Kursus', 'Buku', 'Sekolah'],
+  'Hiburan': ['Streaming', 'Game', 'Jalan-jalan', 'Hobi'],
+  'Pulsa & Internet': ['Pulsa', 'Paket data', 'WiFi'],
+  'Tabungan': ['Dana darurat', 'Investasi', 'Target'],
+  'Gaji': ['Gaji pokok', 'Bonus', 'Lembur'],
+  'Pemasukan': ['Gaji', 'Usaha', 'Hadiah', 'Lainnya'],
+  'Transfer': ['Antar dompet', 'Ke orang lain', 'Tarik tunai', 'Top up'],
+  'Lainnya': <String>[],
+};
+
+/// Anak bawaan kategori [top] (kosong bila tak dikenal).
+List<String> subcategoriesFor(String top) =>
+    kDefaultSubcategories[top.trim()] ?? const [];
+
+/// Opsi subkategori untuk picker: anak bawaan + [current] bila yatim
+/// (tidak ada di daftar) supaya nilai lama tetap terpilih/tampil.
+List<String> subcategoryOptions(String top, {String? current}) {
+  final base = subcategoriesFor(top);
+  final cur = (current ?? '').trim();
+  if (cur.isEmpty || base.contains(cur)) return base;
+  return [...base, cur];
+}
+
+/// Nilai kategori tersimpan dari lapis atas + sub. Sub yatim (top
+/// kosong, sub terisi) TIDAK dibuang: sub jadi nilai apa adanya.
+String? resolveCategoryValue(String? top, String? sub) {
+  final t = (top ?? '').trim();
+  final s = (sub ?? '').trim();
+  if (t.isEmpty) return s.isEmpty ? null : s;
+  return formatCategory(t, s.isEmpty ? null : s);
+}

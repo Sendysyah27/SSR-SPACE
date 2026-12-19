@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ssr_space/services/receipt_scan_validate.dart';
 
-// Batch 284 tahap A: validator konsistensi struk (aturan ala Ollo).
+// Batch 284 tahap A: validator konsistensi struk (aturan ala SSR).
 // Semua kasus murni atas validateReceiptFigures + merchantHistoryFromTotals.
 
 bool _has(List<ReceiptWarning> ws, String code) =>

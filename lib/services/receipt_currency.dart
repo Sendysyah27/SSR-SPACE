@@ -5,10 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/services/receipt_parse.dart';
 
 // CurrencyResolver struk asing (batch 284 tahap B, pola
-// AiReceiptCurrencyResolver Ollo): struk ber-mata-uang asing (JPY/KRW/
+// AiReceiptCurrencyResolver SSR): struk ber-mata-uang asing (JPY/KRW/
 // USD/SGD/MYR/THB/EUR) terdeteksi dari teksnya, total dikonversi ke IDR
 // memakai kurs open.er-api.com (tanpa API key — pola yang sama dipakai
-// Ollo), cache prefs TTL 24 jam.
+// SSR), cache prefs TTL 24 jam.
 //
 // Fail-open penuh: kurs tak terbaca (offline / API berubah) -> TIDAK ada
 // konversi; UI menampilkan nominal asli + label mata uang agar user

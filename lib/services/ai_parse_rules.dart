@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/services/app_config_service.dart';
 
 // Aturan parse dari server (batch 281D tahap 3, pola quick_record_rules
-// Ollo): kosakata kategori + petunjuk parse disimpan sebagai JSON di
+// SSR): kosakata kategori + petunjuk parse disimpan sebagai JSON di
 // tabel app_config kunci 'quick_record_rules' (seed migration_28).
 // Mengubah nilai di server (SQL Editor) mengubah perilaku parse TANPA
 // rilis app. Fail-open berlapis: server -> cache prefs -> bawaan app.

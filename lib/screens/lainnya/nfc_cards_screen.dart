@@ -224,7 +224,7 @@ class _NfcCardsScreenState extends State<NfcCardsScreen> {
           last4: _last4(read.number),
           uid: read.uid,
         );
-        // best-effort: refresh widget; kegagalan hanya di-log (pola tx_input_sheet).
+        // best-effort: refresh widget; kegagalan hanya di-log (pola ssr_entry_sheet).
         unawaited(
           refreshBudgetWidgetSnapshot(orgId).catchError((e) {
             debugPrint('nfc widget refresh: $e');

@@ -7,7 +7,9 @@ import 'package:ssr_space/services/month_figures.dart';
 import 'package:ssr_space/services/offline_cache.dart';
 import 'package:ssr_space/services/space_service.dart';
 import 'package:ssr_space/services/supabase_config.dart';
+import 'package:ssr_space/services/tx_entry_logic.dart';
 import 'package:ssr_space/services/tx_outbox.dart';
+import 'package:ssr_space/services/wallet_service.dart';
 import 'package:uuid/uuid.dart';
 import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/utils/strings.dart';
@@ -36,6 +38,13 @@ Map<String, dynamic> txInsertPayload({
   String? sourcePackage,
   String? sourceHash,
   String? createdBy,
+  String? title,
+  List<String>? tags,
+  String? currency,
+  double? amountOriginal,
+  double? amountTo,
+  double? fxRate,
+  double? feeAmount,
   DateTime? now,
 }) {
   final row = <String, dynamic>{
@@ -53,7 +62,51 @@ Map<String, dynamic> txInsertPayload({
     'created_by': createdBy,
   };
   if (createdAt != null) row['created_at'] = createdAt;
+  // Field baru hanya dikirim bila non-null: server pra-migration_40
+  // tidak menerima kolom yang belum ada untuk transaksi biasa.
+  _putNewFields(row,
+      title: title,
+      tags: tags,
+      currency: currency,
+      amountOriginal: amountOriginal,
+      amountTo: amountTo,
+      fxRate: fxRate,
+      feeAmount: feeAmount);
   return row;
+}
+
+/// Tulis field baru ke payload. [clear] = nama kolom yang sengaja
+/// di-NULL-kan saat edit (mengosongkan judul/tag/fee/dll); tanpa itu
+/// null berarti key diomit (kolom server tidak diubah).
+void _putNewFields(
+  Map<String, dynamic> row, {
+  String? title,
+  List<String>? tags,
+  String? currency,
+  double? amountOriginal,
+  double? amountTo,
+  double? fxRate,
+  double? feeAmount,
+  Set<String> clear = const {},
+}) {
+  void put(String key, dynamic value) {
+    if (value != null) {
+      row[key] = value;
+    } else if (clear.contains(key)) {
+      row[key] = null;
+    }
+  }
+
+  put('title', (title == null || title.trim().isEmpty) ? null : title.trim());
+  put('tags', sanitizeTags(tags));
+  put('currency',
+      (currency == null || currency.trim().isEmpty)
+          ? null
+          : currency.trim().toUpperCase());
+  put('amount_original', amountOriginal);
+  put('amount_to', amountTo);
+  put('fx_rate', fxRate);
+  put('fee_amount', feeAmount);
 }
 
 /// Payload UPDATE. `date`/`createdAt` null → key diomit (kolom tidak diubah,
@@ -67,6 +120,14 @@ Map<String, dynamic> txUpdatePayload({
   String? note,
   String? date,
   String? createdAt,
+  String? title,
+  List<String>? tags,
+  String? currency,
+  double? amountOriginal,
+  double? amountTo,
+  double? fxRate,
+  double? feeAmount,
+  Set<String> clearNewFields = const {},
 }) {
   final row = <String, dynamic>{
     'type': type,
@@ -78,6 +139,15 @@ Map<String, dynamic> txUpdatePayload({
   };
   if (date != null) row['date'] = date;
   if (createdAt != null) row['created_at'] = createdAt;
+  _putNewFields(row,
+      title: title,
+      tags: tags,
+      currency: currency,
+      amountOriginal: amountOriginal,
+      amountTo: amountTo,
+      fxRate: fxRate,
+      feeAmount: feeAmount,
+      clear: clearNewFields);
   return row;
 }
 
@@ -90,9 +160,30 @@ const txPageSize = 100;
 /// Daftar eksplisit supaya kolom baru di server tak ikut membebani
 /// payload. `id`/`org_id`/`amount` wajib ada — [SaasTransaction.fromMap]
 /// melempar bila hilang dan [SaasTransaction.tryFromMap] membuang baris.
-const _txListColumns =
+const txListColumnsLegacy =
     'id,org_id,type,amount,wallet_id,to_wallet_id,category,note,date,code,'
     'created_at,source_package,created_by';
+
+/// Kolom list sesudah migration_40 (judul/tag/kurs/fee ikut tampil).
+const txListColumns =
+    '$txListColumnsLegacy,title,tags,currency,amount_original,amount_to,'
+    'fx_rate,fee_amount,updated_at';
+
+const _txListColumns = txListColumns;
+
+/// Jalankan query list; server pra-migration_40 (kolom baru belum
+/// ada) -> ulangi sekali dengan kolom lama, app tetap jalan.
+Future<dynamic> _fetchTxList(
+  Future<dynamic> Function(String columns) run,
+) async {
+  try {
+    return await run(_txListColumns);
+  } on PostgrestException catch (e) {
+    if (!isMissingNewColumnError(e.code, e.message)) rethrow;
+    await TxNewFieldStash.markColumnsMissing(true);
+    return run(txListColumnsLegacy);
+  }
+}
 
 /// Kolom agregat listRange: hanya yang dipakai insight/darurat/goal/
 /// tabungan (type/category/amount/date) + kolom wajib tryFromMap.
@@ -163,15 +254,17 @@ class TransactionService {
 
   Future<List<SaasTransaction>> listMonth(String orgId, String month) async {
     try {
-      final rows = await SupabaseConfig.client
-          .from('transactions')
-          .select(_txListColumns)
-          .eq('org_id', orgId)
-          .gte('date', monthStart(month))
-          .lt('date', monthEnd(month))
-          .order('date', ascending: false)
-          .order('created_at', ascending: false)
-          .limit(200);
+      final rows = await _fetchTxList(
+        (cols) => SupabaseConfig.client
+            .from('transactions')
+            .select(cols)
+            .eq('org_id', orgId)
+            .gte('date', monthStart(month))
+            .lt('date', monthEnd(month))
+            .order('date', ascending: false)
+            .order('created_at', ascending: false)
+            .limit(200),
+      );
       markOnline();
       unawaited(writeTxCache(orgId, month, List<dynamic>.from(rows)));
       return await _overlay(
@@ -252,26 +345,28 @@ class TransactionService {
     String? type,
   }) async {
     try {
-      var q = SupabaseConfig.client
-          .from('transactions')
-          .select(_txListColumns)
-          .eq('org_id', orgId)
-          .gte('date', monthStart(month))
-          .lt('date', monthEnd(month));
-      if (type != null && type.isNotEmpty) q = q.eq('type', type);
       final ad = after?.date;
       final ac = after?.createdAt;
-      if (after != null && ad != null && ac != null) {
-        // Baris SETELAH kursor dalam order DESC.
-        q = q.or('date.lt.$ad,'
-            'and(date.eq.$ad,created_at.lt.$ac),'
-            'and(date.eq.$ad,created_at.eq.$ac,id.lt.${after.id})');
-      }
-      final rows = await q
-          .order('date', ascending: false)
-          .order('created_at', ascending: false)
-          .order('id', ascending: false)
-          .limit(limit);
+      final rows = await _fetchTxList((cols) {
+        var q = SupabaseConfig.client
+            .from('transactions')
+            .select(cols)
+            .eq('org_id', orgId)
+            .gte('date', monthStart(month))
+            .lt('date', monthEnd(month));
+        if (type != null && type.isNotEmpty) q = q.eq('type', type);
+        if (after != null && ad != null && ac != null) {
+          // Baris SETELAH kursor dalam order DESC.
+          q = q.or('date.lt.$ad,'
+              'and(date.eq.$ad,created_at.lt.$ac),'
+              'and(date.eq.$ad,created_at.eq.$ac,id.lt.${after.id})');
+        }
+        return q
+            .order('date', ascending: false)
+            .order('created_at', ascending: false)
+            .order('id', ascending: false)
+            .limit(limit);
+      });
       markOnline();
       // Cache hanya halaman pertama (tampilan awal offline).
       if (after == null) {
@@ -354,18 +449,20 @@ class TransactionService {
     int limit = txPageSize,
     String? type,
   }) async {
-    var q = SupabaseConfig.client
-        .from('transactions')
-        .select(_txListColumns)
-        .eq('org_id', orgId)
-        .gte('date', startYmd)
-        .lt('date', endYmd);
-    if (type != null && type.isNotEmpty) q = q.eq('type', type);
-    final rows = await q
-        .order('date', ascending: false)
-        .order('created_at', ascending: false)
-        .order('id', ascending: false)
-        .limit(limit);
+    final rows = await _fetchTxList((cols) {
+      var q = SupabaseConfig.client
+          .from('transactions')
+          .select(cols)
+          .eq('org_id', orgId)
+          .gte('date', startYmd)
+          .lt('date', endYmd);
+      if (type != null && type.isNotEmpty) q = q.eq('type', type);
+      return q
+          .order('date', ascending: false)
+          .order('created_at', ascending: false)
+          .order('id', ascending: false)
+          .limit(limit);
+    });
     return List<Map<String, dynamic>>.from(rows)
         .map(SaasTransaction.tryFromMap)
         .whereType<SaasTransaction>()
@@ -507,6 +604,35 @@ class TransactionService {
     return res.toString();
   }
 
+  /// Insert toleran server pra-migration_40: kolom baru belum ada ->
+  /// retry tanpa kolom baru + nilai barunya dititipkan lokal.
+  Future<Map<String, dynamic>> _insertRow(
+    String clientId,
+    Map<String, dynamic> payload,
+  ) async {
+    try {
+      final row = await SupabaseConfig.client
+          .from('transactions')
+          .insert({...payload, 'id': clientId})
+          .select('id')
+          .single();
+      if (newTxColumnValues(payload).isNotEmpty) {
+        await TxNewFieldStash.markColumnsMissing(false);
+        unawaited(TxNewFieldStash.flushStash());
+      }
+      return Map<String, dynamic>.from(row);
+    } on PostgrestException catch (e) {
+      if (!isMissingNewColumnError(e.code, e.message)) rethrow;
+      await TxNewFieldStash.stash(clientId, payload);
+      final row = await SupabaseConfig.client
+          .from('transactions')
+          .insert({...stripNewTxColumns(payload), 'id': clientId})
+          .select('id')
+          .single();
+      return Map<String, dynamic>.from(row);
+    }
+  }
+
   /// Insert dulu (code nullable), baru mint + update, supaya nomor TX tidak
   /// terbakar bila insert gagal (duplikat hash, RLS, dll). Celah app-mati
   /// di antaranya ditutup oleh backfillMissingCodes() tiap start.
@@ -523,8 +649,19 @@ class TransactionService {
     String? createdAt,
     String? sourcePackage,
     String? sourceHash,
+    String? title,
+    List<String>? tags,
+    String? currency,
+    double? amountOriginal,
+    double? amountTo,
+    double? fxRate,
+    double? feeAmount,
   }) async {
     if (amount <= 0) throw ArgumentError('amount harus > 0');
+    if ((feeAmount ?? 0) < 0) throw ArgumentError('feeAmount harus >= 0');
+    if (amountTo != null && amountTo <= 0) {
+      throw ArgumentError('amountTo harus > 0');
+    }
     // Id dari client (uuid): retry sinkron memakai id yang sama,
     // jadi insert yang sebenarnya sampai tidak pernah dobel (P0-2).
     final clientId = const Uuid().v4();
@@ -542,14 +679,17 @@ class TransactionService {
       sourcePackage: sourcePackage,
       sourceHash: sourceHash,
       createdBy: SupabaseConfig.client.auth.currentUser?.id,
+      title: title,
+      tags: tags,
+      currency: currency,
+      amountOriginal: amountOriginal,
+      amountTo: amountTo,
+      fxRate: fxRate,
+      feeAmount: feeAmount,
     );
     Map<String, dynamic> row;
     try {
-      row = await SupabaseConfig.client
-          .from('transactions')
-          .insert({...payload, 'id': clientId})
-          .select('id')
-          .single();
+      row = await _insertRow(clientId, payload);
     } on PostgrestException catch (e) {
       // Mode bendahara: member ditolak RLS (bukan error teknis).
       if (e.code == '42501') throw SpaceException(tr('sp_only_treasurer'));
@@ -568,9 +708,11 @@ class TransactionService {
           payload: payload,
         ),
       );
+      WalletCache.invalidate();
       return clientId;
     }
     final id = row['id'].toString();
+    WalletCache.invalidate();
     if (code != null) return id;
     try {
       final minted = await mintCode(orgId);
@@ -623,8 +765,20 @@ class TransactionService {
     String? note,
     String? date,
     String? createdAt,
+    String? title,
+    List<String>? tags,
+    String? currency,
+    double? amountOriginal,
+    double? amountTo,
+    double? fxRate,
+    double? feeAmount,
+    Set<String> clearNewFields = const {},
   }) async {
     if (amount <= 0) throw ArgumentError('amount harus > 0');
+    if ((feeAmount ?? 0) < 0) throw ArgumentError('feeAmount harus >= 0');
+    if (amountTo != null && amountTo <= 0) {
+      throw ArgumentError('amountTo harus > 0');
+    }
     final payload = txUpdatePayload(
       type: type,
       amount: amount,
@@ -634,6 +788,14 @@ class TransactionService {
       note: note,
       date: date,
       createdAt: createdAt,
+      title: title,
+      tags: tags,
+      currency: currency,
+      amountOriginal: amountOriginal,
+      amountTo: amountTo,
+      fxRate: fxRate,
+      feeAmount: feeAmount,
+      clearNewFields: clearNewFields,
     );
     await TxOutbox.load();
     if (TxOutbox.hasOpFor(id)) {
@@ -647,14 +809,19 @@ class TransactionService {
           payload: payload,
         ),
       );
+      WalletCache.invalidate();
       return;
     }
     try {
-      await SupabaseConfig.client
-          .from('transactions')
-          .update(payload)
-          .eq('id', id)
-          .eq('org_id', orgId);
+      final rows = await _updateRow(id, orgId, payload);
+      if ((rows as List).isEmpty) {
+        // Dihapus perangkat lain: jangan sukses diam-diam.
+        throw const PostgrestException(
+          message: 'transaksi tidak ditemukan di server',
+          code: 'TX_GONE',
+        );
+      }
+      WalletCache.invalidate();
     } on PostgrestException catch (e) {
       if (e.code == '42501') throw SpaceException(tr('sp_only_treasurer'));
       rethrow;
@@ -670,6 +837,38 @@ class TransactionService {
           snapshot: await _cachedSnapshot(orgId, id),
         ),
       );
+      WalletCache.invalidate();
+    }
+  }
+
+  /// Update toleran server pra-migration_40 (retry tanpa kolom baru
+  /// + titip lokal). Kembalikan baris yang kena update.
+  Future<dynamic> _updateRow(
+    String id,
+    String orgId,
+    Map<String, dynamic> payload,
+  ) async {
+    try {
+      final rows = await SupabaseConfig.client
+          .from('transactions')
+          .update(payload)
+          .eq('id', id)
+          .eq('org_id', orgId)
+          .select('id');
+      if (newTxColumnValues(payload).isNotEmpty) {
+        await TxNewFieldStash.markColumnsMissing(false);
+        unawaited(TxNewFieldStash.flushStash());
+      }
+      return rows;
+    } on PostgrestException catch (e) {
+      if (!isMissingNewColumnError(e.code, e.message)) rethrow;
+      await TxNewFieldStash.stash(id, payload);
+      return SupabaseConfig.client
+          .from('transactions')
+          .update(stripNewTxColumns(payload))
+          .eq('id', id)
+          .eq('org_id', orgId)
+          .select('id');
     }
   }
 
@@ -686,6 +885,7 @@ class TransactionService {
           snapshot: await _cachedSnapshot(orgId, id),
         ),
       );
+      WalletCache.invalidate();
       return;
     }
     try {
@@ -694,6 +894,7 @@ class TransactionService {
           .delete()
           .eq('id', id)
           .eq('org_id', orgId);
+      WalletCache.invalidate();
     } on PostgrestException catch (e) {
       if (e.code == '42501') throw SpaceException(tr('sp_only_treasurer'));
       rethrow;
@@ -708,6 +909,7 @@ class TransactionService {
           snapshot: await _cachedSnapshot(orgId, id),
         ),
       );
+      WalletCache.invalidate();
     }
   }
 }

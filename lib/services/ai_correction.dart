@@ -7,7 +7,7 @@ import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 
 // Event koreksi kartu konfirmasi AI (batch 281D tahap 1, pola
-// quick_record_correction_events Ollo): setiap user mengubah field
+// quick_record_correction_events SSR): setiap user mengubah field
 // hasil AI (tipe/jumlah/dompet/kategori/catatan) di form konfirmasi
 // sebelum menyetujui, selisihnya disimpan verbatim sebagai bahan
 // belajar. Lokal dulu (SharedPreferences), sinkron best-effort ke

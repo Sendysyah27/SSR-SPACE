@@ -76,7 +76,7 @@ final themeEffective = ValueNotifier<String>('terang');
 /// Tema gradient kartu saldo: 'navy' | 'ocean' | 'midnight' | 'steel'.
 final cardTheme = ValueNotifier<String>('navy');
 
-/// Periode tampil Beranda ala Ollo: 'day' | 'week' | 'month' | 'year' |
+/// Periode tampil Beranda ala SSR: 'day' | 'week' | 'month' | 'year' |
 /// 'calendar'. UI + state saja (belum di-wire ke pemuatan data Beranda
 /// yang tetap berbasis bulan via MonthPicker).
 final homePeriod = ValueNotifier<String>('month');
@@ -503,6 +503,8 @@ const kCurrencySymbols = <String, String>{
   'MYR': 'RM',
   'EUR': '€',
   'JPY': '¥',
+  'GBP': '£',
+  'AUD': 'A\$',
 };
 
 /// Desimal tampilan per kode.

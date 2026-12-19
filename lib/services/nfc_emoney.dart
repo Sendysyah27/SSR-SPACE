@@ -209,6 +209,8 @@ Future<void> recordNfcAdjustment({
     amount: offer.amount,
     walletId: walletId,
     category: 'Penyesuaian',
+    title: 'Penyesuaian NFC $bank •• $last4',
+    tags: const ['Penyesuaian'],
     note: 'Penyesuaian NFC $bank •• $last4',
     date: ymd(now),
   );

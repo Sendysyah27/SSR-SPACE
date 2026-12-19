@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ssr_space/widgets/tx_input_sheet.dart';
+import 'package:ssr_space/widgets/entry/ssr_entry_sheet.dart';
 
 /// +360: regresi background kucing tidak muncul karena watermark hanya
-/// ada di TxInputSheet sedangkan sheet utama OlloEntrySheet. Tes ini
+/// ada di SsrEntrySheet sedangkan sheet utama SSREntrySheet. Tes ini
 /// membuktikan widget bersama TxBgWatermark ter-render dengan aset +
 /// opacity benar di kedua tema.
 void main() {

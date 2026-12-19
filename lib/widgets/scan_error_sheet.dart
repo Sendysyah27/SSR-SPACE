@@ -6,7 +6,7 @@ import 'package:ssr_space/widgets/premium/glass_sheet.dart';
 /// Aksi pilihan user di sheet error scan (batch 284 tahap D).
 enum ScanErrorAction { retry, replace, manual }
 
-/// Sheet error scan ala Ollo: pesan error + 3 aksi — Coba Lagi (foto
+/// Sheet error scan ala SSR: pesan error + 3 aksi — Coba Lagi (foto
 /// yang sama, tanpa kamera/galeri ulang), Ganti Foto, Isi Manual.
 /// Null = sheet ditutup tanpa pilihan (pemanggil memperlakukannya
 /// seperti Isi Manual).

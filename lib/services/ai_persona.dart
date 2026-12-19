@@ -2,7 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 // Personalisasi Mang AI (batch 281C tahap 3): persona (gaya jawab),
 // instruksi kustom, nama panggilan user — meniru assistant_persona /
-// assistant_custom_instruction / assistant_user_nickname-nya Ollo.
+// assistant_custom_instruction / assistant_user_nickname-nya SSR.
 // Penyimpanan SharedPreferences (pola ai_memory.dart, fail-open),
 // disuntikkan ke blok konteks kedua mode lewat aiPersonaBlock.
 // Tanpa backend/tabel baru.

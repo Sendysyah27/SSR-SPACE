@@ -53,7 +53,7 @@ void main() {
       budgets: const [],
     );
     expect(b['app'], 'ssr-space');
-    expect(b['format'], 2);
+    expect(b['format'], 3);
     expect(jsonEncode(b), isNotNull);
   });
 
@@ -114,7 +114,7 @@ void main() {
     expect(plan.capped, isTrue);
   });
 
-  test('format 2 round-trip data lokal utuh', () {
+  test('format 3 round-trip data lokal utuh', () {
     final b = buildBackup(
       orgId: 'o1',
       orgName: 'Rumah',
@@ -140,7 +140,7 @@ void main() {
       ],
     );
     final p = parseBackup(jsonDecode(jsonEncode(b)));
-    expect(p.format, 2);
+    expect(p.format, 3);
     expect(p.goals.single['id'], 'g1');
     expect(p.debts.single['id'], 'd1');
     expect(p.bills.single['id'], 'b1');

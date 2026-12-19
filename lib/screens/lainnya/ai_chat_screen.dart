@@ -48,7 +48,7 @@ import 'package:ssr_space/theme/dribbble_tokens.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/ai_energy.dart';
-import 'package:ssr_space/widgets/tx_input_sheet.dart';
+import 'package:ssr_space/widgets/entry/ssr_entry_sheet.dart';
 import 'package:ssr_space/widgets/typewriter_text.dart';
 import 'package:ssr_space/widgets/ai_viz_card.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
@@ -196,7 +196,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   String _dataCtx = '';
 
   /// Mode chat aktif: 'catat' (parser transaksi, perilaku asli) atau
-  /// 'asisten' (analis ala Ollo, batch 281C).
+  /// 'asisten' (analis ala SSR, batch 281C).
   String _mode = 'catat';
   static const _kMode = 'ai_chat_mode';
 
@@ -1020,7 +1020,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       } catch (_) {}
     }
     if (!mounted) return;
-    final ok = await openTxInputSheet(
+    final ok = await showSsrEntrySheet(
       context,
       initialType: d.type,
       initialAmountIdr: d.amount,
@@ -1462,7 +1462,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       sourceHash: last.sourceHash,
       createdBy: last.createdBy,
     );
-    final ok = await openTxInputSheet(context, editing: edited);
+    final ok = await showSsrEntrySheet(context, editing: edited);
     if (!mounted || !ok) return;
     try {
       final rows = await TransactionService().list(last.orgId);
@@ -2428,7 +2428,7 @@ class _FeedbackRow extends StatelessWidget {
 }
 
 /// Bubble pengetikan Mode Asisten (batch 285 tahap A): indikator
-/// mengetik di dalam balon chat (pola _TypingBubble Ollo) selama
+/// mengetik di dalam balon chat (pola _TypingBubble SSR) selama
 /// menunggu jawaban Asisten. Mode Catat tidak berubah.
 class _TypingBubble extends StatefulWidget {
   const _TypingBubble({this.tryingOther = false});

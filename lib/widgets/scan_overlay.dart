@@ -119,7 +119,7 @@ class _LaserPainter extends CustomPainter {
 }
 
 /// Teks status scan berjalan (batch 284 tahap D, pola teks status
-/// Ollo): "Memindai struk…" lalu "Menganalisis…" bergantian selama
+/// SSR): "Memindai struk…" lalu "Menganalisis…" bergantian selama
 /// proses scan berjalan — tanpa animasi berat / library baru.
 class ScanStatusText extends StatefulWidget {
   final TextStyle? style;

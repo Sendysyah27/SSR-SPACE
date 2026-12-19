@@ -8,7 +8,7 @@ import 'transaction_service.dart';
 import 'wallet_service.dart';
 
 // Context builder terstruktur Mode Asisten (batch 281C tahap 2,
-// meniru AssistantContextBuilder-nya Ollo): snapshot dihitung dari
+// meniru AssistantContextBuilder-nya SSR): snapshot dihitung dari
 // service existing, dipakai untuk (1) teks konteks ke model dan
 // (2) render kartu viz — angka SELALU dari data lokal app, model
 // hanya memilih jenis viz. Tiap seksi fail-open sendiri-sendiri.

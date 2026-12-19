@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 // Teks mesin tik Mode Asisten (batch 285 tahap A, pola _TypewriterText
-// Ollo): teks balasan yang SUDAH diterima utuh dirender progresif di
+// SSR): teks balasan yang SUDAH diterima utuh dirender progresif di
 // sisi klien — tanpa perubahan protokol/server. Kecepatan stabil dan
 // adaptif: teks panjang dipercepat agar selesai <= ~2,8 detik. Ketuk
 // teks -> tampil utuh seketika. Satu Timer.periodic ringan; timer

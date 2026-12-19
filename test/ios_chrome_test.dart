@@ -871,7 +871,7 @@ void main() {
   });
 
   // Regresi fix 2026-12-15: layar tab ganda (tab + push) tidak boleh
-  // transparan saat di luar shell, dan sheet Ollo membaca dompet
+  // transparan saat di luar shell, dan sheet SSR membaca dompet
   // default pengaturan lewat resolver bersama.
   group('regresi scaffold layar ganda dan dompet default', () {
     testWidgets('BudgetsScreen di luar shell memakai scaffold solid grouped', (
@@ -1104,7 +1104,7 @@ void main() {
   // penuh tidak realistis (widget privat, VoiceNative + izin platform
   // hardcoded tanpa seam, pulsasi tak berhenti) -> logika pemisah
   // interim/final + grace stop diuji sebagai fungsi murni yang sama
-  // yang dipakai sheet dan jalur mic TxInputSheet.
+  // yang dipakai sheet dan jalur mic SsrEntrySheet.
   group('suara: caption interim/final dan grace stop', () {
     test('partial menahan interim, final menimpa jadi teks final', () {
       final c = VoiceCaptionState();

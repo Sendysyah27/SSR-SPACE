@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/services/offline_cache.dart';
 import 'package:ssr_space/services/supabase_config.dart';
+import 'package:ssr_space/services/tx_entry_logic.dart';
 
 /// P0-2 Offline tulis: outbox persisten untuk catat/edit/hapus transaksi.
 ///
@@ -189,7 +190,24 @@ SaasTransaction _txFromPayload(TxOutboxOp op) {
     sourcePackage: p['source_package']?.toString(),
     sourceHash: p['source_hash']?.toString(),
     createdBy: p['created_by']?.toString(),
+    title: p['title']?.toString(),
+    tags: _tagsFromPayload(p['tags']),
+    currency: p['currency']?.toString(),
+    amountOriginal: (p['amount_original'] as num?)?.toDouble(),
+    amountTo: (p['amount_to'] as num?)?.toDouble(),
+    fxRate: (p['fx_rate'] as num?)?.toDouble(),
+    feeAmount: (p['fee_amount'] as num?)?.toDouble(),
+    updatedAt: p['updated_at']?.toString(),
   );
+}
+
+List<String>? _tagsFromPayload(dynamic v) {
+  if (v is! List) return null;
+  final out = [
+    for (final t in v)
+      if (t != null && t.toString().trim().isNotEmpty) t.toString().trim(),
+  ];
+  return out.isEmpty ? null : out;
 }
 
 SaasTransaction _applyUpdate(SaasTransaction t, Map<String, dynamic> p) {
@@ -215,6 +233,23 @@ SaasTransaction _applyUpdate(SaasTransaction t, Map<String, dynamic> p) {
     sourcePackage: t.sourcePackage,
     sourceHash: t.sourceHash,
     createdBy: t.createdBy,
+    title: p.containsKey('title') ? p['title']?.toString() : t.title,
+    tags: p.containsKey('tags') ? _tagsFromPayload(p['tags']) : t.tags,
+    currency:
+        p.containsKey('currency') ? p['currency']?.toString() : t.currency,
+    amountOriginal: p.containsKey('amount_original')
+        ? (p['amount_original'] as num?)?.toDouble()
+        : t.amountOriginal,
+    amountTo: p.containsKey('amount_to')
+        ? (p['amount_to'] as num?)?.toDouble()
+        : t.amountTo,
+    fxRate:
+        p.containsKey('fx_rate') ? (p['fx_rate'] as num?)?.toDouble() : t.fxRate,
+    feeAmount: p.containsKey('fee_amount')
+        ? (p['fee_amount'] as num?)?.toDouble()
+        : t.feeAmount,
+    updatedAt:
+        p.containsKey('updated_at') ? p['updated_at']?.toString() : t.updatedAt,
   );
 }
 
@@ -262,24 +297,24 @@ List<SaasTransaction> applyOutboxOverlay(
 
 /// Delta saldo per dompet dari antrean (create penuh; update/delete
 /// hanya bila snapshot ada). Transfer: -sumber +tujuan.
-Map<String, double> pendingWalletDelta(List<TxOutboxOp> ops) {
+Map<String, double> pendingWalletDelta(
+  List<TxOutboxOp> ops, {
+  Map<String, String> walletCurrencies = const {},
+}) {
   final delta = <String, double>{};
-  void add(String? wallet, double v) {
-    if (wallet == null || wallet.isEmpty || v == 0) return;
-    delta[wallet] = (delta[wallet] ?? 0) + v;
-  }
-
   void applyRow(Map<String, dynamic> r, double sign) {
-    final amt = (r['amount'] as num?)?.toDouble() ?? 0;
-    switch (r['type']?.toString()) {
-      case 'in':
-        add(r['wallet_id']?.toString(), sign * amt);
-      case 'out':
-        add(r['wallet_id']?.toString(), -sign * amt);
-      case 'transfer':
-        add(r['wallet_id']?.toString(), -sign * amt);
-        add(r['to_wallet_id']?.toString(), sign * amt);
-    }
+    final legs = txWalletLegs(
+      type: (r['type'] ?? '').toString(),
+      amount: (r['amount'] as num?)?.toDouble() ?? 0,
+      walletId: r['wallet_id']?.toString(),
+      toWalletId: r['to_wallet_id']?.toString(),
+      currency: r['currency']?.toString(),
+      amountOriginal: (r['amount_original'] as num?)?.toDouble(),
+      amountTo: (r['amount_to'] as num?)?.toDouble(),
+      feeAmount: (r['fee_amount'] as num?)?.toDouble(),
+      walletCurrencies: walletCurrencies,
+    );
+    legs.forEach((id, v) => delta[id] = (delta[id] ?? 0) + sign * v);
   }
 
   for (final op in ops) {
@@ -411,6 +446,105 @@ Future<({List<TxOutboxOp> ops, bool stoppedForRetry})> runFlush(
   return (ops: current, stoppedForRetry: stopped);
 }
 
+/// Titipan nilai kolom baru (migration_40) saat server belum punya
+/// kolomnya: data inti tetap masuk server (retry tanpa kolom baru),
+/// nilai judul/tag/kurs/fee disimpan lokal per id transaksi dan
+/// didorong menyusul begitu kolom ada. Tidak ada yang hilang
+/// diam-diam; penanda [columnsMissing] bisa dibaca UI/diagnostik.
+class TxNewFieldStash {
+  static const _key = 'tx_new_fields_stash_v1';
+  static const _missingKey = 'tx_new_columns_missing';
+
+  static Future<Map<String, Map<String, dynamic>>> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_key);
+      if (raw == null || raw.isEmpty) return {};
+      final m = jsonDecode(raw);
+      if (m is! Map) return {};
+      return {
+        for (final e in m.entries)
+          if (e.value is Map)
+            e.key.toString(): Map<String, dynamic>.from(e.value as Map),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<void> _save(Map<String, Map<String, dynamic>> m) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (m.isEmpty) {
+        await prefs.remove(_key);
+      } else {
+        await prefs.setString(_key, jsonEncode(m));
+      }
+    } catch (e) {
+      debugPrint('[tx_stash] tulis titipan gagal: $e');
+    }
+  }
+
+  static Future<void> stash(String txId, Map<String, dynamic> values) async {
+    final v = newTxColumnValues(values);
+    if (v.isEmpty) return;
+    final m = await _load();
+    m[txId] = {...?m[txId], ...v};
+    await _save(m);
+    await markColumnsMissing(true);
+  }
+
+  static Future<bool> columnsMissing() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_missingKey) ?? false;
+  }
+
+  static Future<void> markColumnsMissing(bool missing) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_missingKey, missing);
+    } catch (_) {}
+  }
+
+  /// Dorong titipan ke server. Kolom masih belum ada = titipan
+  /// dipertahankan; transaksi sudah terhapus = titipan dibuang
+  /// (barisnya memang tidak ada lagi). Best-effort, tidak melempar.
+  static Future<void> flushStash() async {
+    final m = await _load();
+    if (m.isEmpty) return;
+    final done = <String>[];
+    for (final e in m.entries) {
+      try {
+        final rows = await SupabaseConfig.client
+            .from('transactions')
+            .update(e.value)
+            .eq('id', e.key)
+            .select('id');
+        // Kosong = transaksi sudah dihapus; titipan tak relevan lagi.
+        done.add(e.key);
+        if ((rows as List).isNotEmpty) {
+          await markColumnsMissing(false);
+        }
+      } on PostgrestException catch (err) {
+        if (isMissingNewColumnError(err.code, err.message)) {
+          await markColumnsMissing(true);
+          break;
+        }
+        debugPrint('[tx_stash] dorong ${e.key} gagal: $err');
+      } catch (err) {
+        debugPrint('[tx_stash] dorong ${e.key} gagal: $err');
+        break;
+      }
+    }
+    if (done.isNotEmpty) {
+      for (final id in done) {
+        m.remove(id);
+      }
+      await _save(m);
+    }
+  }
+}
+
 class TxOutbox {
   static const _key = 'tx_outbox_v1';
 
@@ -534,9 +668,13 @@ class TxOutbox {
   static Future<void> flush() async {
     if (_flushing) return;
     await load();
-    if (pendingCount == 0) return;
+    if (pendingCount == 0) {
+      await TxNewFieldStash.flushStash();
+      return;
+    }
     _flushing = true;
     try {
+      await TxNewFieldStash.flushStash();
       final result = await runFlush(_cache, _executeOnServer, onChanged: _save);
       if (result.stoppedForRetry) {
         _scheduleRetry();
@@ -546,6 +684,45 @@ class TxOutbox {
       }
     } finally {
       _flushing = false;
+    }
+  }
+
+
+  /// Insert toleran kolom baru belum ada: retry tanpa kolom baru,
+  /// nilai barunya dititipkan lokal (TxNewFieldStash).
+  static Future<void> _insertTx(
+    SupabaseClient client,
+    String txId,
+    Map<String, dynamic> payload,
+  ) async {
+    try {
+      await client.from('transactions').insert({...payload, 'id': txId});
+    } on PostgrestException catch (e) {
+      if (!isMissingNewColumnError(e.code, e.message)) rethrow;
+      await TxNewFieldStash.stash(txId, payload);
+      await client
+          .from('transactions')
+          .insert({...stripNewTxColumns(payload), 'id': txId});
+    }
+  }
+
+  static Future<dynamic> _updateTx(SupabaseClient client, TxOutboxOp op) async {
+    try {
+      return await client
+          .from('transactions')
+          .update(op.payload)
+          .eq('id', op.txId)
+          .eq('org_id', op.orgId)
+          .select('id');
+    } on PostgrestException catch (e) {
+      if (!isMissingNewColumnError(e.code, e.message)) rethrow;
+      await TxNewFieldStash.stash(op.txId, op.payload);
+      return client
+          .from('transactions')
+          .update(stripNewTxColumns(op.payload))
+          .eq('id', op.txId)
+          .eq('org_id', op.orgId)
+          .select('id');
     }
   }
 
@@ -566,10 +743,7 @@ class TxOutbox {
             return;
           }
           try {
-            await client.from('transactions').insert({
-              ...op.payload,
-              'id': op.txId,
-            });
+            await _insertTx(client, op.txId, op.payload);
           } on PostgrestException catch (e) {
             if (e.code == '23505') {
               // Konflik unik: id sama (sudah masuk) atau source_hash
@@ -617,12 +791,7 @@ class TxOutbox {
             }
           }
         case TxOpKind.update:
-          final rows = await client
-              .from('transactions')
-              .update(op.payload)
-              .eq('id', op.txId)
-              .eq('org_id', op.orgId)
-              .select('id');
+          final rows = await _updateTx(client, op);
           markOnline();
           if ((rows as List).isEmpty) {
             // Baris sudah tidak ada di server (dihapus perangkat lain):

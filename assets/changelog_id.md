@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.41+361
+
+1. Sheet catat transaksi kini satu tampilan yang sama dari semua pintu: tombol catat, widget Keluar/Masuk, edit transaksi, scan struk, suara, dan mode tamu.
+2. Transfer antar dompet beda mata uang kini mencatat nominal yang diterima dompet tujuan apa adanya, plus biaya admin terpisah: dompet asal keluar nominal + biaya, dompet tujuan terima utuh.
+3. Judul dan tag transaksi kini tersimpan rapi, terpisah dari catatan.
+
+## What's new in 2.88.41+361
+
+1. The record-transaction sheet is now one shared screen from every entry point: the record button, the Out/In widgets, editing a transaction, receipt scan, voice, and guest mode.
+2. Transfers between wallets in different currencies now record the exact amount the destination wallet receives, plus a separate admin fee: the source wallet pays amount + fee, the destination receives in full.
+3. Transaction titles and tags are now stored neatly, separate from the note.
+
 ## Yang baru di 2.88.40+360
 
 1. Background kucing di sheet catat transaksi kini benar-benar tampil di belakang nominal dan tombol angka.
@@ -43,12 +55,3 @@
 1. The home-screen widgets are denser: the 7-day spending chart is taller and the numbers are bigger, so there is less empty space.
 2. A saved e-money card now automatically selects its linked wallet when checked again, and tapping Save card no longer removes the link.
 3. Reading Indonesian e-money cards is hardened: it only reads the balance and history (never changes the card balance), and the wallet link survives a failed read.
-
-## Yang baru di 2.88.36+356
-
-1. Grafik keluar 7 hari di widget kini batangnya lebih gemuk dan font widget lebih besar, jadi lebih mudah dibaca sekilas.
-
-## What's new in 2.88.36+356
-
-1. The 7-day spending chart in the widgets now has fatter bars and larger widget fonts, so it reads better at a glance.
-

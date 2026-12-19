@@ -107,9 +107,9 @@ class ReportsScreenState extends State<ReportsScreen> {
 
   Future<void> reload() => _load();
 
-  /// Buka detail transaksi ala Ollo; muat ulang bila ada perubahan.
+  /// Buka detail transaksi ala SSR; muat ulang bila ada perubahan.
   Future<void> _openTxDetail(SaasTransaction tx) async {
-    if (await showOlloTxDetailSheet(context, tx) && mounted) _load();
+    if (await showSsrTxDetailSheet(context, tx) && mounted) _load();
   }
 
   Future<void> _load() async {

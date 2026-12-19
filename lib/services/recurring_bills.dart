@@ -7,7 +7,7 @@ import 'package:uuid/uuid.dart';
 /// Disimpan di prefs `recurring_bills` sebagai list JSON (maks 30):
 /// id, label, amount (minor IDR), category, walletId, period
 /// (`weekly`/`monthly`), anchorDay, nextDue (YYYY-MM-DD), active.
-/// Insert hasil = baris `transactions` normal via TxInputSheet (prefill).
+/// Insert hasil = baris `transactions` normal via SsrEntrySheet (prefill).
 const maxBills = 30;
 
 class RecurringBill {

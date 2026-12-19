@@ -7,11 +7,11 @@ import 'package:ssr_space/widgets/nav_tile.dart';
 import 'package:ssr_space/widgets/premium/glass_sheet.dart';
 
 /// Mode input dari tombol + : live / scan OCR / scan vision / voice.
-enum TxInputMode { live, scanManual, scanVision, voice }
+enum SsrEntryMode { live, scanManual, scanVision, voice }
 
 /// Bottom sheet pilih mode. Null = batal.
-Future<TxInputMode?> showInputModeSheet(BuildContext context) {
-  return showGlassSheet<TxInputMode>(
+Future<SsrEntryMode?> showSsrInputModeSheet(BuildContext context) {
+  return showGlassSheet<SsrEntryMode>(
     context: context,
     useSafeArea: true,
     builder: (ctx) => GlassSheetScaffold(
@@ -48,7 +48,7 @@ Future<TxInputMode?> showInputModeSheet(BuildContext context) {
               icon: AppIcons.add,
               title: tr('mode_live'),
               subtitle: tr('mode_live_s'),
-              onTap: () => Navigator.pop(ctx, TxInputMode.live),
+              onTap: () => Navigator.pop(ctx, SsrEntryMode.live),
               ),
             ),
             const SizedBox(height: SsrSpace.sm),
@@ -65,7 +65,7 @@ Future<TxInputMode?> showInputModeSheet(BuildContext context) {
               icon: AppIcons.scan,
               title: tr('mode_scan'),
               subtitle: tr('mode_scan_s'),
-              onTap: () => Navigator.pop(ctx, TxInputMode.scanManual),
+              onTap: () => Navigator.pop(ctx, SsrEntryMode.scanManual),
               ),
             ),
             const SizedBox(height: SsrSpace.sm),
@@ -82,7 +82,7 @@ Future<TxInputMode?> showInputModeSheet(BuildContext context) {
               icon: AppIcons.autoBadge,
               title: tr('mode_vision'),
               subtitle: tr('mode_vision_s'),
-              onTap: () => Navigator.pop(ctx, TxInputMode.scanVision),
+              onTap: () => Navigator.pop(ctx, SsrEntryMode.scanVision),
               ),
             ),
             const SizedBox(height: SsrSpace.sm),
@@ -99,7 +99,7 @@ Future<TxInputMode?> showInputModeSheet(BuildContext context) {
               icon: AppIcons.voice,
               title: tr('mode_voice'),
               subtitle: tr('mode_voice_s'),
-              onTap: () => Navigator.pop(ctx, TxInputMode.voice),
+              onTap: () => Navigator.pop(ctx, SsrEntryMode.voice),
               ),
             ),
           ],

@@ -4,7 +4,7 @@ import 'dart:math' as math;
 // Ketik cepat: "makan siang 35rb" -> transaksi terstruktur.
 //
 // File SENGAJA tanpa import flutter supaya bisa diverifikasi via `dart`
-// murni di Termux. UI (TxInputSheet) hanya memanggil parseQuickInput;
+// murni di Termux. UI (SsrEntrySheet) hanya memanggil parseQuickInput;
 // validasi akhir tetap di TransactionService saat simpan.
 
 /// Hasil urai ketik cepat (semua nominal dalam IDR).

@@ -3,7 +3,7 @@ import 'package:ssr_space/services/app_config_service.dart';
 import 'package:ssr_space/services/plan_limits.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 
-// Badge entry AI Scan (batch 284 tahap D, pola badge Ollo): sisa
+// Badge entry AI Scan (batch 284 tahap D, pola badge SSR): sisa
 // kuota AI dari check_quota server (angka) + label promo dari
 // app_config kunci 'ai_promo' (seed migration_29). Semua fail-open:
 // gagal / data asing -> badge null (tidak tampil), tak pernah blokir.

@@ -10,8 +10,9 @@ import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/ai_energy.dart';
-import 'package:ssr_space/widgets/entry/ollo_entry_sheet.dart';
+import 'package:ssr_space/widgets/entry/ssr_entry_sheet.dart';
 import 'package:ssr_space/widgets/entry/voice_listening_sheet.dart';
+import 'package:ssr_space/widgets/entry/ssr_entry_save.dart';
 
 /// Hasil urai suara menjadi draft transaksi (nominal dalam IDR).
 /// Adapter tipis di atas [QuickInput]: tak bikin model duplikat, hanya
@@ -42,22 +43,33 @@ class VoiceDraft {
   });
 }
 
-/// Alur suara gaya Ollo: listening -> draft review -> simpan.
+/// Alur suara gaya SSR: listening -> draft review -> simpan.
 /// true bila tersimpan (pemanggil boleh muat ulang).
-Future<bool> openOlloVoiceFlow(BuildContext context) async {
+Future<bool> openSsrVoiceFlow(BuildContext context) async {
   // +339 satu sheet berkesinambungan: suara -> proses -> draft
   // glass morph di sheet yang sama, tanpa tutup-buka.
   final result = await showVoiceFlowSheet(context);
   if (result == null || !context.mounted) return false;
   final (action, draft) = result;
   if (action == 'edit' && draft != null) {
-    await showOlloEntrySheet(context, initialDraft: draft);
+    await showSsrEntrySheet(
+      context,
+      initialPrefill: SsrEntryPrefill(
+        amountIdr: draft.amount,
+        type: draft.type,
+        category: draft.category,
+        walletName: draft.walletName,
+        title: draft.title,
+        note: draft.note,
+        dateTime: draft.dateTime,
+      ),
+    );
     return true;
   }
   return action == 'saved';
 }
 
-/// Layar "Draft Siap" gaya Ollo: ringkasan hasil tangkapan suara +
+/// Layar "Draft Siap" gaya SSR: ringkasan hasil tangkapan suara +
 /// tombol Edit (buka entry sheet prefilled) & Simpan (jalur simpan tunggal).
 /// true bila tersimpan.
 Future<bool> showVoiceDraftSheet(BuildContext context, VoiceDraft draft) async {
@@ -82,7 +94,18 @@ Future<bool> showVoiceDraftSheet(BuildContext context, VoiceDraft draft) async {
     ),
   );
   if (edited && context.mounted) {
-    await showOlloEntrySheet(context, initialDraft: draft);
+    await showSsrEntrySheet(
+      context,
+      initialPrefill: SsrEntryPrefill(
+        amountIdr: draft.amount,
+        type: draft.type,
+        category: draft.category,
+        walletName: draft.walletName,
+        title: draft.title,
+        note: draft.note,
+        dateTime: draft.dateTime,
+      ),
+    );
     return true;
   }
   return saved;
@@ -148,7 +171,7 @@ class _VoiceDraftBodyState extends State<VoiceDraftBody> {
       err = tr('vc_error');
     } else {
       final d = widget.draft;
-      err = await persistOlloTx(
+      err = await persistSsrTx(
         orgId: orgId,
         type: d.type,
         amountIdr: d.amount,

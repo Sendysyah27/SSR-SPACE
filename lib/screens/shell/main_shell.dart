@@ -28,7 +28,7 @@ import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 import 'package:ssr_space/widgets/tx_detail_sheet.dart';
-import 'package:ssr_space/widgets/entry/ollo_entry_sheet.dart';
+import 'package:ssr_space/widgets/entry/ssr_entry_sheet.dart';
 import 'package:ssr_space/widgets/entry/voice_draft_sheet.dart';
 import 'package:ssr_space/widgets/entry/ocr_scan_sheet.dart';
 import 'package:ssr_space/screens/auth/lock_screen.dart';
@@ -175,7 +175,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       final map = <String, String>{};
       for (final gw in store.wallets()) {
         map[gw.id] = byName[gw.name.toLowerCase()] ??
-            await WalletService().create(orgId, gw.name, gw.type);
+            await WalletService()
+                .create(orgId, gw.name, gw.type, currency: gw.currency);
       }
       var moved = 0;
       final ordered = [...pending]
@@ -191,6 +192,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           note: t.note,
           date: t.date,
           createdAt: t.createdAt,
+          title: t.title,
+          tags: t.tags,
+          currency: t.currency,
+          amountOriginal: t.amountOriginal,
+          amountTo: t.amountTo,
+          fxRate: t.fxRate,
+          feeAmount: t.feeAmount,
         );
         await store.markMigrated(t.id);
         moved++;
@@ -469,25 +477,25 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
   }
 
-  /// FAB '+' tengah: buka sheet "Aksi Cepat" gaya Ollo berisi 4 pintasan.
-  /// - Tambah Transaksi -> entry sheet Ollo.
-  /// - Scan Struk -> entry sheet Ollo + langsung picu scan struk.
-  /// - Asisten Suara -> alur voice gaya Ollo (listening -> draft -> simpan).
+  /// FAB '+' tengah: buka sheet "Aksi Cepat" gaya SSR berisi 4 pintasan.
+  /// - Tambah Transaksi -> entry sheet SSR.
+  /// - Scan Struk -> entry sheet SSR + langsung picu scan struk.
+  /// - Asisten Suara -> alur voice gaya SSR (listening -> draft -> simpan).
   /// - Chat AI -> route Mang AI (_openMangAi).
   Future<void> _openQuickActions() async {
     final act = await _showQuickActionsSheet();
     if (act == null || !mounted) return;
     switch (act) {
       case _QuickAction.addTx:
-        // Nilai balik showOlloEntrySheet sengaja diabaikan agar aman
+        // Nilai balik showSsrEntrySheet sengaja diabaikan agar aman
         // terhadap signature apapun dari TASK A; muat ulang selalu.
-        await showOlloEntrySheet(context);
+        await showSsrEntrySheet(context);
         if (mounted) _reloadAll();
         break;
       case _QuickAction.scan:
-        // Sheet Ollo sudah punya tombol kamera; autoScan langsung
+        // Sheet SSR sudah punya tombol kamera; autoScan langsung
         // membuka dialog sumber lalu scan (logika existing _scan).
-        await showOlloEntrySheet(context, autoScan: true);
+        await showSsrEntrySheet(context, autoScan: true);
         if (mounted) _reloadAll();
         break;
       case _QuickAction.ocr:
@@ -495,7 +503,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         if (await openOcrFlow(context) && mounted) _reloadAll();
         break;
       case _QuickAction.voice:
-        if (await openOlloVoiceFlow(context) && mounted) _reloadAll();
+        if (await openSsrVoiceFlow(context) && mounted) _reloadAll();
         break;
       case _QuickAction.chat:
         await _openMangAi();
@@ -653,7 +661,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     children: [
                       BerandaScreen(
                         key: berandaKey,
-                        onCatat: () => _select(1),
+                        onCatat: () {
+                          unawaited(() async {
+                            await showSsrEntrySheet(context);
+                            if (mounted) _reloadAll();
+                          }());
+                        },
                         onBudget: () => _select(2),
                         onLaporan: () => _select(3),
                         onProfil: _openProfil,

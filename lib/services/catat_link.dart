@@ -19,7 +19,7 @@ const catatQuickEntryHost = 'quick-entry';
 const catatNfcHost = 'nfc-scan';
 
 /// Aksi catat cepat yang dikenal. Nilai out/in/transfer sengaja sama
-/// dengan initialType openTxInputSheet existing.
+/// dengan initialType showSsrEntrySheet existing.
 const catatActionVoice = 'voice';
 const catatActionScan = 'scan';
 const catatActionOut = 'out';

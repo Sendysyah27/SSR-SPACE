@@ -244,9 +244,8 @@ void main() {
   test('clay terpasang di semua permukaan ikon kategori', () {
     for (final path in [
       'lib/widgets/tx_row.dart',
-      'lib/widgets/tx_input_sheet.dart',
+      'lib/widgets/entry/parts/ssr_category_row.dart',
       'lib/widgets/restyle/transaction_item.dart',
-      'lib/widgets/entry/ollo_entry_sheet.dart',
       'lib/widgets/entry/voice_draft_sheet.dart',
       'lib/screens/lainnya/categories_screen.dart',
       'lib/screens/lainnya/goals_screen.dart',

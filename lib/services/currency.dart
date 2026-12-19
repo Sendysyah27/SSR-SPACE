@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/services/app_settings.dart';
+import 'package:ssr_space/services/tx_entry_logic.dart';
 
 const _kRates = 'fx_rates_json';
 const _kRatesAt = 'fx_rates_at';
@@ -33,6 +34,8 @@ class CurrencyService {
   }
 
   /// Ambil kurs terbaru (gratis, tanpa kunci). Gagal = pakai cache.
+  /// Daftar kode = kCurrencySymbols (8, sama dengan picker/dompet:
+  /// GBP/AUD ikut ter-refresh sejak tahap 1 entry sheet).
   static Future<bool> refresh() async {
     try {
       final client = HttpClient();
@@ -62,7 +65,9 @@ class CurrencyService {
     }
   }
 
-  /// Konversi nominal IDR ke mata uang aktif.
+  /// Konversi nominal IDR ke mata uang aktif. TAMPILAN saja:
+  /// kurs hilang jatuh ke angka IDR apa adanya; jalur simpan
+  /// pakai [convertStrict]/[toIdrStrict] yang gagal eksplisit.
   static double convert(num idrAmount) {
     final code = currencyCode.value;
     if (code == 'IDR') return idrAmount.toDouble();
@@ -71,7 +76,8 @@ class CurrencyService {
     return idrAmount.toDouble() * r;
   }
 
-  /// Kembalikan input mata uang aktif ke IDR untuk disimpan.
+  /// Kembalikan input mata uang aktif ke IDR. Warisan tampilan/
+  /// pratinjau; simpan transaksi pakai [toIdrStrict].
   static double toIdr(num displayed) {
     final code = currencyCode.value;
     if (code == 'IDR') return displayed.toDouble();
@@ -79,6 +85,24 @@ class CurrencyService {
     if (r == null || r == 0) return displayed.toDouble();
     return displayed.toDouble() / r;
   }
+
+  /// True bila kurs [code] tersedia (IDR selalu true).
+  static bool hasRate(String code) =>
+      fxRateIdrPerUnit(code, rates) != null;
+
+  /// Konversi ketat antar mata uang: null bila kurs hilang.
+  /// Jalur simpan/input WAJIB pakai ini (atau [toIdrStrict]) dan
+  /// menampilkan peringatan — kurs hilang tidak pernah dianggap IDR.
+  static double? convertStrict(num amount, String from, String to) =>
+      convertCurrencyStrict(amount.toDouble(), from, to, rates);
+
+  /// Input mata uang [code] -> IDR ketat; null bila kurs hilang.
+  static double? toIdrStrict(num displayed, String code) =>
+      convertCurrencyStrict(displayed.toDouble(), code, 'IDR', rates);
+
+  /// IDR per 1 unit [code] untuk disimpan sebagai fx_rate; null
+  /// bila kurs hilang.
+  static double? fxRateFor(String code) => fxRateIdrPerUnit(code, rates);
 
   /// Format nominal IDR ke mata uang + simbol aktif. Grup ribuan IDR
   /// ikut pengaturan format angka ('id' vs 'us'); non-IDR tetap en_US.

@@ -1,5 +1,5 @@
 // Kosakata state bernama Mode Asisten (batch 285 tahap D, pola state
-// eksplisit Ollo): petakan [AiFailure] dari panggilan chat ke nama
+// eksplisit SSR): petakan [AiFailure] dari panggilan chat ke nama
 // state yang punya kartu UI ramah. Murni (testable), tanpa import
 // Flutter — cocok untuk `flutter test`.
 

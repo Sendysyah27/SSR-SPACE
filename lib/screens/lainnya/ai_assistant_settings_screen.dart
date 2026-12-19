@@ -11,7 +11,7 @@ import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/widgets/nav_tile.dart';
 
 // Layar Pengaturan Asisten khusus (batch 285 tahap D, pola route
-// /ai-assistant/settings Ollo): mengumpulkan personalisasi + izin
+// /ai-assistant/settings SSR): mengumpulkan personalisasi + izin
 // akses data + ringkasan memori yang sebelumnya tersebar di sheet
 // Memori AI ke satu layar, dibuka dari header Mode Asisten. Kunci
 // prefs TIDAK berubah (tanpa migrasi data).

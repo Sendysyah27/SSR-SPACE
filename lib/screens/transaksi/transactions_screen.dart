@@ -22,7 +22,7 @@ import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 import 'package:ssr_space/widgets/state_views.dart';
 import 'package:ssr_space/widgets/tx_day_slivers.dart';
-import 'package:ssr_space/widgets/tx_input_sheet.dart';
+import 'package:ssr_space/widgets/entry/ssr_entry_sheet.dart';
 import 'package:ssr_space/widgets/restyle/transaction_item.dart';
 import 'package:ssr_space/widgets/section_card.dart';
 import 'package:ssr_space/widgets/tx_detail_sheet.dart';
@@ -34,7 +34,7 @@ String txHistoryTitle(String m) {
   return tr('tx_history').replaceFirst('{m}', label);
 }
 
-/// Layar Transaksi = riwayat premium. Input pindah ke [TxInputSheet]
+/// Layar Transaksi = riwayat premium. Input pindah ke [SsrEntrySheet]
 /// lewat tombol + tengah navbar / aksi + AppBar / ketuk baris (edit).
 class TransactionsScreen extends StatefulWidget {
   final String? initialMonth;
@@ -212,12 +212,12 @@ class TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   Future<void> _openAdd() async {
-    if (await openTxInputSheet(context)) await _load();
+    if (await showSsrEntrySheet(context)) await _load();
   }
 
   Future<void> _openEdit(SaasTransaction t) async {
-    // Buka detail ala Ollo dulu (Edit/Hapus di dalam); muat ulang bila berubah.
-    if (await showOlloTxDetailSheet(context, t)) await _load();
+    // Buka detail ala SSR dulu (Edit/Hapus di dalam); muat ulang bila berubah.
+    if (await showSsrTxDetailSheet(context, t)) await _load();
   }
 
   void _onMonthChanged(String m) {

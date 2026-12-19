@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:ssr_space/models/transaction.dart';
-import 'package:ssr_space/widgets/tx_input_sheet.dart';
+import 'package:ssr_space/widgets/entry/ssr_entry_sheet.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/theme/app_icons.dart';
-import 'package:ssr_space/services/transaction_service.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
@@ -14,6 +13,10 @@ import 'package:ssr_space/widgets/premium/glass_sheet.dart';
 import 'package:ssr_space/widgets/premium/premium_button.dart';
 import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/services/receipt_scan_parse.dart';
+import 'package:ssr_space/services/tx_entry_logic.dart';
+import 'package:ssr_space/services/guest_store.dart';
+import 'package:ssr_space/widgets/entry/parts/ssr_entry_dialogs.dart';
+import 'package:ssr_space/widgets/entry/ssr_entry_save.dart';
 
 /// Detail transaksi read-only dari ketuk notif tersimpan.
 /// Kembalikan true bila user pilih Lihat di Transaksi.
@@ -186,7 +189,7 @@ class _TxDetailSheet extends StatelessWidget {
 /// Kembalikan true bila ada perubahan (edit tersimpan / dihapus) agar
 /// pemanggil bisa muat ulang. Fungsi lama [showTxDetailSheet] (jalur
 /// notif) tidak diubah.
-Future<bool> showOlloTxDetailSheet(
+Future<bool> showSsrTxDetailSheet(
   BuildContext context,
   SaasTransaction tx,
 ) async {
@@ -198,35 +201,35 @@ Future<bool> showOlloTxDetailSheet(
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     showDragHandle: false,
-    builder: (_) => _OlloTxDetailSheet(
+    builder: (_) => _SsrTxDetailSheet(
       tx: tx,
       onChanged: () => changed = true,
       onEdit: () => doEdit = true,
     ),
   );
   if (doEdit && context.mounted) {
-    final saved = await openTxInputSheet(context, editing: tx);
+    final saved = await showSsrEntrySheet(context, editing: tx);
     return saved || changed;
   }
   return changed;
 }
 
-class _OlloTxDetailSheet extends StatefulWidget {
+class _SsrTxDetailSheet extends StatefulWidget {
   final SaasTransaction tx;
   final VoidCallback onChanged;
   final VoidCallback onEdit;
 
-  const _OlloTxDetailSheet({
+  const _SsrTxDetailSheet({
     required this.tx,
     required this.onChanged,
     required this.onEdit,
   });
 
   @override
-  State<_OlloTxDetailSheet> createState() => _OlloTxDetailSheetState();
+  State<_SsrTxDetailSheet> createState() => _SsrTxDetailSheetState();
 }
 
-class _OlloTxDetailSheetState extends State<_OlloTxDetailSheet> {
+class _SsrTxDetailSheetState extends State<_SsrTxDetailSheet> {
   bool _deleting = false;
   String? _err;
   Map<String, String> _walletNames = const {};
@@ -272,50 +275,45 @@ class _OlloTxDetailSheetState extends State<_OlloTxDetailSheet> {
     return tr('txd_idr_out');
   }
 
-  /// Judul: segmen pertama catatan ("judul · catatan"), fallback kategori.
+  /// Judul: kolom title; data lama format bakar diurai hanya pola
+  /// yakin (parseLegacyNote); fallback kategori.
   String _title() {
-    final note = tx.note?.trim() ?? '';
-    if (note.isNotEmpty) {
-      final first = note.split('·').first.trim();
-      if (first.isNotEmpty) return first;
-    }
+    final t = tx.title?.trim() ?? '';
+    if (t.isNotEmpty) return t;
+    final legacy = parseLegacyNote(tx.note).title;
+    if (legacy != null && legacy.isNotEmpty) return legacy;
     final cat = tx.category?.trim() ?? '';
     if (cat.isNotEmpty) return cat;
     return '-';
   }
 
+  List<String> _tags() =>
+      tx.tags ?? parseLegacyNote(tx.note).tags;
+
   Future<void> _delete() async {
     if (_deleting) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('tx_del_title')),
-        content: Text(tr('tx_del_body')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(tr('cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(tr('tx_delete')),
-          ),
-        ],
-      ),
+    final ok = await showSsrDeleteConfirm(
+      context,
+      name: _title(),
+      amountLabel: amt(tx.amount),
+      walletName: _walletNames[tx.walletId] ?? '-',
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
     setState(() {
       _deleting = true;
       _err = null;
     });
     try {
-      final orgId = await activeOrgId();
-      if (orgId.isNotEmpty) {
-        await TransactionService().delete(tx.id, orgId);
-      }
+      var orgId = await activeOrgId();
+      if (orgId.isEmpty && await guestModeActive()) orgId = guestOrgId;
+      if (orgId.isEmpty) throw Exception(tr('entry_no_org'));
+      final err = await deleteSsrTx(orgId: orgId, txId: tx.id);
+      if (err != null) throw Exception(err);
       if (!mounted) return;
       widget.onChanged();
       Navigator.of(context).pop();
+      showSsrDeletedUndo(messenger, orgId: orgId, tx: tx);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -441,6 +439,24 @@ class _OlloTxDetailSheetState extends State<_OlloTxDetailSheet> {
                     (tx.category?.isEmpty ?? true) ? '-' : tx.category!,
                   ),
                   _row(scheme, tr('tx_f_wallet'), walletName),
+                  if (tx.toWalletId != null)
+                    _row(
+                      scheme,
+                      tr('td_towallet'),
+                      _walletNames[tx.toWalletId] ?? '…',
+                    ),
+                  if (_tags().isNotEmpty)
+                    _row(scheme, tr('txd_tags'), _tags().join(', ')),
+                  if (tx.amountOriginal != null && tx.currency != null)
+                    _row(
+                      scheme,
+                      tr('txd_original'),
+                      '${tx.amountOriginal} ${tx.currency}',
+                    ),
+                  if (tx.amountTo != null)
+                    _row(scheme, tr('txd_amount_to'), '${tx.amountTo}'),
+                  if ((tx.feeAmount ?? 0) > 0)
+                    _row(scheme, tr('txd_fee'), '${tx.feeAmount}'),
                   _row(scheme, tr('tx_f_date'), dateStr.isEmpty ? '-' : dateStr),
                   _row(scheme, tr('txd_time'), timeStr.isEmpty ? '-' : timeStr),
                   _row(

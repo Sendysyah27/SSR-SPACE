@@ -64,7 +64,7 @@ import 'package:ssr_space/widgets/drib_card.dart';
 import 'package:ssr_space/widgets/skeletons.dart';
 import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 import 'package:ssr_space/widgets/state_views.dart';
-import 'package:ssr_space/widgets/tx_input_sheet.dart';
+import 'package:ssr_space/widgets/entry/ssr_entry_sheet.dart';
 import 'package:ssr_space/widgets/status_chip.dart';
 import 'package:ssr_space/widgets/tx_row.dart';
 import 'package:ssr_space/widgets/tx_detail_sheet.dart';
@@ -493,9 +493,9 @@ class BerandaScreenState extends State<BerandaScreen> {
     }
   }
 
-  /// Buka detail transaksi ala Ollo; muat ulang bila ada perubahan.
+  /// Buka detail transaksi ala SSR; muat ulang bila ada perubahan.
   Future<void> _openTxDetail(SaasTransaction tx) async {
-    if (await showOlloTxDetailSheet(context, tx) && mounted) {
+    if (await showSsrTxDetailSheet(context, tx) && mounted) {
       _load(force: true);
     }
   }
@@ -1526,7 +1526,7 @@ class BerandaScreenState extends State<BerandaScreen> {
   /// (nominal master tagihan; nominal asli ada di baris transaksi)
   /// lalu majukan periode.
   Future<void> _recordBill(RecurringBill bill) async {
-    final ok = await openTxInputSheet(
+    final ok = await showSsrEntrySheet(
       context,
       initialType: 'out',
       initialAmountIdr: bill.amount,
@@ -2316,7 +2316,7 @@ class BerandaScreenState extends State<BerandaScreen> {
 }
 
 /// Kartu calm streak: 8 dot minggu, tanpa angka tanpa api.
-/// Tab periode ala Ollo: pill Day/Week/Month/Year/Calendar di atas kartu
+/// Tab periode ala SSR: pill Day/Week/Month/Year/Calendar di atas kartu
 /// saldo. State via [homePeriod] (prefs 'home_period'); ketuk pill
 /// selain Kalender = setHomePeriod (BerandaScreenState mendengar
 /// perubahan itu lalu muat ulang). Ketuk Kalender = buka pemilih
@@ -2453,7 +2453,7 @@ class _PeriodPills extends StatelessWidget {
 
 
 /// Sheet daftar transaksi (ringkasan hari ini / pemasukan & pengeluaran
-/// bulan ini). Tap item -> detail ala Ollo.
+/// bulan ini). Tap item -> detail ala SSR.
 class _TxListSheet extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -2549,7 +2549,7 @@ class _TxListSheet extends StatelessWidget {
   }
 }
 
-/// Menu 4 ikon pastel ala Ollo di bawah kartu saldo: Anggaran, Berulang,
+/// Menu 4 ikon pastel ala SSR di bawah kartu saldo: Anggaran, Berulang,
 /// Target, Tagihan. Tap -> layar yang sudah ada (tanpa logika baru).
 /// Pemetaan: Anggaran->BudgetsScreen, Berulang->RecurringBillsScreen,
 /// Target->GoalsScreen, Tagihan->SubscriptionsScreen (layar tagihan khusus
@@ -3689,7 +3689,7 @@ class _ReminderCard extends StatelessWidget {
   final List<RecurringBill> bills;
   final VoidCallback onTap;
 
-  /// Latar chip pastel - palet yang sama dengan menu 4 ikon Ollo
+  /// Latar chip pastel - palet yang sama dengan menu 4 ikon SSR
   /// (tanpa ungu/indigo, konsisten dengan design tokens).
   static const _chipBg = <Color>[
     Color(0xFFF3F3F3),

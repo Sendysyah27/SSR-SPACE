@@ -7,7 +7,7 @@ import 'ai_pii.dart';
 import 'supabase_config.dart';
 
 // Umpan balik jawaban Mode Asisten (batch 285 tahap B, pola feedback
-// Ollo): rating 👍 (1) / 👎 (-1) per balasan Asisten. Lokal dulu
+// SSR): rating 👍 (1) / 👎 (-1) per balasan Asisten. Lokal dulu
 // (SharedPreferences, pola ai_correction.dart): arsip + antrean sinkron
 // best-effort ke tabel ai_assistant_feedback (migration_30 — apply via
 // dashboard; selama belum apply, insert gagal senyap dan antrean

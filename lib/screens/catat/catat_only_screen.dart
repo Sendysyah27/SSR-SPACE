@@ -8,8 +8,7 @@ import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/screens/lainnya/nfc_cards_screen.dart';
-import 'package:ssr_space/widgets/entry/ollo_entry_sheet.dart';
-import 'package:ssr_space/widgets/tx_input_sheet.dart';
+import 'package:ssr_space/widgets/entry/ssr_entry_sheet.dart';
 import 'package:ssr_space/widgets/entry/voice_draft_sheet.dart';
 
 /// Mode catat tanpa PIN (+353, verdict Sendy 19 Des 04:36 WIB).
@@ -62,13 +61,13 @@ class _CatatOnlyScreenState extends State<CatatOnlyScreen> {
     }
     if (!mounted) return;
     // +355: form/alur existing dipakai ulang persis — Keluar/Masuk/
-    // transfer = openTxInputSheet yang sama dengan tombol widget
+    // transfer = showSsrEntrySheet yang sama dengan tombol widget
     // sebelumnya, NFC = NfcCardsScreen(autoScan) yang sama.
     switch (widget.action) {
       case catatActionVoice:
-        await openOlloVoiceFlow(context);
+        await openSsrVoiceFlow(context);
       case catatActionScan:
-        await showOlloEntrySheet(context, autoScan: true);
+        await showSsrEntrySheet(context, autoScan: true);
       case catatActionNfc:
         await Navigator.of(context).push(
           MaterialPageRoute(
@@ -76,7 +75,7 @@ class _CatatOnlyScreenState extends State<CatatOnlyScreen> {
           ),
         );
       default: // out | in | transfer
-        await openTxInputSheet(context, initialType: widget.action);
+        await showSsrEntrySheet(context, initialType: widget.action);
     }
     if (!mounted) return;
     // Beri jeda singkat agar snackbar hasil simpan sempat terbaca,

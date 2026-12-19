@@ -3,10 +3,10 @@ import 'package:ssr_space/services/receipt_parse.dart';
 import 'package:ssr_space/services/receipt_scan_parse.dart';
 
 // NoteBuilder catatan scan terstruktur (batch 284 tahap C, pola
-// AiScanNoteBuilder + AiScanNoteSettings Ollo): catatan hasil scan
+// AiScanNoteBuilder + AiScanNoteSettings SSR): catatan hasil scan
 // disusun dari potongan yang URUTANNYA bisa diatur user, plus nama
 // pemilik untuk struk transfer. Preferensi di SharedPreferences dengan
-// nama kunci sejajar Ollo. Semua IO fail-open: gagal baca -> bawaan
+// nama kunci sejajar SSR. Semua IO fail-open: gagal baca -> bawaan
 // (fitur menyala, urutan default, tanpa nama pemilik).
 
 /// Kunci potongan catatan yang dikenal builder.
@@ -102,7 +102,7 @@ Future<void> saveAiScanNoteSettings(AiScanNoteSettings s) async {
 /// MURNI: susun catatan dari potongan sesuai [order]. Potongan yang
 /// datanya kosong dilewati. Potongan pemilik hanya tampil bila
 /// [ownerName] terisi DAN namanya benar-benar muncul di [sourceText]
-/// (teks struk, tak sensitif huruf) — pola nama pemilik Ollo.
+/// (teks struk, tak sensitif huruf) — pola nama pemilik SSR.
 String buildAiScanNote({
   required List<String> order,
   String? merchant,

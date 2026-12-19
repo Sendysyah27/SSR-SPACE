@@ -1,10 +1,10 @@
 /// Backup JSON penuh + rencana restore. Murni Dart.
-/// Format 2 (2.88.10+330): {app:'ssr-space', format:2, exportedAt,
-/// org:{id,name}, wallets, transactions, budgets,
-/// local:{goals, debts, bills, billPayments, splits}}.
-/// Format 1 (lama, tanpa local) tetap bisa di-restore. App lama
-/// menolak format 2 dengan BackupInvalid('bad-version') — gagal
-/// jujur, bukan korup diam-diam.
+/// Format 3 (fondasi entry sheet): format 2 + field transaksi baru
+/// (title/tags/currency/amount_original/amount_to/fx_rate/
+/// fee_amount/updated_at) + mata uang dompet ikut restore.
+/// Format 1 dan 2 tetap bisa di-restore. App lama menolak format
+/// lebih baru dengan BackupInvalid('bad-version') — gagal jujur,
+/// bukan membuang field baru diam-diam.
 class BackupInvalid implements Exception {
   /// bad-root | bad-app | bad-version
   final String reason;
@@ -14,7 +14,7 @@ class BackupInvalid implements Exception {
 }
 
 /// Format backup yang ditulis versi ini.
-const backupFormat = 2;
+const backupFormat = 3;
 
 /// Maks transaksi per backup/restore. Naik dari 2.000 (P1-6): ekspor
 /// dan restore berchunk dengan progres, jadi batas ini hanya rem
@@ -100,7 +100,7 @@ class ParsedBackup {
   int get localCount =>
       goals.length + debts.length + bills.length + splits.length;
 
-  /// Rakit ulang jadi map file backup format 2.
+  /// Rakit ulang jadi map file backup format terkini.
   Map<String, dynamic> toBackupMap({DateTime? now}) => buildBackup(
         orgId: orgId,
         orgName: orgName,
@@ -136,13 +136,13 @@ List<Map<String, dynamic>> _localList(dynamic local, String key) {
 }
 
 /// Validasi ketat: root/app/format salah → lempar (fail-closed).
-/// Format 1 dan 2 diterima; format lebih baru ditolak jujur.
+/// Format 1, 2, dan 3 diterima; format lebih baru ditolak jujur.
 ParsedBackup parseBackup(dynamic raw) {
   if (raw is! Map) throw const BackupInvalid('bad-root');
   final m = Map<String, dynamic>.from(raw);
   if (m['app'] != 'ssr-space') throw const BackupInvalid('bad-app');
   final format = m['format'];
-  if (format != 1 && format != 2) {
+  if (format != 1 && format != 2 && format != 3) {
     throw const BackupInvalid('bad-version');
   }
   final org = m['org'];
@@ -228,8 +228,13 @@ class RestorePlan {
   /// Nama dompet hilang -> type (untuk dibuat). Key = nama asli.
   final Map<String, String> missingWallets;
 
+  /// Nama dompet hilang -> mata uang (format 3; lama = IDR).
+  final Map<String, String> missingWalletCurrencies;
+
   /// Baris tx siap insert: {backup_id, type, amount, wallet_name,
-  /// to_wallet_name, category, note, date, created_at}.
+  /// to_wallet_name, category, note, date, created_at} + field baru
+  /// format 3 bila ada (title/tags/currency/amount_original/
+  /// amount_to/fx_rate/fee_amount).
   /// to_wallet_name '' = tak ada. backup_id = id transaksi asal
   /// (untuk dedup restore ulang; '' bila tak ada).
   final List<Map<String, dynamic>> ready;
@@ -246,6 +251,7 @@ class RestorePlan {
   const RestorePlan({
     required this.walletMap,
     required this.missingWallets,
+    this.missingWalletCurrencies = const {},
     required this.ready,
     required this.skipped,
     required this.cappedCount,
@@ -269,21 +275,27 @@ RestorePlan planRestore({
   };
   final backupName = <String, String>{};
   final backupType = <String, String>{};
+  final backupCurrency = <String, String>{};
   for (final w in backupWallets) {
     final id = (w['id'] ?? '').toString();
     final name = (w['name'] ?? '').toString().trim();
     if (id.isEmpty || name.isEmpty) continue;
     backupName[id] = name;
     backupType[name] = (w['type'] ?? 'cash').toString();
+    final cur = (w['currency'] ?? 'IDR').toString().trim().toUpperCase();
+    backupCurrency[name] = cur.isEmpty ? 'IDR' : cur;
   }
   final walletMap = <String, String>{};
   final missingWallets = <String, String>{};
+  final missingWalletCurrencies = <String, String>{};
   for (final entry in backupName.entries) {
     final hit = liveByName[entry.value.toLowerCase()];
     if (hit != null && hit.isNotEmpty) {
       walletMap[entry.key] = hit;
     } else {
       missingWallets[entry.value] = backupType[entry.value] ?? 'cash';
+      missingWalletCurrencies[entry.value] =
+          backupCurrency[entry.value] ?? 'IDR';
     }
   }
   String? nameOf(String backupId) => backupName[backupId];
@@ -329,11 +341,27 @@ RestorePlan planRestore({
       'note': (t['note'] ?? '').toString(),
       'date': (t['date'] ?? '').toString(),
       'created_at': (t['created_at'] ?? '').toString(),
+      // Field baru format 3: diteruskan apa adanya bila ada,
+      // tidak pernah dibuang diam-diam.
+      if (t['title'] != null) 'title': t['title'].toString(),
+      if (t['tags'] is List)
+        'tags': [
+          for (final tag in t['tags'] as List) tag.toString(),
+        ],
+      if (t['currency'] != null) 'currency': t['currency'].toString(),
+      if (t['amount_original'] is num)
+        'amount_original': (t['amount_original'] as num).toDouble(),
+      if (t['amount_to'] is num)
+        'amount_to': (t['amount_to'] as num).toDouble(),
+      if (t['fx_rate'] is num) 'fx_rate': (t['fx_rate'] as num).toDouble(),
+      if (t['fee_amount'] is num)
+        'fee_amount': (t['fee_amount'] as num).toDouble(),
     });
   }
   return RestorePlan(
     walletMap: walletMap,
     missingWallets: missingWallets,
+    missingWalletCurrencies: missingWalletCurrencies,
     ready: ready,
     skipped: skipped,
     cappedCount: cappedCount,

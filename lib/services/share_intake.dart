@@ -17,9 +17,8 @@ import 'package:ssr_space/services/receipt_scan_service.dart';
 import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
-import 'package:ssr_space/widgets/entry/ollo_entry_sheet.dart';
+import 'package:ssr_space/widgets/entry/ssr_entry_sheet.dart';
 import 'package:ssr_space/widgets/entry/voice_draft_sheet.dart';
-import 'package:ssr_space/widgets/tx_input_sheet.dart';
 
 // Deep-link quick-entry + share-gambar intake (Fase 2 widget suite).
 //
@@ -494,7 +493,7 @@ class ShareIntake {
     if (_busy || !context.mounted) return false;
     _busy = true;
     try {
-      return await openTxInputSheet(context, initialType: type);
+      return await showSsrEntrySheet(context, initialType: type);
     } catch (_) {
       return false;
     } finally {
@@ -503,7 +502,7 @@ class ShareIntake {
   }
 
   /// Buka mode catat cepat: suara = alur asisten suara existing
-  /// (openOlloVoiceFlow, rekaman-saja +336), scan = entry sheet
+  /// (openSsrVoiceFlow, rekaman-saja +336), scan = entry sheet
   /// existing dengan autoScan (dialog sumber -> scan struk).
   /// Persis pemanggilan tombol Aksi Cepat di MainShell.
   static Future<bool> _openCatat(
@@ -515,10 +514,9 @@ class ShareIntake {
     try {
       switch (action) {
         case catatActionVoice:
-          return await openOlloVoiceFlow(context);
+          return await openSsrVoiceFlow(context);
         case catatActionScan:
-          await showOlloEntrySheet(context, autoScan: true);
-          return true;
+          return await showSsrEntrySheet(context, autoScan: true);
         case catatActionNfc:
           await Navigator.of(context).push(
             MaterialPageRoute(
@@ -527,7 +525,7 @@ class ShareIntake {
           );
           return true;
         default: // out | in | transfer (+355)
-          return await openTxInputSheet(context, initialType: action);
+          return await showSsrEntrySheet(context, initialType: action);
       }
     } catch (_) {
       return false;
@@ -588,7 +586,7 @@ class ShareIntake {
       }
       final hasAmount = data.amount != null && data.amount! > 0;
       final note = receiptNote(data);
-      final ok = await openTxInputSheet(
+      final ok = await showSsrEntrySheet(
         context,
         initialType: 'out',
         initialAmountIdr: hasAmount ? data.amount : null,

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/models/wallet.dart';
+import 'package:ssr_space/services/tx_entry_logic.dart';
 
 /// Mode tamu (P0-3 Pintu masuk): coba dulu tanpa daftar. Data guest
 /// HANYA di perangkat ini (prefs JSON), tidak menyentuh Supabase/RLS.
@@ -70,12 +71,14 @@ class GuestStore {
         ]),
       );
 
-  Future<Wallet> addWallet(String name, String type) async {
+  Future<Wallet> addWallet(String name, String type,
+      {String currency = 'IDR'}) async {
     final w = Wallet(
       id: const Uuid().v4(),
       orgId: guestOrgId,
       name: name.trim(),
       type: type,
+      currency: currency.toUpperCase(),
     );
     await _saveWallets([...wallets(), w]);
     return w;
@@ -115,6 +118,13 @@ class GuestStore {
     String? note,
     String? date,
     String? createdAt,
+    String? title,
+    List<String>? tags,
+    String? currency,
+    double? amountOriginal,
+    double? amountTo,
+    double? fxRate,
+    double? feeAmount,
   }) async {
     final id = const Uuid().v4();
     final tx = SaasTransaction(
@@ -128,6 +138,13 @@ class GuestStore {
       note: note,
       date: date,
       createdAt: createdAt ?? DateTime.now().toIso8601String(),
+      title: title,
+      tags: sanitizeTags(tags),
+      currency: currency?.toUpperCase(),
+      amountOriginal: amountOriginal,
+      amountTo: amountTo,
+      fxRate: fxRate,
+      feeAmount: feeAmount,
     );
     await _saveTx([tx, ...transactions()]);
     return id;
@@ -143,11 +160,23 @@ class GuestStore {
     String? note,
     String? date,
     String? createdAt,
+    String? title,
+    List<String>? tags,
+    String? currency,
+    double? amountOriginal,
+    double? amountTo,
+    double? fxRate,
+    double? feeAmount,
+    Set<String> clearNewFields = const {},
   }) async {
     final txs = transactions();
     final i = txs.indexWhere((t) => t.id == id);
     if (i < 0) return;
     final old = txs[i];
+    // Null = pertahankan nilai lama; kosongkan eksplisit lewat
+    // clearNewFields (nama kolom), sama seperti jalur server.
+    T? keep<T>(T? v, T? oldV, String key) =>
+        clearNewFields.contains(key) ? null : (v ?? oldV);
     txs[i] = SaasTransaction(
       id: id,
       orgId: guestOrgId,
@@ -159,6 +188,15 @@ class GuestStore {
       note: note,
       date: date ?? old.date,
       createdAt: createdAt ?? old.createdAt,
+      title: keep(title, old.title, 'title'),
+      tags: keep(sanitizeTags(tags), old.tags, 'tags'),
+      currency: keep(currency?.toUpperCase(), old.currency, 'currency'),
+      amountOriginal:
+          keep(amountOriginal, old.amountOriginal, 'amount_original'),
+      amountTo: keep(amountTo, old.amountTo, 'amount_to'),
+      fxRate: keep(fxRate, old.fxRate, 'fx_rate'),
+      feeAmount: keep(feeAmount, old.feeAmount, 'fee_amount'),
+      updatedAt: DateTime.now().toIso8601String(),
     );
     await _saveTx(txs);
   }
@@ -166,22 +204,25 @@ class GuestStore {
   Future<void> delete(String id) async =>
       _saveTx(transactions().where((t) => t.id != id).toList());
 
-  /// Saldo per dompet guest (murni dari daftar lokal).
+  /// Saldo per dompet guest (kaki bersama txWalletLegs: fee +
+  /// nominal terima beda mata uang ikut dihitung).
   Map<String, double> balances() {
-    final out = <String, double>{for (final w in wallets()) w.id: 0};
+    final ws = wallets();
+    final out = <String, double>{for (final w in ws) w.id: 0};
+    final currencies = {for (final w in ws) w.id: w.currency};
     for (final t in transactions()) {
-      if (t.type == 'in' && t.walletId != null) {
-        out[t.walletId!] = (out[t.walletId!] ?? 0) + t.amount;
-      } else if (t.type == 'out' && t.walletId != null) {
-        out[t.walletId!] = (out[t.walletId!] ?? 0) - t.amount;
-      } else if (t.type == 'transfer') {
-        if (t.walletId != null) {
-          out[t.walletId!] = (out[t.walletId!] ?? 0) - t.amount;
-        }
-        if (t.toWalletId != null) {
-          out[t.toWalletId!] = (out[t.toWalletId!] ?? 0) + t.amount;
-        }
-      }
+      final legs = txWalletLegs(
+        type: t.type,
+        amount: t.amount,
+        walletId: t.walletId,
+        toWalletId: t.toWalletId,
+        currency: t.currency,
+        amountOriginal: t.amountOriginal,
+        amountTo: t.amountTo,
+        feeAmount: t.feeAmount,
+        walletCurrencies: currencies,
+      );
+      legs.forEach((id, v) => out[id] = (out[id] ?? 0) + v);
     }
     return out;
   }

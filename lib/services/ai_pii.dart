@@ -1,4 +1,4 @@
-// PiiMasker (batch 281D tahap 4, pola Ollo): masking nomor sensitif
+// PiiMasker (batch 281D tahap 4, pola SSR): masking nomor sensitif
 // di SISI KLIEN sebelum teks dikirim ke Edge Function. Menjaga
 // false-positive nominal: angka transaksi (termasuk format titik
 // ribuan & nominal miliaran 10-12 digit tanpa konteks kartu/rekening)

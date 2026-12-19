@@ -128,7 +128,7 @@ Future<ReceiptData> scanReceiptBytes(List<int> bytes) async {
         }
       } catch (_) {}
       // Batch 284 tahap E: kill switch pipeline bbox via app_config
-      // 'scan_ocr_bbox' (pola uses_bbox_pipeline Ollo): config '0'
+      // 'scan_ocr_bbox' (pola uses_bbox_pipeline SSR): config '0'
       // mematikan rekonstruksi bbox -> fallback teks datar, tanpa
       // rilis app. Default MENYALA; gagal baca config = menyala.
       final useBbox = await _scanBboxEnabled();

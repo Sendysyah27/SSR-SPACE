@@ -7,7 +7,7 @@ import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 
 // Memori alias merchant (batch 281D tahap 2, pola user_merchant_aliases
-// Ollo): teks merchant/catatan yang berulang dipetakan ke kategori +
+// SSR): teks merchant/catatan yang berulang dipetakan ke kategori +
 // dompet final pilihan user. Alias terisi dari pencatatan terkonfirmasi
 // (nilai final, termasuk hasil koreksi kartu) lalu disuntikkan sebagai
 // hint kuat ke prompt Mode Catat. Lokal dulu (SharedPreferences),
@@ -16,7 +16,7 @@ import 'package:ssr_space/utils/org_prefs.dart';
 
 const _kMerchantAliases = 'ai_merchant_aliases';
 
-/// Batas simpan lokal (soft-limit purge ala Ollo).
+/// Batas simpan lokal (soft-limit purge ala SSR).
 const merchantAliasCap = 100;
 
 /// Ambang kemiripan trigram untuk pencocokan mirip.
