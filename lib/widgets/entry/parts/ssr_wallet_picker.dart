@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/services/wallet_usage.dart';
-import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/currency.dart';
 import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/utils/strings.dart';
@@ -55,28 +54,22 @@ class SsrWalletRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final dark = scheme.brightness == Brightness.dark;
     final w = wallet;
-    return Material(
-      color: dark ? Ind.fillD : Ind.fillL,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
+    return DecoratedBox(
+      decoration: ssrFieldDecoration(
+        context,
+        active: selected,
+        error: error,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: error
-                  ? scheme.error
-                  : selected
-                      ? scheme.onSurface
-                      : Colors.transparent,
-              width: selected || error ? 1.5 : 1,
-            ),
-          ),
           child: Row(
             children: [
               if (w != null) ...[
@@ -138,6 +131,7 @@ class SsrWalletRow extends StatelessWidget {
                 const SsrEntryIcon('chevron', size: 20),
             ],
           ),
+        ),
         ),
       ),
     );

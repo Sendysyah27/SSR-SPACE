@@ -46,6 +46,43 @@ class SsrEntryIcon extends StatelessWidget {
   }
 }
 
+/// Dekorasi kotak field sheet: SATU warna permukaan (fill tema),
+/// hairline border + bayangan lembut satu bahasa visual monokrom
+/// premium SSR-SPACE (radius kartu, tanpa aksen warna). Field di
+/// dalamnya WAJIB `filled: false` + border none — tema input
+/// mengecat fill translusen kedua di atasnya (dua tone abu,
+/// laporan Sendy 19 Des 2026) dan focusedBorder tema menggambar
+/// kotak dalam. Fokus ditandai border luar [active], bukan kotak
+/// kedua di dalam.
+BoxDecoration ssrFieldDecoration(
+  BuildContext context, {
+  bool active = false,
+  bool error = false,
+  double radius = SsrRadius.card,
+}) {
+  final scheme = Theme.of(context).colorScheme;
+  final dark = scheme.brightness == Brightness.dark;
+  return BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    color: dark ? Ind.fillD : Ind.fillL,
+    border: Border.all(
+      color: error
+          ? scheme.error
+          : active
+              ? scheme.onSurface
+              : scheme.outlineVariant.withValues(alpha: 0.55),
+      width: active || error ? 1.5 : 1,
+    ),
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black.withValues(alpha: dark ? 0.22 : 0.045),
+        blurRadius: 14,
+        offset: const Offset(0, 5),
+      ),
+    ],
+  );
+}
+
 /// Watermark logo D (kucing tidur ekor sangat pendek) di belakang
 /// konten sheet. Opacity 0.15/0.17 dipertahankan dari +360; lebar
 /// maks 300dp (spek §1). Anak pertama Stack, tak menerima sentuhan.

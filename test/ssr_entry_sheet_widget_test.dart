@@ -3,7 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/models/wallet.dart';
+import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/widgets/entry/parts/ssr_category_picker.dart';
+import 'package:ssr_space/widgets/entry/parts/ssr_category_row.dart';
+import 'package:ssr_space/widgets/entry/parts/ssr_entry_header.dart';
+import 'package:ssr_space/widgets/premium/glass_sheet.dart';
 import 'package:ssr_space/widgets/entry/ssr_entry_sheet.dart';
 
 final _wallets = [
@@ -381,4 +385,134 @@ void main() {
     await tester.pump();
     expect(find.text('Hobi'), findsOneWidget);
   });
+
+  // +363: field satu warna permukaan. Tema app mengecat fill
+  // translusen + focusedBorder; field di dalam kotak wajib
+  // filled:false + border none supaya tidak dua tone abu/kotak
+  // dalam (SS Sendy 19 Des 19:33).
+  testWidgets('field sheet satu warna: tanpa fill/border tema di dalam',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(412, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      home: Scaffold(
+        body: SsrEntrySheet(
+          orgId: 'o1',
+          wallets: _wallets,
+          balances: _balances,
+        ),
+      ),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final fields = tester.widgetList<TextField>(find.byType(TextField));
+    expect(fields.length, greaterThanOrEqualTo(3),
+        reason: 'quick type + judul + catatan');
+    for (final f in fields) {
+      expect(f.decoration?.filled, isFalse,
+          reason: 'field tidak boleh mengecat warna kedua di dalam kotak');
+      expect(f.decoration?.enabledBorder, InputBorder.none);
+      expect(f.decoration?.focusedBorder, InputBorder.none);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  // +363: chevron Choose Category persis di tengah tile-nya
+  // (aset glyph juga sudah di-recenter di kanvasnya).
+  testWidgets('chevron pilih kategori center pada tile', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      home: Scaffold(
+        body: SsrCategoryRow(
+          categories: const ['Belanja'],
+          category: 'Belanja',
+          subcategory: '',
+          subOptions: const [],
+          tags: const [],
+          tagLabels: const [],
+          tileSize: 56,
+          onCategory: (_) {},
+          onSubcategory: (_) {},
+          onTagToggle: (_) {},
+          onOpenPicker: () {},
+          onAddTag: () {},
+        ),
+      ),
+    ));
+    await tester.pump();
+    final icon = find.byType(SsrEntryIcon).last;
+    final tile = find.ancestor(of: icon, matching: find.byType(Container)).first;
+    final iconCenter = tester.getCenter(icon);
+    final tileCenter = tester.getCenter(tile);
+    expect((iconCenter.dx - tileCenter.dx).abs(), lessThan(0.6));
+    expect((iconCenter.dy - tileCenter.dy).abs(), lessThan(0.6));
+    expect(tester.takeException(), isNull);
+  });
+
+  // +363: dialog scan 5 tombol panjang muat di dalam kotak di
+  // 320/412 + font 1.3x, tidak tembus keluar/terpotong.
+  for (final (w, scale) in [(320.0, 1.0), (412.0, 1.0), (320.0, 1.3)]) {
+    testWidgets('dialog scan muat di dalam kotak ${w}dp font $scale',
+        (tester) async {
+      tester.view.physicalSize = Size(w, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light(),
+        home: MediaQuery(
+          data: MediaQueryData(
+            size: Size(w, 800),
+            textScaler: TextScaler.linear(scale),
+          ),
+          child: Scaffold(
+            body: Builder(
+              builder: (ctx) => Center(
+                child: ElevatedButton(
+                  onPressed: () => showGlassDialog<void>(
+                    context: ctx,
+                    title: const Text('Scan receipt'),
+                    content: const Text(
+                        'Photo read by AI directly, no OCR.'),
+                    actions: [
+                      for (final label in [
+                        'AI scan · Camera',
+                        'AI scan · Gallery',
+                        'OCR scan (on device) · Camera',
+                        'OCR scan (on device) · Gallery',
+                        'Saved drafts',
+                      ])
+                        TextButton(
+                          onPressed: () {},
+                          child: Text(label),
+                        ),
+                    ],
+                  ),
+                  child: const Text('Buka'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('Buka'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull,
+          reason: 'overflow dialog di ${w}dp font $scale');
+      final dialogRect = tester.getRect(find.byType(Dialog));
+      for (final label in [
+        'AI scan · Camera',
+        'OCR scan (on device) · Gallery',
+        'Saved drafts',
+      ]) {
+        final r = tester.getRect(find.text(label));
+        expect(r.left, greaterThanOrEqualTo(dialogRect.left),
+            reason: '$label keluar kiri kotak');
+        expect(r.right, lessThanOrEqualTo(dialogRect.right),
+            reason: '$label tembus kanan kotak');
+      }
+    });
+  }
 }

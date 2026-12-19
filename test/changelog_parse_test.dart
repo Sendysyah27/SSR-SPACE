@@ -72,11 +72,11 @@ Versi terpasang: 1.0.0.
     expect(
       vs.map((e) => e.version),
       [
+        '2.88.43+363',
         '2.88.42+362',
         '2.88.41+361',
         '2.88.40+360',
         '2.88.39+359',
-        '2.88.38+358',
               ],
     );
     expect(vs.every((e) => e.items.isNotEmpty), isTrue);

@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.43+363
+
+1. Kotak isian di sheet catat transaksi kini satu warna permukaan yang rapi dan premium: Ketik cepat, Judul, Catatan, tanggal, dan dompet tidak lagi bertumpuk dua tone abu, dengan garis tepi halus dan bayangan lembut yang konsisten.
+2. Ikon panah tombol Pilih Kategori kini pas di tengah tombolnya.
+3. Dialog Scan struk kini semua tombolnya muat rapi di dalam kotak dialog, tidak lagi keluar atau terpotong di tepi layar.
+
+## What's new in 2.88.43+363
+
+1. Input boxes in the record-transaction sheet now use one clean premium surface color: Quick type, Title, Note, date, and wallet no longer stack two grey tones, with a consistent hairline border and soft shadow.
+2. The chevron icon on the Choose Category button now sits exactly in the center of its button.
+3. The Scan receipt dialog now keeps all of its buttons neatly inside the dialog box, no longer spilling out or getting cut off at the screen edge.
+
 ## Yang baru di 2.88.42+362
 
 1. Keyboard di sheet catat transaksi tidak mental lagi: ketuk Judul, Catatan, Ketik cepat, Tag, atau kategori teks bebas, keyboard muncul dan tetap tampil sampai selesai mengetik, dengan tombol Simpan tetap terlihat di atas keyboard.
@@ -42,14 +54,3 @@
 1. The mascot logo on the PIN screen now sits exactly in the middle, between the top of the screen and the security label below it.
 2. The cat background on the record-transaction sheet is now clearly visible, still soft behind the numbers and buttons.
 
-## Yang baru di 2.88.38+358
-
-1. Catatan perubahan dan roadmap dirapihkan sampai versi terbaru. Catatan perubahan kini menampilkan 5 versi terakhir saja, dan roadmap menampilkan 5 item teratas: yang sedang dikerjakan lebih dulu.
-2. Layar pembuka kini memakai logo maskot kucing medali SSR SPACE, layar PIN memakai logo maskot SSR SPACE di bagian atas, dan sheet catat transaksi kini punya background logo maskot yang lembut.
-3. Ringkasan rilis sebelumnya: widget Hari Ini, Budget, dan Saldo kini tampil dengan data asli di layar utama; widget Catat Cepat baru untuk Bicara (asisten suara) dan Scan Struk; keduanya tampil melayang di atas layar utama tanpa PIN, sementara aplikasi utama tetap terkunci PIN.
-
-## What's new in 2.88.38+358
-
-1. The changelog and roadmap are tidied up to the latest version. The changelog now shows only the last 5 versions, and the roadmap shows its top 5 items, with work in progress first.
-2. The opening screen now uses the SSR SPACE cat-medallion mascot logo, the PIN screen shows the SSR SPACE mascot logo at the top, and the record-transaction sheet now has a soft mascot-logo background.
-3. Recap of earlier releases: the Today, Budget, and Balance widgets now show real data on the home screen; the new Quick Record widget covers Speak (voice assistant) and Scan Receipt; both open as an overlay above the launcher without a PIN, while the main app stays PIN-locked.

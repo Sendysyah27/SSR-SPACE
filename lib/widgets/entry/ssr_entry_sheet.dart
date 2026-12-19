@@ -1614,18 +1614,10 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
     bool active = false,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final dark = scheme.brightness == Brightness.dark;
     final box = Container(
       constraints: const BoxConstraints(minHeight: 56),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        color: dark ? Ind.fillD : Ind.fillL,
-        border: Border.all(
-          color: active ? scheme.onSurface : Colors.transparent,
-          width: active ? 1.5 : 1,
-        ),
-      ),
+      decoration: ssrFieldDecoration(context, active: active),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -1656,7 +1648,10 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
         controller: _titleC,
         focusNode: _titleFocus,
         decoration: InputDecoration(
+          filled: false,
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
           isDense: true,
           hintText: tr('entry_title_hint'),
           contentPadding: const EdgeInsets.symmetric(vertical: 4),
@@ -1715,7 +1710,10 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
         maxLines: 3,
         minLines: 1,
         decoration: InputDecoration(
+          filled: false,
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
           isDense: true,
           hintText: tr('entry_note_hint'),
           contentPadding: const EdgeInsets.symmetric(vertical: 4),

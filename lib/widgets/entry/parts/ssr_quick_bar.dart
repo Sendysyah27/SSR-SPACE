@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/entry/parts/ssr_entry_header.dart';
 
@@ -26,16 +25,12 @@ class SsrQuickBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final dark = scheme.brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(99),
-            color: dark ? Ind.fillD : Ind.fillL,
-          ),
+          decoration: ssrFieldDecoration(context, radius: 99),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
             controller: controller,
@@ -43,7 +38,10 @@ class SsrQuickBar extends StatelessWidget {
             onChanged: onChanged,
             textInputAction: TextInputAction.done,
             decoration: InputDecoration(
+              filled: false,
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
               hintText: tr('entry_quick_hint'),
               hintStyle: TextStyle(color: scheme.onSurfaceVariant),
               contentPadding: const EdgeInsets.symmetric(vertical: 14),

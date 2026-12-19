@@ -133,6 +133,12 @@ Future<T?> showGlassDialog<T>({
   return showDialog<T>(
     context: context,
     builder: (ctx) => Dialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SsrRadius.hero),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.55),
+        ),
+      ),
       // BUG C fix: Dialog bawaan sudah opak (surface solid ikut tema).
       insetPadding: const EdgeInsets.symmetric(
         horizontal: GlassSpace.lg,
@@ -155,14 +161,41 @@ Future<T?> showGlassDialog<T>({
             ),
             if (actions.isNotEmpty) ...[
               const SizedBox(height: GlassSpace.md),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  for (var i = 0; i < actions.length; i++) ...[
-                    if (i > 0) const SizedBox(width: GlassSpace.sm),
-                    actions[i],
-                  ],
-                ],
+              // Wrap, bukan Row: aksi panjang/banyak (dialog scan
+              // struk 5 tombol) tidak boleh tembus keluar kotak
+              // dialog di lebar/font berapa pun — turun baris rapi
+              // rata kanan. Tombol pill satu warna permukaan,
+              // bahasa visual sama dengan field sheet.
+              TextButtonTheme(
+                data: TextButtonThemeData(
+                  style: TextButton.styleFrom(
+                    backgroundColor: theme.brightness == Brightness.dark
+                        ? Ind.fillD
+                        : Ind.fillL,
+                    foregroundColor: theme.colorScheme.onSurface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(99),
+                      side: BorderSide(
+                        color: theme.colorScheme.outlineVariant
+                            .withValues(alpha: 0.55),
+                      ),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: GlassSpace.sm,
+                  runSpacing: GlassSpace.sm,
+                  children: actions,
+                ),
               ),
             ],
           ],

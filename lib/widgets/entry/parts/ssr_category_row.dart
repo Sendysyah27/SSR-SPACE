@@ -33,6 +33,11 @@ class SsrEntryChip extends StatelessWidget {
           color: selected
               ? scheme.onSurface
               : (dark ? Ind.fillD : Ind.fillL),
+          border: Border.all(
+            color: selected
+                ? scheme.onSurface
+                : scheme.outlineVariant.withValues(alpha: 0.55),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -254,11 +259,9 @@ class SsrCategoryRow extends StatelessWidget {
                         Container(
                           width: tileSize,
                           height: tileSize,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(17),
-                            border: Border.all(
-                              color: scheme.outlineVariant,
-                            ),
+                          decoration: ssrFieldDecoration(
+                            context,
+                            radius: 17,
                           ),
                           child: const Center(
                             child: SsrEntryIcon('chevron', size: 24),
