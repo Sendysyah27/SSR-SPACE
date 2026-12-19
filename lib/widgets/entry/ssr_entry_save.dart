@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/services/budget_alert_notify.dart';
 import 'package:ssr_space/services/currency.dart';
 import 'package:ssr_space/services/guest_store.dart';
