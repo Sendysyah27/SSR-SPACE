@@ -1331,19 +1331,21 @@ jobs:
 
           # +353: chart masih terbalik di HP Sendy walau layout_gravity
           # bottom per bar (MIUI mengabaikannya). Fix struktural tanpa
-          # bergantung gravity: tiap bar = kolom vertikal 28dp berisi
+          # bergantung gravity: tiap bar = kolom vertikal 44dp berisi
           # spacer weight 1 di atas + bar di bawah; spacer mendorong
-          # bar ke baseline bawah secara fisik.
+          # bar ke baseline bawah secara fisik. +356 (Sendy: chart
+          # kurang padat + font widget disesuaikan): batang 11dp,
+          # kolom chart 100dp, font widget Ledger dinaikkan.
           bars_xml = '\n'.join(
-              '                    <LinearLayout android:layout_width="6dp"'
-              ' android:layout_height="28dp" android:layout_marginEnd="3dp"'
+              '                    <LinearLayout android:layout_width="11dp"'
+              ' android:layout_height="44dp" android:layout_marginEnd="3dp"'
               ' android:orientation="vertical">'
               '<LinearLayout android:layout_width="match_parent"'
               ' android:layout_height="0dp" android:layout_weight="1" />'
               '<TextView android:id="@+id/wg_bar%d"'
               ' android:layout_width="match_parent"'
               ' android:layout_height="wrap_content"'
-              ' android:minHeight="4dp"'
+              ' android:minHeight="6dp"'
               ' android:text="" android:textSize="1sp"'
               ' android:includeFontPadding="false"'
               ' android:background="@drawable/widget_bar_off_light" />'
@@ -1360,7 +1362,7 @@ jobs:
               android:paddingTop="10dp" android:paddingBottom="10dp"
               android:background="@drawable/widget_bg_light">
               <LinearLayout android:layout_width="match_parent"
-                  android:layout_height="30dp" android:orientation="horizontal"
+                  android:layout_height="34dp" android:orientation="horizontal"
                   android:gravity="center_vertical">
                   <LinearLayout android:layout_width="0dp"
                       android:layout_height="wrap_content"
@@ -1368,18 +1370,18 @@ jobs:
                       <TextView android:id="@+id/wg_wordmark"
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
-                          android:text="SSR SPACE" android:textSize="11sp"
+                          android:text="SSR SPACE" android:textSize="12sp"
                           android:textStyle="bold" android:letterSpacing="0.18"
                           android:textColor="#000000" android:maxLines="1" />
                       <TextView android:id="@+id/wg_date"
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
-                          android:text="—" android:textSize="10sp"
+                          android:text="—" android:textSize="11sp"
                           android:textColor="#525252" android:maxLines="1"
                           android:ellipsize="end" />
                   </LinearLayout>
                   <ImageView android:id="@+id/wg_cat"
-                      android:layout_width="30dp" android:layout_height="30dp"
+                      android:layout_width="34dp" android:layout_height="34dp"
                       android:padding="3dp"
                       android:background="@drawable/widget_cat_bg"
                       android:src="@drawable/ssr_widget_cat"
@@ -1399,21 +1401,21 @@ jobs:
                       <TextView android:id="@+id/wg_primary_label"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
-                          android:text="__P_LABEL__" android:textSize="9sp"
+                          android:text="__P_LABEL__" android:textSize="10sp"
                           android:textStyle="bold" android:letterSpacing="0.14"
                           android:textColor="#737373" android:maxLines="1"
                           android:ellipsize="end" />
                       <TextView android:id="@+id/wg_primary_value"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
-                          android:text="—" android:textSize="22sp"
+                          android:text="—" android:textSize="24sp"
                           android:textStyle="bold" android:textColor="#000000"
                           android:maxLines="1" android:ellipsize="end" />
                       <TextView android:id="@+id/wg_primary_meta"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
                           android:text="Buka app untuk memuat"
-                          android:textSize="11sp" android:textColor="#525252"
+                          android:textSize="12sp" android:textColor="#525252"
                           android:maxLines="1" android:ellipsize="end" />
                   </LinearLayout>
                   <LinearLayout android:id="@+id/wg_divider"
@@ -1427,13 +1429,13 @@ jobs:
                       <TextView android:id="@+id/wg_right1_label"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
-                          android:text="__R1_LABEL__" android:textSize="9sp"
+                          android:text="__R1_LABEL__" android:textSize="10sp"
                           android:textStyle="bold" android:letterSpacing="0.12"
                           android:textColor="#737373" android:maxLines="1" />
                       <TextView android:id="@+id/wg_right1_value"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
-                          android:text="—" android:textSize="14sp"
+                          android:text="—" android:textSize="16sp"
                           android:textStyle="bold" android:textColor="#000000"
                           android:maxLines="1" android:ellipsize="end" />
                       <LinearLayout android:layout_width="match_parent"
@@ -1441,13 +1443,13 @@ jobs:
                       <TextView android:id="@+id/wg_right2_label"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
-                          android:text="__R2_LABEL__" android:textSize="9sp"
+                          android:text="__R2_LABEL__" android:textSize="10sp"
                           android:textStyle="bold" android:letterSpacing="0.12"
                           android:textColor="#737373" android:maxLines="1" />
                       <TextView android:id="@+id/wg_right2_value"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
-                          android:text="—" android:textSize="14sp"
+                          android:text="—" android:textSize="16sp"
                           android:textStyle="bold" android:textColor="#000000"
                           android:maxLines="1" android:ellipsize="end" />
                   </LinearLayout>
@@ -1456,11 +1458,11 @@ jobs:
                   android:layout_height="wrap_content"
                   android:layout_marginTop="6dp" android:orientation="horizontal"
                   android:gravity="bottom">
-                  <LinearLayout android:layout_width="76dp"
+                  <LinearLayout android:layout_width="100dp"
                       android:layout_height="wrap_content"
                       android:orientation="vertical">
                       <LinearLayout android:layout_width="match_parent"
-                          android:layout_height="28dp"
+                          android:layout_height="44dp"
                           android:orientation="horizontal"
                           android:gravity="bottom">
           __BARS__
@@ -1468,33 +1470,33 @@ jobs:
                       <TextView android:id="@+id/wg_chart_label"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
-                          android:text="Keluar 7 hari" android:textSize="9sp"
+                          android:text="Keluar 7 hari" android:textSize="10sp"
                           android:textColor="#737373" android:maxLines="1" />
                   </LinearLayout>
                   <LinearLayout android:layout_width="0dp" android:layout_height="1dp"
                       android:layout_weight="1" />
                   <TextView android:id="@+id/wg_btn_out"
                       android:layout_width="wrap_content"
-                      android:layout_height="32dp" android:minWidth="62dp"
+                      android:layout_height="34dp" android:minWidth="60dp"
                       android:gravity="center"
-                      android:paddingLeft="10dp" android:paddingRight="10dp"
-                      android:text="− Keluar" android:textSize="11sp"
+                      android:paddingLeft="9dp" android:paddingRight="9dp"
+                      android:text="− Keluar" android:textSize="12sp"
                       android:textStyle="bold" android:textColor="#FFFFFF"
                       android:background="@drawable/widget_chip_primary_light" />
                   <TextView android:id="@+id/wg_btn_in"
                       android:layout_width="wrap_content"
-                      android:layout_height="32dp" android:minWidth="62dp"
+                      android:layout_height="34dp" android:minWidth="60dp"
                       android:layout_marginLeft="8dp" android:gravity="center"
-                      android:paddingLeft="10dp" android:paddingRight="10dp"
-                      android:text="+ Masuk" android:textSize="11sp"
+                      android:paddingLeft="9dp" android:paddingRight="9dp"
+                      android:text="+ Masuk" android:textSize="12sp"
                       android:textStyle="bold" android:textColor="#000000"
                       android:background="@drawable/widget_chip_light" />
                   <TextView android:id="@+id/wg_btn_nfc"
                       android:layout_width="wrap_content"
-                      android:layout_height="32dp" android:minWidth="46dp"
+                      android:layout_height="34dp" android:minWidth="44dp"
                       android:layout_marginLeft="8dp" android:gravity="center"
-                      android:paddingLeft="10dp" android:paddingRight="10dp"
-                      android:text="NFC" android:textSize="11sp"
+                      android:paddingLeft="9dp" android:paddingRight="9dp"
+                      android:text="NFC" android:textSize="12sp"
                       android:textStyle="bold" android:textColor="#000000"
                       android:background="@drawable/widget_chip_light" />
               </LinearLayout>
@@ -1602,14 +1604,14 @@ jobs:
                       v.setTextViewText(R.id.wg_chart_label, chartLabel);
                       v.setTextViewTextSize(R.id.wg_primary_value,
                               TypedValue.COMPLEX_UNIT_SP,
-                              pValue.length() <= 12 ? 22f
-                                      : (pValue.length() <= 16 ? 18f : 15f));
+                              pValue.length() <= 12 ? 24f
+                                      : (pValue.length() <= 16 ? 20f : 16f));
                       v.setTextViewTextSize(R.id.wg_right1_value,
                               TypedValue.COMPLEX_UNIT_SP,
-                              r1Value.length() <= 12 ? 14f : 11.5f);
+                              r1Value.length() <= 12 ? 16f : 13f);
                       v.setTextViewTextSize(R.id.wg_right2_value,
                               TypedValue.COMPLEX_UNIT_SP,
-                              r2Value.length() <= 12 ? 14f : 11.5f);
+                              r2Value.length() <= 12 ? 16f : 13f);
                       v.setTextColor(R.id.wg_wordmark, ink);
                       v.setTextColor(R.id.wg_date, sub);
                       v.setTextColor(R.id.wg_primary_label, faint);
@@ -1634,7 +1636,7 @@ jobs:
                       v.setTextColor(R.id.wg_btn_in, ink);
                       v.setTextColor(R.id.wg_btn_nfc, ink);
                       for (int i = 0; i < 7; i++) {
-                          int hDp = 4 + (bars[i] * 24 / 100);
+                          int hDp = 6 + (bars[i] * 38 / 100);
                           v.setInt(barIds[i], "setMinHeight",
                                   Math.round(hDp * density));
                           boolean on = maxBar > 0 && bars[i] == maxBar;
@@ -1797,6 +1799,14 @@ jobs:
               assert ls.count('android:layout_height="0dp"'
                               ' android:layout_weight="1"') >= 7, \
                   layout + ' bar chart tanpa kolom spacer baseline (+353)'
+              # +356: chart padat (batang 11dp, container 44dp,
+              # font utama 24sp) tidak boleh regresi mengecil.
+              assert ls.count('android:layout_width="11dp"') >= 7, \
+                  layout + ' batang chart bukan 11dp (+356)'
+              assert 'android:layout_height="44dp"' in ls, \
+                  layout + ' container chart bukan 44dp (+356)'
+              assert 'android:textSize="24sp"' in ls, \
+                  layout + ' font utama widget bukan 24sp (+356)'
               _methods = re.findall(r'setInt\([^,]+,\s*"([A-Za-z]+)"', fs)
               _ok_methods = {'setBackgroundResource', 'setBackgroundColor',
                              'setMinHeight'}
