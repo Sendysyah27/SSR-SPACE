@@ -24,6 +24,7 @@ import 'package:ssr_space/services/vision_scan_service.dart';
 import 'package:ssr_space/services/wallet_usage.dart';
 import 'package:ssr_space/widgets/scan_error_sheet.dart';
 import 'package:ssr_space/widgets/tx_input_sheet.dart';
+import 'package:ssr_space/widgets/wallet_art.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/theme/app_icons.dart';
 import 'package:ssr_space/theme/app_theme.dart';
@@ -595,27 +596,102 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
     return null;
   }
 
+  /// Sheet pilihan dompet premium (+360): baris ikon brand + nama +
+  /// mata uang + centang terpilih. Urutan & logika pilih tidak berubah.
+  Widget _walletPickerSheet(
+    BuildContext ctx,
+    List<Wallet> wallets,
+    String? selectedId,
+  ) {
+    final scheme = Theme.of(ctx).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    return SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        children: [
+          for (final w in wallets)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                color: w.id == selectedId
+                    ? (dark ? Ind.fillD : Ind.fillL)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => Navigator.pop(ctx, w.id),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: w.id == selectedId
+                            ? scheme.primary
+                            : scheme.outlineVariant,
+                        width: w.id == selectedId ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        WalletArt(w.type, name: w.name, size: 40),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                w.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                w.currency,
+                                style: TextStyle(
+                                  color: scheme.outline,
+                                  fontSize: 12,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (w.id == selectedId)
+                          Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: scheme.primary,
+                            ),
+                            child: Icon(
+                              AppIcons.check,
+                              size: 15,
+                              color: scheme.onPrimary,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _pickWallet() async {
     if (widget.wallets.isEmpty) return;
     final picked = await showModalBottomSheet<String>(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final w in widget.wallets)
-              ListTile(
-                title: Text(w.name),
-                trailing: Text(
-                  w.currency,
-                  style: TextStyle(color: Theme.of(ctx).colorScheme.outline),
-                ),
-                selected: w.id == _walletId,
-                onTap: () => Navigator.pop(ctx, w.id),
-              ),
-          ],
-        ),
-      ),
+      builder: (ctx) => _walletPickerSheet(ctx, widget.wallets, _walletId),
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -633,23 +709,7 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
     if (others.isEmpty) return;
     final picked = await showModalBottomSheet<String>(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final w in others)
-              ListTile(
-                title: Text(w.name),
-                trailing: Text(
-                  w.currency,
-                  style: TextStyle(color: Theme.of(ctx).colorScheme.outline),
-                ),
-                selected: w.id == _toWalletId,
-                onTap: () => Navigator.pop(ctx, w.id),
-              ),
-          ],
-        ),
-      ),
+      builder: (ctx) => _walletPickerSheet(ctx, others, _toWalletId),
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -969,7 +1029,12 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
     return Padding(
       padding:
           EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: Column(
+      // +360: watermark maskot di belakang konten (akar: sheet ini
+      // sebelumnya tanpa Stack, watermark hanya ada di TxInputSheet).
+      child: Stack(
+        children: [
+          const TxBgWatermark(),
+          Column(
         children: [
           const SizedBox(height: 10),
           Container(
@@ -1016,6 +1081,8 @@ class _OlloEntrySheetState extends State<_OlloEntrySheet> {
           ),
           if (_calcMode) _operatorRow(scheme),
           _numpad(scheme),
+        ],
+          ),
         ],
       ),
     );

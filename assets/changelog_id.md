@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.40+360
+
+1. Background kucing di sheet catat transaksi kini benar-benar tampil di belakang nominal dan tombol angka.
+2. Daftar pilihan dompet lebih rapi: ikon dompet, nama, mata uang, dan tanda centang untuk dompet yang sedang dipilih.
+
+## What's new in 2.88.40+360
+
+1. The cat background on the record-transaction sheet now truly shows behind the amount and number keys.
+2. The wallet picker list is tidier: wallet icon, name, currency, and a check mark on the currently selected wallet.
+
 ## Yang baru di 2.88.39+359
 
 1. Logo maskot di layar PIN kini pas di tengah, di antara batas atas layar dan tulisan keamanan di bawahnya.
@@ -42,10 +52,3 @@
 
 1. The 7-day spending chart in the widgets now has fatter bars and larger widget fonts, so it reads better at a glance.
 
-## Yang baru di 2.88.35+355
-
-1. Tombol Keluar, Masuk, Transfer, dan NFC dari widget, tile pengaturan cepat, dan shortcut kini tampil melayang di atas layar utama tanpa PIN, sama seperti Bicara dan Scan Struk. Aplikasi utama tetap terkunci PIN.
-
-## What's new in 2.88.35+355
-
-1. The Out, In, Transfer, and NFC actions from the widgets, the quick-settings tile, and shortcuts now open as an overlay above the launcher without a PIN, just like Speak and Scan Receipt. The main app stays PIN-locked.

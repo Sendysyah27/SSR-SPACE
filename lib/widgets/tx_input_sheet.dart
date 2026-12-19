@@ -207,6 +207,38 @@ Future<void> _refreshWalletCache(String orgId) async {
 /// Sheet input transaksi premium: display nominal + numpad custom,
 /// jenis, tanggal (wajib) + jam (opsional), dompet, kategori, catatan.
 /// Keyboard sistem hanya muncul untuk kategori/catatan; nominal murni numpad.
+/// Watermark logo maskot D (kucing tidur ekor sangat pendek) untuk
+/// sheet catat transaksi. +360: diekstrak jadi widget bersama karena
+/// akar background tidak terlihat di HP Sendy adalah watermark hanya
+/// dipasang di TxInputSheet, sedangkan sheet yang tampil dari tombol
+/// utama adalah OlloEntrySheet (tanpa Stack/watermark sama sekali).
+/// Dipakai sebagai anak PERTAMA Stack, tepat di atas latar sheet dan
+/// di bawah konten. Opacity 0.15/0.17 (+359) dipertahankan.
+class TxBgWatermark extends StatelessWidget {
+  const TxBgWatermark({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: Center(
+          child: Opacity(
+            opacity: dark ? 0.17 : 0.15,
+            child: Image.asset(
+              dark
+                  ? 'assets/illustrations/tx_bg_logo_dark.png'
+                  : 'assets/illustrations/tx_bg_logo_light.png',
+              width: 320,
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class TxInputSheet extends StatefulWidget {
   final String orgId;
   final List<Wallet> wallets;
@@ -1193,28 +1225,7 @@ class _TxInputSheetState extends State<TxInputSheet> {
           // 16:16 WIB: kucing tidur melingkar, bukan medali F): di
           // belakang semua konten, IgnorePointer, opacity lembut pola
           // background NFC +348.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Center(
-                child: Opacity(
-                  // +359: 0.07/0.09 terlalu samar, kucing tidak
-                  // terlihat di HP Sendy (16:35). Naik sampai terlihat
-                  // jelas tapi tetap watermark.
-                  opacity:
-                      Theme.of(context).brightness == Brightness.dark
-                          ? 0.17
-                          : 0.15,
-                  child: Image.asset(
-                    Theme.of(context).brightness == Brightness.dark
-                        ? 'assets/illustrations/tx_bg_logo_dark.png'
-                        : 'assets/illustrations/tx_bg_logo_light.png',
-                    width: 320,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
-            ),
-          ),
+          const TxBgWatermark(),
           SingleChildScrollView(
         padding: EdgeInsets.only(
           left: SsrSpace.lg,
