@@ -2197,7 +2197,37 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
                     ],
                   );
                 }
-                final content = Column(
+                // Keyboard naik: header+tabs ikut scroll supaya area
+                // sempit di atas keyboard tidak overflow; bar Simpan
+                // tetap sticky di bawah.
+                final content = keyboardUp
+                    ? Column(
+                        children: [
+                          Expanded(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.stretch,
+                                children: [
+                                  header,
+                                  const SizedBox(height: 10),
+                                  tabs,
+                                  const SizedBox(height: 8),
+                                  Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: layout.margin,
+                                    ),
+                                    child: _formColumn(layout),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          _keyboardSaveBar(),
+                        ],
+                      )
+                    : Column(
                   children: [
                     header,
                     const SizedBox(height: 10),

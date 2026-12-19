@@ -160,7 +160,7 @@ void main() {
     expect(
       () => parseBackup({
         'app': 'ssr-space',
-        'format': 3,
+        'format': 4,
         'org': {'id': 'o'},
         'wallets': [],
         'transactions': [],
