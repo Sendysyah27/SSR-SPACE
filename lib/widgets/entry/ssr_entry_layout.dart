@@ -1,6 +1,6 @@
-/// Keputusan adaptif SSR Entry Sheet (spek §3): fungsi murni dari
-/// lebar + tinggi area sheet + skala font, tanpa Flutter supaya bisa
-/// diuji unit per breakpoint. Angka hanya hidup di tabel ini.
+// Keputusan adaptif SSR Entry Sheet (spek §3): fungsi murni dari
+// lebar + tinggi area sheet + skala font, tanpa Flutter supaya bisa
+// diuji unit per breakpoint. Angka hanya hidup di tabel ini.
 
 enum SsrEntryLayoutMode {
   /// Lebar < 360: margin 12, key 44, field bertumpuk.

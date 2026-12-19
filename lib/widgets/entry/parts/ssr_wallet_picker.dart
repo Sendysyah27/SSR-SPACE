@@ -129,7 +129,7 @@ class SsrWalletRow extends StatelessWidget {
                 ),
               ),
               if (selected)
-                SsrEntryIcon(
+                const SsrEntryIcon(
                   'check',
                   size: 22,
                   forceWhite: false,

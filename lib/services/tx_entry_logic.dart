@@ -1,20 +1,20 @@
-/// Logika murni fondasi SSR Entry Sheet (tahap 1, 19 Des 2026):
-/// parse judul/tag format lama, konversi mata uang ketat, kaki saldo
-/// fee/transfer beda mata uang, dan toleransi kolom server belum ada.
-/// Tanpa Flutter/Supabase supaya bisa diuji unit tanpa backend.
-///
-/// Semantik field baru transaksi (migration_40):
-/// - `amount` tetap nominal utama IDR (kanonis laporan/budget).
-/// - `currency` + `amount_original`: mata uang + nominal asal yang
-///   diketik user (sisi asal untuk transfer).
-/// - `fx_rate`: IDR per 1 unit `currency` saat simpan
-///   (amount ~= amount_original * fx_rate).
-/// - `amount_to`: nominal yang DITERIMA dompet tujuan transfer, dalam
-///   mata uang dompet tujuan (eksplisit untuk beda mata uang).
-///   Null = tujuan menerima `amount` (perilaku lama).
-/// - `fee_amount`: biaya admin dalam mata uang dompet ASAL; asal
-///   keluar nominal + fee, tujuan menerima nominal utuh.
-/// - `title`/`tags` terpisah dari `note`; `updated_at` dari trigger.
+// Logika murni fondasi SSR Entry Sheet (tahap 1, 19 Des 2026):
+// parse judul/tag format lama, konversi mata uang ketat, kaki saldo
+// fee/transfer beda mata uang, dan toleransi kolom server belum ada.
+// Tanpa Flutter/Supabase supaya bisa diuji unit tanpa backend.
+//
+// Semantik field baru transaksi (migration_40):
+// - `amount` tetap nominal utama IDR (kanonis laporan/budget).
+// - `currency` + `amount_original`: mata uang + nominal asal yang
+//   diketik user (sisi asal untuk transfer).
+// - `fx_rate`: IDR per 1 unit `currency` saat simpan
+//   (amount ~= amount_original * fx_rate).
+// - `amount_to`: nominal yang DITERIMA dompet tujuan transfer, dalam
+//   mata uang dompet tujuan (eksplisit untuk beda mata uang).
+//   Null = tujuan menerima `amount` (perilaku lama).
+// - `fee_amount`: biaya admin dalam mata uang dompet ASAL; asal
+//   keluar nominal + fee, tujuan menerima nominal utuh.
+// - `title`/`tags` terpisah dari `note`; `updated_at` dari trigger.
 
 /// Kolom baru migration_40. Payload ke server yang kolomnya belum ada
 /// di-retry tanpa kolom ini (data inti tetap masuk, nilai baru

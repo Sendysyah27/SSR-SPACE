@@ -2007,7 +2007,7 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
     final scheme = Theme.of(context).colorScheme;
     final summary =
         '${_f.isTransfer ? tr('tx_transfer') : (_f.type == 'in' ? tr('tx_in') : tr('tx_out'))}'
-        ' · ${_currencySymbol} ${_amountText}'
+        ' · $_currencySymbol $_amountText'
         '${_wallet == null ? '' : ' · ${_wallet!.name}'}';
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),

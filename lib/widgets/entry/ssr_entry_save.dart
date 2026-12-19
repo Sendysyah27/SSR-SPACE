@@ -11,7 +11,6 @@ import 'package:ssr_space/services/transaction_service.dart';
 import 'package:ssr_space/services/tx_entry_logic.dart';
 import 'package:ssr_space/services/tx_input_logic.dart';
 import 'package:ssr_space/services/wallet_service.dart';
-import 'package:ssr_space/services/wallet_usage.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
