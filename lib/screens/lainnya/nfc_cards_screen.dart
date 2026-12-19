@@ -676,6 +676,17 @@ class _ResultSheetState extends State<_ResultSheet> {
   String? _walletId;
   bool busy = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // +357: mulai dari tautan tersimpan agar dropdown menampilkan
+    // wallet tertaut dan Save tidak menimpa tautan jadi null.
+    _walletId = resolveInitialNfcWalletId(
+      widget.linkedWalletId,
+      widget.wallets.map((w) => w.id),
+    );
+  }
+
   String _dirLabel(NfcEntryDir dir) {
     return switch (dir) {
       NfcEntryDir.credit => tr('nfc_in'),

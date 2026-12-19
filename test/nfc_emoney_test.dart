@@ -111,4 +111,16 @@ void main() {
     expect(nfcAdjustmentFor(book: 100, card: 100), isNull);
     expect(nfcAdjustmentFor(book: -1, card: 100), isNull);
   });
+
+  test('wallet awal sheet NFC: tautan valid dipertahankan (+357)', () {
+    // Kartu tertaut + wallet masih ada -> terpilih sejak awal,
+    // Save meneruskan id yang sama (tautan tidak hilang).
+    expect(resolveInitialNfcWalletId('w1', ['w1', 'w2']), 'w1');
+    // Tautan ke wallet yang sudah tidak ada -> No wallet (null),
+    // bukan nilai di luar items dropdown.
+    expect(resolveInitialNfcWalletId('wX', ['w1', 'w2']), isNull);
+    // Belum tertaut -> No wallet.
+    expect(resolveInitialNfcWalletId(null, ['w1', 'w2']), isNull);
+    expect(resolveInitialNfcWalletId('w1', const []), isNull);
+  });
 }

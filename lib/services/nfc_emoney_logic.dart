@@ -175,3 +175,15 @@ List<T> capList<T>(List<T> all, int max) =>
   if (diff > 0) return (type: 'in', amount: diff);
   return (type: 'out', amount: -diff);
 }
+
+/// Wallet awal terpilih di sheet hasil scan NFC (+357): tautan kartu
+/// yang sudah tersimpan dipertahankan selama wallet-nya masih ada di
+/// daftar; selain itu null (No wallet). Tanpa ini dropdown mulai dari
+/// null dan Save menimpa tautan jadi unlink diam-diam.
+String? resolveInitialNfcWalletId(
+  String? linkedWalletId,
+  Iterable<String> walletIds,
+) {
+  if (linkedWalletId == null) return null;
+  return walletIds.contains(linkedWalletId) ? linkedWalletId : null;
+}
