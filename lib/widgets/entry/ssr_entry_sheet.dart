@@ -31,7 +31,6 @@ import 'package:ssr_space/services/vision_scan_service.dart';
 import 'package:ssr_space/services/voice_native.dart';
 import 'package:ssr_space/services/wallet_service.dart';
 import 'package:ssr_space/services/wallet_usage.dart';
-import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/utils/currency.dart';
 import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
