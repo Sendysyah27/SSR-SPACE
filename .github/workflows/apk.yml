@@ -3728,8 +3728,11 @@ jobs:
               if 'screenOrientation' in tag:
                   return re.sub(r'android:screenOrientation="[^"]*"',
                                 'android:screenOrientation="portrait"', tag)
-              return tag.replace('<activity ',
-                                 '<activity android:screenOrientation="portrait" ', 1)
+              # Tag activity bisa multi-baris (<activity\n android:name=)
+              # — sisip sesudah kata activity, bukan '<activity '.
+              return re.sub(r'^<activity\b',
+                            '<activity android:screenOrientation="portrait"',
+                            tag, count=1)
           s2, n = re.subn(r'<activity\b[^>]*>', lock, s)
           assert n >= 1, 'activity tak ketemu'
           assert s2.count('android:screenOrientation="portrait"') == n, (n, s2.count('screenOrientation'))
