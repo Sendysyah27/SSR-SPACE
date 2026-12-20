@@ -1234,7 +1234,7 @@ class _WidgetCard extends StatelessWidget {
           builder: (context, value, _) => SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(tr('st_widget_today')),
-            subtitle: Text(tr('wg_open')),
+            subtitle: Text(tr('st_widget_sub')),
             value: value,
             onChanged: _toggle,
           ),

@@ -2234,6 +2234,10 @@ const _t = <String, Map<String, String>>{
   'wd_6': {'id': 'Sabtu', 'en': 'Saturday'},
   'wd_7': {'id': 'Minggu', 'en': 'Sunday'},
   'st_widget_today': {'id': 'Widget hari ini', 'en': 'Today widget'},
+  'st_widget_sub': {
+    'id': 'Widget layar utama langsung memuat data. Matikan untuk menyembunyikan angka.',
+    'en': 'Home-screen widgets load data right away. Turn off to hide the numbers.',
+  },
   // Impor CSV
   'imp_title': {'id': 'Impor CSV', 'en': 'Import CSV'},
   'imp_pick': {'id': 'Tempel CSV', 'en': 'Paste CSV'},

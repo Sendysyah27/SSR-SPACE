@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/services/budget_service.dart';
@@ -18,7 +19,7 @@ import 'package:ssr_space/utils/strings.dart';
 //
 // Tiga provider native (Hari Ini / Budget / Saldo) hanya membaca string
 // prefs masing-masing — tanpa token, tanpa query, tanpa MethodChannel
-// refresh (DISABLED pasca FC-silent 2.13.1, jangan hidupkan lagi).
+// refresh broadcast sesudah snapshot ditulis (+366, throttle 2 dtk).
 // Satu fetch gabungan menulis ketiga snapshot: transaksi bulan berjalan
 // + limit budget + saldo dompet; chart 7 hari memakai transaksi bulan
 // yang sama, dan hanya query rentang tambahan bila 7 hari menyeberang
@@ -59,6 +60,7 @@ Future<void> refreshTodayWidget({
     final prefs = await SharedPreferences.getInstance();
     if (!widgetToday.value) {
       await _clearAll(prefs);
+      await requestWidgetRefresh();
       return;
     }
     await prefs.setString(
@@ -71,18 +73,37 @@ Future<void> refreshTodayWidget({
         theme: _widgetTheme,
       ),
     );
+    await requestWidgetRefresh();
     DiagLog.write('DIAG refreshTodayWidget done');
   } catch (_) {
     DiagLog.write('DIAG refreshTodayWidget error');
   }
 }
 
-/// Minta provider native gambar ulang SEKARANG — tetap DISABLED.
-/// Riwayat 2.13.1: MethodChannel refresh tersangka FC silent native.
-/// Widget segar lewat snapshot prefs + update period provider.
+/// Minta provider native gambar ulang SEKARANG (+366).
+/// Channel 'ssr_space/widget' sudah lama ada di MainActivity (broadcast
+/// APPWIDGET_UPDATE, handler try-catch) tapi Dart tak pernah memanggil —
+/// widget baru segar pada update period 30 menit, jadi install segar
+/// tampak kosong. Kini dipanggil sesudah snapshot ditulis/dihapus,
+/// throttle 2 dtk, fail-open total: CatatActivity (FlutterActivity
+/// kedua, tanpa channel ini) melempar MissingPluginException yang
+/// ditelan di sini — snapshot tetap tertulis, redraw menyusul period
+/// atau saat app utama dibuka.
+const _widgetChannel = MethodChannel('ssr_space/widget');
+DateTime? _lastWidgetRefresh;
+
 Future<void> requestWidgetRefresh() async {
-  DiagLog.write('DIAG requestWidgetRefresh SKIPPED (native disabled)');
-  return;
+  final now = DateTime.now();
+  final last = _lastWidgetRefresh;
+  if (last != null && now.difference(last) < const Duration(seconds: 2)) {
+    return;
+  }
+  _lastWidgetRefresh = now;
+  try {
+    await _widgetChannel.invokeMethod<bool>('refresh');
+  } catch (_) {
+    // Fail-open: tanpa channel / native menolak bukan error user.
+  }
 }
 
 Future<void> _clearAll(SharedPreferences prefs) async {
@@ -275,6 +296,7 @@ Future<void> refreshBudgetWidgetSnapshot(String orgId) async {
     final prefs = await SharedPreferences.getInstance();
     if (!widgetToday.value) {
       await _clearAll(prefs);
+      await requestWidgetRefresh();
       return;
     }
     final theme = _widgetTheme;
@@ -362,6 +384,7 @@ Future<void> refreshBudgetWidgetSnapshot(String orgId) async {
         ),
       );
     }
+    await requestWidgetRefresh();
     DiagLog.write('DIAG refreshBudgetWidgetSnapshot done');
   } catch (_) {
     DiagLog.write('DIAG refreshBudgetWidgetSnapshot error');
@@ -381,5 +404,6 @@ Future<void> clearTodaySnapshot() async {
   try {
     final prefs = await SharedPreferences.getInstance();
     await _clearAll(prefs);
+    await requestWidgetRefresh();
   } catch (_) {}
 }

@@ -1,5 +1,13 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.46+366
+
+1. Widget layar utama kini langsung memuat data di perangkat baru: sebelumnya widget Hari Ini, Budget, dan Saldo bisa terus menampilkan "Buka app untuk memuat" karena sakelar widget bawaan mati di pemasangan baru. Kini widget hidup secara bawaan dan langsung menggambar ulang begitu data tersimpan, tanpa menunggu 30 menit. Mematikan widget di Pengaturan tetap menyembunyikan angka seperti sebelumnya.
+
+## What's new in 2.88.46+366
+
+1. Home-screen widgets now load data right away on a new device: previously the Today, Budget, and Balance widgets could keep showing "Open the app to load" because the widget switch defaulted to off on a fresh install. Widgets are now on by default and redraw as soon as data is saved, without waiting 30 minutes. Turning widgets off in Settings still hides the numbers as before.
+
 ## Yang baru di 2.88.45+365
 
 1. Mang AI Server kini memakai model yang sama cepatnya dengan jalur kunci sendiri — tanpa perlu tempel kunci apa pun. Chat, scan struk, dan suara semua jalan dari server.
@@ -47,15 +55,3 @@
 
 1. The keyboard in the record-transaction sheet no longer bounces away: tap Title, Note, Quick type, Tag, or a free-text category and the keyboard opens and stays until you finish typing, with the Save button visible above it.
 2. Subcategory and tag choices now sit in a single row you can slide sideways instead of stacking downward — amount, title, note, and wallet sit more compactly on screen.
-
-## Yang baru di 2.88.41+361
-
-1. Sheet catat transaksi kini satu tampilan yang sama dari semua pintu: tombol catat, widget Keluar/Masuk, edit transaksi, scan struk, suara, dan mode tamu.
-2. Transfer antar dompet beda mata uang kini mencatat nominal yang diterima dompet tujuan apa adanya, plus biaya admin terpisah: dompet asal keluar nominal + biaya, dompet tujuan terima utuh.
-3. Judul dan tag transaksi kini tersimpan rapi, terpisah dari catatan.
-
-## What's new in 2.88.41+361
-
-1. The record-transaction sheet is now one shared screen from every entry point: the record button, the Out/In widgets, editing a transaction, receipt scan, voice, and guest mode.
-2. Transfers between wallets in different currencies now record the exact amount the destination wallet receives, plus a separate admin fee: the source wallet pays amount + fee, the destination receives in full.
-3. Transaction titles and tags are now stored neatly, separate from the note.

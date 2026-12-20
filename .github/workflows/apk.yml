@@ -2549,16 +2549,23 @@ jobs:
                           try {
                               val c = applicationContext
                               val mgr = AppWidgetManager.getInstance(c)
-                              val ids = mgr.getAppWidgetIds(ComponentName(
-                                      c, TodayWidgetProvider::class.java))
-                              if (ids.isNotEmpty()) {
-                                  val intent = Intent(c,
-                                          TodayWidgetProvider::class.java)
-                                  intent.action = AppWidgetManager
-                                          .ACTION_APPWIDGET_UPDATE
-                                  intent.putExtra(AppWidgetManager
-                                          .EXTRA_APPWIDGET_IDS, ids)
-                                  c.sendBroadcast(intent)
+                              // +366: gambar ulang KEEMPAT provider,
+                              // bukan cuma Hari Ini.
+                              for (cls in listOf(
+                                      TodayWidgetProvider::class.java,
+                                      BudgetWidgetProvider::class.java,
+                                      BalanceWidgetProvider::class.java,
+                                      CatatWidgetProvider::class.java)) {
+                                  val ids = mgr.getAppWidgetIds(
+                                          ComponentName(c, cls))
+                                  if (ids.isNotEmpty()) {
+                                      val intent = Intent(c, cls)
+                                      intent.action = AppWidgetManager
+                                              .ACTION_APPWIDGET_UPDATE
+                                      intent.putExtra(AppWidgetManager
+                                              .EXTRA_APPWIDGET_IDS, ids)
+                                      c.sendBroadcast(intent)
+                                  }
                               }
                               result.success(true)
                           } catch (e: Exception) {
@@ -2607,12 +2614,16 @@ jobs:
                           try {
                               android.content.Context c = getApplicationContext();
                               AppWidgetManager mgr = AppWidgetManager.getInstance(c);
-                              int[] ids = mgr.getAppWidgetIds(new ComponentName(c, TodayWidgetProvider.class));
-                              if (ids.length > 0) {
-                                  Intent intent = new Intent(c, TodayWidgetProvider.class);
-                                  intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                                  intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                                  c.sendBroadcast(intent);
+                              for (Class<?> cls : new Class<?>[]{TodayWidgetProvider.class,
+                                      BudgetWidgetProvider.class, BalanceWidgetProvider.class,
+                                      CatatWidgetProvider.class}) {
+                                  int[] ids = mgr.getAppWidgetIds(new ComponentName(c, cls));
+                                  if (ids.length > 0) {
+                                      Intent intent = new Intent(c, cls);
+                                      intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
+                                      intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
+                                      c.sendBroadcast(intent);
+                                  }
                               }
                               result.success(true);
                           } catch (Exception e) {

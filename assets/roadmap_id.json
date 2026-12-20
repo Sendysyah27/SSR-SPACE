@@ -16,7 +16,7 @@
   {
     "id": "rm-widget-quick-record",
     "title": "Widget layar utama + Catat Cepat",
-    "description": "Widget Hari Ini/Budget/Saldo dan Catat Cepat Bicara/Scan Struk tampil melayang tanpa PIN.",
+    "description": "Widget Hari Ini/Budget/Saldo langsung memuat data di perangkat baru dan Catat Cepat Bicara/Scan Struk tampil melayang tanpa PIN.",
     "status": "done",
     "sort_order": 30
   },

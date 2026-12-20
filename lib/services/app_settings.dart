@@ -62,7 +62,12 @@ final weeklyEnabled = ValueNotifier<bool>(false);
 final weeklyWeekday = ValueNotifier<int>(7);
 final weeklyHour = ValueNotifier<int>(20);
 final weeklyMinute = ValueNotifier<int>(0);
-final widgetToday = ValueNotifier<bool>(false);
+// +366: default HIDUP — memasang widget = persetujuan tampil.
+// Install segar dulu default mati: snapshot tak pernah ditulis,
+// widget selamanya "Buka app untuk memuat" (POVA 20 Des 2026).
+// Pilihan mati eksplisit di Pengaturan tetap dihormati + menghapus
+// snapshot; maskAmounts tetap berlaku di snapshot.
+final widgetToday = ValueNotifier<bool>(true);
 /// Pilihan tema: 'terang' | 'gelap' | 'otomatis' (auto-switch terjadwal).
 final themeChoice = ValueNotifier<String>('otomatis');
 
@@ -179,7 +184,7 @@ Future<void> loadAppSettings(SharedPreferences prefs) async {
   weeklyWeekday.value = (prefs.getInt(_kWeeklyWeekday) ?? 7).clamp(1, 7);
   weeklyHour.value = (prefs.getInt(_kWeeklyHour) ?? 20).clamp(0, 23);
   weeklyMinute.value = (prefs.getInt(_kWeeklyMinute) ?? 0).clamp(0, 59);
-  widgetToday.value = prefs.getBool(_kWidgetToday) ?? false;
+  widgetToday.value = prefs.getBool(_kWidgetToday) ?? true; // +366
   walletUseCounts.value = decodeUsage(prefs.getString(_kWalletUse));
   // Migrasi sekali jalan: nilai lama 'noir' -> 'gelap', ditulis balik.
   final tc = prefs.getString(_kThemeChoice);
