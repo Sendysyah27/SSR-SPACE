@@ -11,13 +11,13 @@ import 'firebase_ai_parser.dart';
 import 'fondasi_aman.dart';
 import 'supabase_config.dart';
 
-// Mang AI via SERVER (jalur default sejak 2.82.13+280): app memanggil
-// Edge Function `mang-ai-chat` (Supabase) — JWT user + cek anggota org +
-// kuota AI per plan (check_quota 'ai') ditegakkan server-side, lalu
-// request diteruskan ke AI Gateway (Cloudflare Worker) yang membentuk
-// request ala OpenCode CLI ke free-tier OpenCode. Menggantikan jalur
-// OpenCode lokal (Termux) agar Mang AI bisa dipakai SEMUA user, bukan
-// cuma device yang menjalankan opencode serve sendiri.
+// Mang AI via SERVER (jalur default): app memanggil Edge Function
+// `mang-ai-chat` (Supabase) — JWT user + cek anggota org + kuota AI
+// per plan (Gratis 30, Pro 1.000/bulan) ditegakkan server-side.
+// Model SAMA dengan jalur kunci manual sejak +365:
+// sb/google/gemini-3.5-flash-lite lewat router, kunci dipegang
+// server sebagai secret — pengguna TIDAK perlu kunci apa pun.
+// Tempel kunci 9router manual tetap override pilihan.
 //
 // Komposisi prompt PERSIS seperti jalur lama di aiChatViaCli:
 // history block (chatHistoryBlock) + dataContext + prompt, lalu
@@ -77,9 +77,8 @@ String _fnDetail(Object? details) {
 /// Chat AI lewat Edge Function `mang-ai-chat`.
 /// [kind]: 'chat' | 'receipt' | 'quick' (dicatat server sebagai
 /// pemakaian kuota). Gambar selalu dikirim sebagai part image_url
-/// data-URI. Model vision di-pin di body HANYA untuk chat
-/// bergambar; kind 'receipt' tanpa pin — routing model (utama +
-/// fallback) ditentukan EF (batch 284 tahap E).
+/// data-URI. Model TIDAK di-pin klien — server yang menentukan
+/// (model sama untuk chat, scan struk, dan foto).
 /// Throw [AiFailure] jujur (kode: empty | timeout | denied | server).
 Future<({String text, String provider})> aiChatViaServer(
   String prompt, {
@@ -147,8 +146,6 @@ Future<({String text, String provider})> aiChatViaServer(
           'kind': kind,
           'messages': messages,
           if (kind != 'receipt') 'max_tokens': aiAssistantMaxTokens,
-          if (hasImage && kind != 'receipt')
-            'model': 'nemotron-3.5-super-vl-free',
         })
         .timeout(effectiveTimeout);
     final d = res.data;
@@ -173,8 +170,9 @@ Future<({String text, String provider})> aiChatViaServer(
     final blob = '${e.details ?? ''} $detail';
     if (e.status == 403 || blob.contains('QUOTA_EXCEEDED')) {
       await noteQuotaHit();
-      throw const AiFailure('server',
-          '[AI] Kuota AI bulan ini habis. Upgrade Pro untuk tanpa batas.');
+      // Pesan server sudah manusia: angka kuota + tanggal reset +
+      // jalan keluar. Fallback lokal bila server lama diam.
+      throw AiFailure('server', '[AI] ${humanAiError(detail)}');
     }
     if (e.status == 401) {
       throw const AiFailure('denied', '[AI] Sesi login berakhir, masuk lagi.');
@@ -187,8 +185,7 @@ Future<({String text, String provider})> aiChatViaServer(
             elapsedSeconds: sw.elapsed.inSeconds)) {
       continue;
     }
-    throw AiFailure('server',
-        '[AI] ${_snip(detail.isNotEmpty ? detail : 'server error (${e.status})')}');
+    throw AiFailure('server', '[AI] ${humanAiError(_snip(detail))}');
   } on TimeoutException {
     if (shouldRetryAiChat(
         code: 'timeout',

@@ -1539,8 +1539,8 @@ const _t = <String, Map<String, String>>{
     'en': 'Unlimited budgets (Free 7/month)',
   },
   'bl_ben6': {
-    'id': 'Mang AI tanpa batas (Gratis 30/bulan)',
-    'en': 'Unlimited Mang AI (Free 30/month)',
+    'id': 'Mang AI 1.000 panggilan/bulan (Gratis 30/bulan)',
+    'en': 'Mang AI 1,000 calls/month (Free 30/month)',
   },
   'bl_ben7': {
     'id': 'Target nabung tanpa batas (Gratis maks 3)',
@@ -3106,12 +3106,10 @@ const _t = <String, Map<String, String>>{
   'ai_prov_server_short': {'id': 'Server', 'en': 'Server'},
   'ai_prov_zen_short': {'id': 'Zen', 'en': 'Zen'},
   'ai_nine_hint': {
-    'id': '9router publik (OpenAI-compatible) di router.pos-ssr.site. '
-        'Key default publik sudah terisi — isi key sendiri hanya bila '
-        'pakai router lain; base default router.pos-ssr.site/v1.',
-    'en': 'Public 9router (OpenAI-compatible) at router.pos-ssr.site. '
-        'The public default key is already set — enter your own key '
-        'only for another router; default base router.pos-ssr.site/v1.',
+    'id': 'Opsional: tempel kunci 9router sendiri untuk jalur manual. '
+        'Tanpa kunci, Mang AI Server sudah jalan dengan model yang sama.',
+    'en': 'Optional: paste your own 9router key for the manual route. '
+        'Without a key, Mang AI Server already runs the same model.',
   },
   'ai_nine_key': {'id': 'API key 9router', 'en': '9router API key'},
   'ai_nine_key_hint': {
@@ -3119,8 +3117,8 @@ const _t = <String, Map<String, String>>{
     'en': 'Already stored \u2014 leave empty to keep it.',
   },
   'ai_nine_key_default_hint': {
-    'id': 'Key default publik sudah terisi \u2014 kosongkan saja.',
-    'en': 'Public default key already set \u2014 leave empty.',
+    'id': 'Kosong = pakai Mang AI Server, tanpa kunci.',
+    'en': 'Empty = use Mang AI Server, no key needed.',
   },
   'ai_nine_base': {'id': 'Base URL', 'en': 'Base URL'},
   'ai_nine_model': {'id': 'Model', 'en': 'Model'},
@@ -3130,7 +3128,10 @@ const _t = <String, Map<String, String>>{
   },
   'ai_nine_clear': {'id': 'Hapus API key', 'en': 'Delete API key'},
   'ai_prov_zen': {'id': 'Zen API', 'en': 'Zen API'},
-  'ai_prov_server': {'id': 'Mang AI Server (gratis)', 'en': 'Mang AI Server (free)'},
+  'ai_prov_server': {
+    'id': 'Mang AI Server (tanpa kunci)',
+    'en': 'Mang AI Server (no key needed)',
+  },
   'ai_prov_local': {'id': 'OpenCode lokal', 'en': 'Local OpenCode'},
   'ai_prov_url': {
     'id': 'Base URL (cth. http://127.0.0.1:4096)',
@@ -3194,8 +3195,8 @@ const _t = <String, Map<String, String>>{
   'ai_fb_down': {'id': 'Jawaban kurang membantu', 'en': 'Unhelpful answer'},
   'ai_state_quota_t': {'id': 'Kuota AI bulan ini habis', 'en': 'AI quota used up'},
   'ai_state_quota_s': {
-    'id': 'Naik ke Pro untuk memakai Asisten tanpa batas, atau tunggu kuota bulan depan.',
-    'en': 'Upgrade to Pro for unlimited Assistant use, or wait for next month quota.',
+    'id': 'Kuota baru mulai tanggal 1 bulan depan. Naik ke Pro untuk kuota 1.000 panggilan/bulan.',
+    'en': 'New quota starts on the 1st of next month. Upgrade to Pro for 1,000 calls/month.',
   },
   'ai_state_rate_t': {'id': 'AI sedang ramai', 'en': 'AI is busy'},
   'ai_state_rate_s': {

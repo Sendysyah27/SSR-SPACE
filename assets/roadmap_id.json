@@ -30,7 +30,7 @@
   {
     "id": "rm-mang-ai-voice",
     "title": "Mang AI asisten suara",
-    "description": "Catat transaksi cukup dengan bicara, AI menyusun drafnya.",
+    "description": "Catat transaksi cukup dengan bicara, AI menyusun drafnya — kini juga lewat Mang AI Server tanpa kunci manual.",
     "status": "done",
     "sort_order": 50
   }

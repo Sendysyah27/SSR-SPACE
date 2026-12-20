@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.45+365
+
+1. Mang AI Server kini memakai model yang sama cepatnya dengan jalur kunci sendiri — tanpa perlu tempel kunci apa pun. Chat, scan struk, dan suara semua jalan dari server.
+2. Kuota Mang AI jelas per paket: Gratis 30 panggilan/bulan, Pro 1.000 panggilan/bulan, reset tiap tanggal 1. Pesan saat kuota habis kini menyebut angka dan tanggal resetnya.
+3. Tempel kunci 9router sendiri tetap bisa sebagai pilihan manual di Provider AI, bukan lagi syarat.
+
+## What's new in 2.88.45+365
+
+1. Mang AI Server now runs the same fast model as the bring-your-own-key route — no key to paste at all. Chat, receipt scan, and voice all run from the server.
+2. Mang AI quota is clear per plan: Free 30 calls/month, Pro 1,000 calls/month, resetting on the 1st. The quota message now states the numbers and reset date.
+3. Pasting your own 9router key remains an optional manual route in AI Provider, no longer a requirement.
+
 ## Yang baru di 2.88.44+364
 
 1. Orientasi app kini terkunci tegak (portrait) permanen, tidak lagi berputar saat HP dimiringkan.
@@ -47,13 +59,3 @@
 1. The record-transaction sheet is now one shared screen from every entry point: the record button, the Out/In widgets, editing a transaction, receipt scan, voice, and guest mode.
 2. Transfers between wallets in different currencies now record the exact amount the destination wallet receives, plus a separate admin fee: the source wallet pays amount + fee, the destination receives in full.
 3. Transaction titles and tags are now stored neatly, separate from the note.
-
-## Yang baru di 2.88.40+360
-
-1. Background kucing di sheet catat transaksi kini benar-benar tampil di belakang nominal dan tombol angka.
-2. Daftar pilihan dompet lebih rapi: ikon dompet, nama, mata uang, dan tanda centang untuk dompet yang sedang dipilih.
-
-## What's new in 2.88.40+360
-
-1. The cat background on the record-transaction sheet now truly shows behind the amount and number keys.
-2. The wallet picker list is tidier: wallet icon, name, currency, and a check mark on the currently selected wallet.

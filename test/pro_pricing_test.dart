@@ -75,7 +75,8 @@ void main() {
         expect(canExportPdf(plan: plan), isTrue);
         expect(canAddWallet(plan: plan, used: 99), isTrue);
         expect(canAddBudget(plan: plan, used: 99), isTrue);
-        expect(canUseAi(plan: plan, used: 9999), isTrue);
+        expect(canUseAi(plan: plan, used: 999), isTrue);
+        expect(canUseAi(plan: plan, used: 1000), isFalse);
         expect(canAddGoal(plan: plan, used: 99), isTrue);
         expect(canAddDebt(plan: plan, used: 99), isTrue);
         expect(canAddBill(plan: plan, used: 99), isTrue);

@@ -9,7 +9,8 @@ void main() {
     expect(canExportPdf(plan: 'pro'), isTrue);
     expect(canAddWallet(plan: 'pro', used: 99), isTrue);
     expect(canAddBudget(plan: 'pro', used: 99), isTrue);
-    expect(canUseAi(plan: 'pro', used: 9999), isTrue);
+    expect(canUseAi(plan: 'pro', used: 999), isTrue);
+    expect(canUseAi(plan: 'pro', used: 1000), isFalse);
     expect(canAddGoal(plan: 'pro', used: 99), isTrue);
     expect(canAddDebt(plan: 'pro', used: 99), isTrue);
     expect(canAddBill(plan: 'pro', used: 99), isTrue);
@@ -53,10 +54,11 @@ void main() {
     expect(PlanLimits.freeBudgetsPerMonth, 7);
   });
 
-  test('Gratis: AI maks 30 per bulan', () {
+  test('AI berbatas dua plan: Gratis 30, Pro 1000 per bulan', () {
     expect(canUseAi(plan: 'free', used: 29), isTrue);
     expect(canUseAi(plan: 'free', used: 30), isFalse);
     expect(PlanLimits.freeAiPerMonth, 30);
+    expect(PlanLimits.proAiPerMonth, 1000);
   });
 
   test('Gratis: goals maks 3', () {

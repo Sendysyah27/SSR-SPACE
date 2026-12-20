@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ssr_space/services/ai_key_store.dart';
 import 'package:ssr_space/services/fondasi_aman.dart';
 
 void main() {
@@ -153,6 +154,29 @@ void main() {
             elapsedSeconds: 10, attemptIndex: 4, chainLength: 4),
         isNull,
       );
+    });
+  });
+
+  group('model server sama + pesan manusia (+365)', () {
+    test('model server == model default kunci manual', () {
+      expect(serverMangAiModel, 'sb/google/gemini-3.5-flash-lite');
+      expect(defaultNineModel, serverMangAiModel);
+    });
+    test('free usage limit mentah tidak tampil ke pengguna', () {
+      final m = humanAiError('Free usage limit exceeded, try again later');
+      expect(m.toLowerCase(), isNot(contains('free usage')));
+      expect(m, contains('lagi ramai'));
+    });
+    test('pesan kuota server utuh diteruskan', () {
+      const msg = 'Kuota Mang AI bulan ini sudah habis (30 dari 30 '
+          'panggilan paket Gratis bulan ini). Kuota baru mulai '
+          '1 Januari 2027.';
+      expect(humanAiError(msg), msg);
+    });
+    test('error teknis Inggris diganti pesan jujur', () {
+      expect(humanAiError('AI Gateway upstream error 502'),
+          contains('tidak bisa menjawab'));
+      expect(humanAiError(''), contains('tidak bisa menjawab'));
     });
   });
 

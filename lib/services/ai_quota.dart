@@ -2,8 +2,8 @@ import 'package:ssr_space/services/ai_key_store.dart';
 import 'package:ssr_space/services/plan_limits.dart';
 import 'package:ssr_space/services/supabase_config.dart';
 
-// Gate kuota AI (entitlement Fase 1): Gratis 30 panggilan/bulan per
-// user+workspace, Pro bebas. Server (migration_20: RPC check_quota kind
+// Gate kuota AI: Gratis 30, Pro 1.000 panggilan/bulan per
+// user+workspace (+365). Server (migration_41: RPC check_quota kind
 // 'ai' + record_ai_usage) adalah sumber kebenaran; klien fail-open:
 // server tak jawab / RPC belum ada di DB lama / offline -> izinkan,
 // jangan blokir buta. Prefill tetap, simpan tetap manual.

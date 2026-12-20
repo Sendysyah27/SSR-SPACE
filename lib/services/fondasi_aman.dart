@@ -65,6 +65,46 @@ bool shouldRetryAiChat({
   return code == 'timeout' || code == 'server';
 }
 
+/// Model Mang AI jalur SERVER (batch +365): SAMA dengan model
+/// default jalur kunci manual 9router. Kunci dipegang server
+/// (Edge Function secret), pengguna tidak perlu kunci apa pun;
+/// tempel kunci manual tetap jadi pilihan override.
+const serverMangAiModel = 'sb/google/gemini-3.5-flash-lite';
+
+/// Pesan error AI bahasa manusia (Indonesia). Teks mentah
+/// upstream (mis. "free usage limit") TIDAK PERNAH tampil ke
+/// pengguna. Murni.
+String humanAiError(String detail) {
+  final d = detail.trim();
+  final low = d.toLowerCase();
+  if (low.contains('kuota mang ai') || low.contains('kuota ai bulan ini')) {
+    return d; // pesan server sudah utuh (angka + tanggal reset)
+  }
+  if (low.contains('free usage') ||
+      low.contains('usage limit') ||
+      low.contains('rate limit') ||
+      low.contains('rate_limited') ||
+      low.contains('too many requests') ||
+      low.contains('429')) {
+    return 'Mang AI lagi ramai, batas pemakaian sesaat tercapai. '
+        'Tunggu sebentar, lalu coba lagi.';
+  }
+  if (low.contains('quota') || low.contains('kuota')) {
+    return 'Kuota Mang AI bulan ini sudah habis. Kuota baru mulai '
+        'tanggal 1 bulan depan; naik ke Pro untuk kuota '
+        '1.000 panggilan/bulan.';
+  }
+  if (d.isEmpty) return 'Mang AI sedang tidak bisa menjawab. Coba lagi sebentar.';
+  // Pesan server berbahasa Indonesia diteruskan apa adanya;
+  // teks teknis Inggris diganti pesan jujur generik.
+  final teknis = RegExp(
+      r'error|exception|failed|timeout|gateway|upstream|invalid|denied|unauthorized|forbidden|not found|internal');
+  if (teknis.hasMatch(low)) {
+    return 'Mang AI server sedang tidak bisa menjawab. Coba lagi sebentar.';
+  }
+  return d;
+}
+
 /// Model cadangan 9router (hotfix 2.88.8+328, hasil benchmark
 /// 17 Des 2026 di router.pos-ssr.site, prompt pendek ID):
 /// gemini-3.5-flash-lite median 1,6 dtk (default), cadangan di

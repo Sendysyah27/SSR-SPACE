@@ -241,11 +241,13 @@ const _kNineModel = 'ai_nine_model';
 /// nilai tersimpan `fastest` bermigrasi otomatis ke default baru,
 /// kunci API TIDAK berubah. Dulu lokal 127.0.0.1:20128.
 const defaultNineBaseUrl = 'https://router.pos-ssr.site';
-const defaultNineModel = 'sb/google/gemini-3.5-flash-lite';
+const defaultNineModel = serverMangAiModel;
 
 /// P0-1 (2.88.6+326): kunci AI bawaan bersama DIHAPUS dari app.
-/// Jalur bawaan = server (EF mang-ai-chat, JWT + kuota). 9router
-/// hanya untuk kunci milik pengguna sendiri.
+/// Jalur bawaan = server (EF mang-ai-chat, JWT + kuota, model
+/// SAMA sb/google/gemini-3.5-flash-lite sejak +365, kunci
+/// dipegang server). 9router = override kunci milik pengguna
+/// sendiri, bukan syarat.
 
 /// Murni: normalisasi base 9router. Klien selalu menambah `/v1/...`
 /// sendiri (`ai_nine_client`), jadi base TIDAK boleh berakhiran `/v1`

@@ -3,20 +3,21 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../utils/org_prefs.dart';
 import 'ai_key_store.dart';
 import 'ai_soul.dart' show chatReplyText;
 import 'quick_input_parse.dart';
+import 'supabase_config.dart';
 
 // Hasil akhir suara via model AI (hybrid 2.88.14+334): rekaman WAV
-// dikirim SEKALI saat user tap Stop & Proses ke provider efektif
-// 9router (model Gemini, part `input_audio` format OpenAI-compatible
-// yang didokumentasikan Google untuk Gemini). Provider server/Zen
-// TIDAK dipakai untuk audio: Edge Function mang-ai-chat saat ini
-// teks+gambar saja dan jalur deploy + dukungan audio gateway-nya
-// belum terbukti — user di provider itu jatuh ke hasil on-device
-// id-ID (lihat chooseVoiceResult). Semua kegagalan = null, tak
-// pernah throw, supaya fallback selalu menutupinya. Audio tidak
-// disimpan di sini dan tidak pernah di-log.
+// dikirim SEKALI saat user tap Stop & Proses, part `input_audio`
+// format OpenAI-compatible. Sejak +365 dua jalur model SAMA
+// (sb/google/gemini-3.5-flash-lite): provider server lewat Edge
+// Function mang-ai-chat kind 'voice' (tanpa kunci manual, kuota
+// plan berlaku) dan provider 9router kunci sendiri. Provider Zen
+// jatuh ke hasil on-device id-ID (lihat chooseVoiceResult).
+// Semua kegagalan = null, tak pernah throw, supaya fallback
+// selalu menutupinya. Audio tidak disimpan dan tidak pernah di-log.
 
 /// Hasil urai AI yang sudah divalidasi keras di klien.
 class VoiceAiResult {
@@ -180,9 +181,10 @@ String voiceAiPrompt({
       'transaksinya. transcript = kata-kata user apa adanya.';
 }
 
-/// Kirim WAV ke model AI provider 9router. Null bila provider
-/// efektif bukan 9router, tak ada kunci, jaringan/timeout/HTTP
-/// gagal, atau jawaban tak valid — pemanggil jatuh ke on-device.
+/// Kirim WAV ke model AI: jalur server (tanpa kunci) atau 9router
+/// kunci sendiri. Null bila provider Zen, tak ada kunci manual,
+/// jaringan/timeout/HTTP gagal, kuota habis, atau jawaban tak
+/// valid — pemanggil jatuh ke on-device.
 /// [onRawText] menerima teks mentah model (untuk parse lokal
 /// transkrip bila JSON-nya rusak); tak pernah di-log di sini.
 Future<VoiceAiResult?> aiVoiceParse({
@@ -193,16 +195,9 @@ Future<VoiceAiResult?> aiVoiceParse({
 }) async {
   try {
     if (wavBytes.length < 8000) return null;
-    if (await aiEffectiveProviderId() != 'nine') return null;
-    final key = await effectiveNineKey();
-    if (key == null) return null;
-    final base = await nineBaseUrl();
-    final model = await nineModel();
-    final body = <String, dynamic>{
-      'model': model,
-      'stream': false,
-      'max_tokens': 600,
-      'messages': [
+    final provider = await aiEffectiveProviderId();
+    if (provider != 'nine' && provider != 'server') return null;
+    final messages = <Map<String, dynamic>>[
         {
           'role': 'system',
           'content':
@@ -222,28 +217,54 @@ Future<VoiceAiResult?> aiVoiceParse({
             },
           ],
         },
-      ],
-    };
-    final res = await http
-        .post(
-          Uri.parse('$base/v1/chat/completions'),
-          headers: <String, String>{
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $key',
-          },
-          body: jsonEncode(body),
-        )
-        .timeout(const Duration(seconds: 25));
-    if (res.statusCode < 200 || res.statusCode >= 300) return null;
-    final decoded = jsonDecode(res.body);
-    if (decoded is! Map) return null;
-    final choices = decoded['choices'];
-    if (choices is! List || choices.isEmpty) return null;
-    final first = choices.first;
-    if (first is! Map) return null;
-    final msg = first['message'];
-    if (msg is! Map) return null;
-    final text = chatReplyText(msg['content'], msg['reasoning_content']);
+    ];
+    String text = '';
+    if (provider == 'server') {
+      // Jalur server: EF mang-ai-chat kind 'voice', JWT + kuota,
+      // model sama, tanpa kunci manual.
+      final orgId = await activeOrgId();
+      if (orgId.isEmpty) return null;
+      final res = await SupabaseConfig.client.functions
+          .invoke('mang-ai-chat', body: {
+            'org_id': orgId,
+            'kind': 'voice',
+            'messages': messages,
+            'max_tokens': 600,
+          })
+          .timeout(const Duration(seconds: 25));
+      final d = res.data;
+      if (d is Map && d['text'] is String) text = d['text'] as String;
+    } else {
+      final key = await effectiveNineKey();
+      if (key == null) return null;
+      final base = await nineBaseUrl();
+      final model = await nineModel();
+      final res = await http
+          .post(
+            Uri.parse('$base/v1/chat/completions'),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $key',
+            },
+            body: jsonEncode(<String, dynamic>{
+              'model': model,
+              'stream': false,
+              'max_tokens': 600,
+              'messages': messages,
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
+      if (res.statusCode < 200 || res.statusCode >= 300) return null;
+      final decoded = jsonDecode(res.body);
+      if (decoded is! Map) return null;
+      final choices = decoded['choices'];
+      if (choices is! List || choices.isEmpty) return null;
+      final first = choices.first;
+      if (first is! Map) return null;
+      final msg = first['message'];
+      if (msg is! Map) return null;
+      text = chatReplyText(msg['content'], msg['reasoning_content']);
+    }
     if (text.trim().isEmpty) return null;
     onRawText?.call(text);
     return parseVoiceAiJson(text, categories: categories, wallets: wallets);

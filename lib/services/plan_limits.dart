@@ -5,7 +5,8 @@ import 'package:ssr_space/services/month.dart';
 import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/utils/strings.dart';
 
-/// Kuota paket: Gratis dibatasi, Pro bebas (tanpa angka).
+/// Kuota paket: Gratis dibatasi; Pro longgar. Khusus AI dua-duanya
+/// berbatas (Gratis 30, Pro 1.000 panggilan/bulan, +365).
 class PlanLimits {
   PlanLimits._();
 
@@ -26,6 +27,9 @@ class PlanLimits {
 
   /// Maks panggilan AI per user per workspace per bulan (Gratis).
   static const freeAiPerMonth = 30;
+
+  /// Maks panggilan AI per user per workspace per bulan (Pro).
+  static const proAiPerMonth = 1000;
 
   /// Maks target nabung (Goals) per workspace (Gratis, prefs lokal).
   static const freeGoals = 3;
@@ -57,7 +61,8 @@ bool canAddBudget({required String plan, required int used}) =>
     isPro(plan) || used < PlanLimits.freeBudgetsPerMonth;
 
 bool canUseAi({required String plan, required int used}) =>
-    isPro(plan) || used < PlanLimits.freeAiPerMonth;
+    used <
+    (isPro(plan) ? PlanLimits.proAiPerMonth : PlanLimits.freeAiPerMonth);
 
 bool canAddGoal({required String plan, required int used}) =>
     isPro(plan) || used < PlanLimits.freeGoals;

@@ -1,39 +1,31 @@
 // Supabase Edge Function: mang-ai-chat
-// Gerbang Mang AI untuk SEMUA user SSR-SPACE (pengganti OpenCode lokal).
-// Auth: JWT user + anggota org. Kuota: RPC check_quota('ai')
-// (Gratis 30/bulan, Pro bebas — migration_20). Pemakaian dicatat via
-// record_ai_usage SETELAH sukses. Request diteruskan ke AI Gateway
-// (Cloudflare Worker) yang membentuk request ala OpenCode CLI ke
-// free-tier OpenCode. Secrets: AI_GATEWAY_URL (termasuk secret path),
-// AI_GATEWAY_KEY.
+// Gerbang Mang AI untuk SEMUA user SSR-SPACE. Auth: JWT user +
+// anggota org. Kuota: RPC check_quota('ai') (Gratis 30/bulan,
+// Pro 1.000/bulan — migration_41). Pemakaian dicatat via
+// record_ai_usage SETELAH sukses.
+// Model server SAMA dengan jalur kunci manual (batch +365):
+// sb/google/gemini-3.5-flash-lite lewat router Sendy
+// (router.pos-ssr.site), kunci dipegang server sebagai Edge
+// Function secret MANG_AI_ROUTER_KEY — TIDAK di APK, TIDAK
+// ditampilkan ke pengguna. Cadangan satu router yang sama bila
+// model utama kena limit sesaat. Jalur free-tier gateway lama
+// (pesan "free usage limit") dipensiunkan.
+// Secrets: MANG_AI_ROUTER_KEY, MANG_AI_ROUTER_URL (opsional).
 // Deploy: supabase functions deploy mang-ai-chat
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ALLOWED_MODELS = new Set([
-  "big-pickle",
-  "beam-free",
-  "mimo-v2.6-flash-free",
-  "nemotron-3-ultra-free",
-  "nemotron-3.5-lightning-free",
-  "nemotron-3.5-super-vl-free",
-  "longcat-2.5-preview-free",
-  "deepseek-v4.1-flash-free",
-  "glm-5.3-flash-free",
-  "minimax-m3.1-flash-free",
-]);
-const VISION_MODEL = "nemotron-3.5-super-vl-free";
-// Cadangan vision (terverifikasi 2026-10-21 bisa menerima gambar via
-// gateway + menjawab benar): dipakai berantai bila model utama kena
-// rate limit kuota free (429 bergelombang per model). Urutan =
-// kebersihan output (minimax terakhir: suka membocorkan teks reasoning).
-const VISION_FALLBACKS = [
-  "big-pickle",
-  "deepseek-v4.1-flash-free",
-  "longcat-2.5-preview-free",
-  "minimax-m3.1-flash-free",
-  "glm-5.3-flash-free",
+const SERVER_MODEL = "sb/google/gemini-3.5-flash-lite";
+// Cadangan benchmark yang sama dengan jalur 9router manual
+// (fondasi_aman nineFallbackModels) — semuanya vision.
+const FALLBACK_MODELS = [
+  "sb/google/gemini-3.1-flash-lite",
+  "sb/openai/gpt-4.1-mini",
+  "sb/openai/gpt-4o-mini",
 ];
+// Suara (input_audio WAV): hanya model Gemini yang terbukti.
+const VOICE_MODELS = [SERVER_MODEL, "sb/google/gemini-3.1-flash-lite"];
+
 // ===== Batch 284 tahap E: pipeline receipt server-side =====
 // Prompt receipt dirakit di sini (kategori org dibaca dari DB),
 // keluaran model dinormalisasi jadi JSON ketat untuk parser
@@ -351,10 +343,17 @@ serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const gwUrl = (Deno.env.get("AI_GATEWAY_URL") ?? "").replace(/\/+$/, "");
-  const gwKey = Deno.env.get("AI_GATEWAY_KEY") ?? "";
-  if (!gwUrl || !gwKey) {
-    return json({ error: "AI_GATEWAY belum dikonfigurasi" }, 500);
+  const routerUrl = (Deno.env.get("MANG_AI_ROUTER_URL") ??
+    "https://router.pos-ssr.site").replace(/\/+$/, "");
+  const routerKey = Deno.env.get("MANG_AI_ROUTER_KEY") ?? "";
+  if (!routerKey) {
+    return json(
+      {
+        error: "Mang AI server belum dikonfigurasi. Coba lagi nanti.",
+        code: "AI_NOT_CONFIGURED",
+      },
+      500,
+    );
   }
 
   // Validasi JWT pemanggil.
@@ -388,7 +387,7 @@ serve(async (req) => {
   }
 
   const orgId = body.org_id;
-  const kind = ["chat", "receipt", "quick"].includes(body.kind ?? "")
+  const kind = ["chat", "receipt", "quick", "voice"].includes(body.kind ?? "")
     ? (body.kind as string)
     : "chat";
   if (!orgId) return json({ error: "org_id wajib diisi" }, 400);
@@ -424,16 +423,37 @@ serve(async (req) => {
     );
   }
   if (quota && quota.allowed !== true) {
+    const used = typeof quota.used === "number" ? quota.used : null;
+    const limit = typeof quota.limit === "number" ? quota.limit : null;
+    const plan = quota.plan === "pro" ? "Pro" : "Gratis";
+    // Reset = tanggal 1 bulan depan (WIB).
+    const wib = new Date(Date.now() + 7 * 3600 * 1000);
+    const reset = new Date(Date.UTC(wib.getUTCFullYear(), wib.getUTCMonth() + 1, 1));
+    const bulan = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"][reset.getUTCMonth()];
+    const resetText = `1 ${bulan} ${reset.getUTCFullYear()}`;
+    const angka = used !== null && limit !== null
+      ? ` (${used} dari ${limit} panggilan paket ${plan} bulan ini)`
+      : ` paket ${plan}`;
+    const jalan = quota.plan === "pro"
+      ? "Tunggu kuota baru, atau tempel kunci 9router sendiri di Provider AI untuk jalur manual."
+      : "Naik ke Pro untuk kuota 1.000 panggilan/bulan, tunggu kuota baru, atau tempel kunci 9router sendiri di Provider AI.";
     return json(
-      { error: "Kuota AI bulan ini sudah habis", code: "QUOTA_EXCEEDED" },
+      {
+        error: `Kuota Mang AI bulan ini sudah habis${angka}. Kuota baru mulai ${resetText}. ${jalan}`,
+        code: "QUOTA_EXCEEDED",
+        used,
+        limit,
+        plan: quota.plan ?? "free",
+        reset_at: reset.toISOString().slice(0, 10),
+      },
       403,
     );
   }
 
   // Batch 284 tahap E: prompt receipt dirakit server — kategori org
   // dibaca dari DB, system prompt klien untuk kind receipt DIGANTI
-  // prompt server. Request gaya lama (prompt + model pin dari
-  // klien) tetap diterima; model klien yang allowlist dihormati.
+  // prompt server. Pin model dari klien lama diabaikan — model
+  // server yang menentukan (sama untuk semua pengguna).
   let receiptCats: string[] = [];
   let outMessages: unknown = body.messages;
   if (kind === "receipt") {
@@ -449,49 +469,75 @@ serve(async (req) => {
     outMessages = msgs;
   }
 
-  // Model: receipt -> vision; model dari klien hanya bila ada di allowlist.
-  let model: string | undefined;
-  if (body.model && ALLOWED_MODELS.has(body.model)) model = body.model;
-  if (kind === "receipt" && !model) model = VISION_MODEL;
-
-  // Teruskan ke AI Gateway (Worker). Request BERGAMBAR (scan struk
-  // maupun foto di chat — klien mem-pin model vision untuk keduanya):
-  // coba berantai model utama lalu VISION_FALLBACKS. Kuota free per
-  // model kena 429 bergelombang; satu model gagal tidak boleh
-  // menggagalkan request.
-  const hasImagePart = raw.includes('"image_url"');
-  const candidates: (string | undefined)[] = [model];
-  if (kind === "receipt" || hasImagePart) {
-    for (const fb of VISION_FALLBACKS) {
-      if (fb !== model && ALLOWED_MODELS.has(fb)) candidates.push(fb);
-    }
-  }
-  let gw: { ok?: boolean; text?: string; model?: string; error?: string } | null = null;
-  let lastErr = "AI sedang sibuk, coba lagi sebentar";
+  // Model ditentukan SERVER (pin model dari klien lama diabaikan):
+  // model utama sama dengan jalur kunci manual, cadangan satu
+  // router yang sama bila kena limit sesaat / jawaban kosong.
+  const candidates = kind === "voice"
+    ? VOICE_MODELS
+    : [SERVER_MODEL, ...FALLBACK_MODELS];
+  let gw: { text?: string; model?: string } | null = null;
+  let sawBusy = false;
   for (const cand of candidates) {
     try {
-      const res = await fetch(`${gwUrl}/chat`, {
+      const res = await fetch(`${routerUrl}/v1/chat/completions`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-gw-key": gwKey },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${routerKey}`,
+        },
         body: JSON.stringify({
           model: cand,
           messages: outMessages,
-          max_tokens: body.max_tokens,
+          stream: false,
+          ...(typeof body.max_tokens === "number"
+            ? { max_tokens: body.max_tokens }
+            : {}),
         }),
       });
-      const parsed = await res.json();
-      if (res.ok && parsed.ok) {
-        gw = parsed;
-        model = cand;
-        break;
+      const parsed = await res.json().catch(() => null);
+      if (res.status === 429) {
+        sawBusy = true;
+        continue;
       }
-      lastErr = parsed.error ?? lastErr;
-    } catch (e) {
-      lastErr = "AI Gateway tidak terjangkau: " + String(e).slice(0, 120);
+      if (!res.ok || !parsed) continue;
+      const choice = Array.isArray(parsed.choices) ? parsed.choices[0] : null;
+      const msg = choice?.message ?? {};
+      let text = "";
+      if (typeof msg.content === "string") text = msg.content;
+      else if (Array.isArray(msg.content)) {
+        text = msg.content
+          .map((part: Record<string, unknown>) =>
+            typeof part?.text === "string" ? part.text : "")
+          .join("");
+      }
+      if (!text.trim() && typeof msg.reasoning_content === "string") {
+        text = msg.reasoning_content;
+      }
+      if (!text.trim()) continue;
+      gw = { text, model: typeof parsed.model === "string" ? parsed.model : cand };
+      break;
+    } catch {
+      // Router tak terjangkau untuk model ini; coba cadangan.
+      continue;
     }
   }
   if (!gw) {
-    return json({ error: lastErr, code: "AI_UPSTREAM" }, 502);
+    // Pesan manusia, TANPA teks mentah upstream (mis. free usage limit).
+    return sawBusy
+      ? json(
+        {
+          error: "Mang AI lagi ramai, batas pemakaian sesaat tercapai. Tunggu sebentar, lalu coba lagi.",
+          code: "AI_BUSY",
+        },
+        429,
+      )
+      : json(
+        {
+          error: "Mang AI server sedang tidak bisa menjawab. Coba lagi sebentar.",
+          code: "AI_UPSTREAM",
+        },
+        502,
+      );
   }
 
   // Catat pemakaian (best-effort, sama seperti klien lama).
@@ -508,5 +554,5 @@ serve(async (req) => {
     // tunggal klien; tak terparse -> teks apa adanya (fail-open).
     outText = normalizeReceiptContract(gw.text, receiptCats);
   }
-  return json({ text: outText, model: gw.model ?? model ?? null });
+  return json({ text: outText, model: gw.model ?? SERVER_MODEL, route: "server" });
 });

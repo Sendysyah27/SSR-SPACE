@@ -385,7 +385,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
     final low = d.toLowerCase();
     // Pesan server yang sudah utuh untuk user (kuota habis dari Edge
     // Function / sesi berakhir): tampilkan apa adanya.
-    if (low.contains('kuota ai bulan ini habis') ||
+    if (low.contains('kuota mang ai bulan ini sudah habis') ||
+        low.contains('kuota ai bulan ini habis') ||
         low.contains('sesi login berakhir')) {
       return d.replaceFirst('[AI] ', '');
     }
