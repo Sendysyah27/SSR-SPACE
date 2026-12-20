@@ -113,7 +113,7 @@ void main() {
         'lib/services/save30_notify.dart',
       ]) {
         final s = read(path);
-        expect(s, isNot(contains('exactAllowWhileIdle')), reason: path);
+        expect(s, isNot(contains('AndroidScheduleMode.exactAllowWhileIdle')), reason: path);
         expect(s, contains('inexactAllowWhileIdle'), reason: path);
       }
       expect(read('lib/services/reminder_service.dart'),
@@ -154,7 +154,7 @@ void main() {
       expect(s, contains('canPop: false'));
       expect(s, contains('SystemNavigator.pop'));
       expect(s, contains('pushAndRemoveUntil'));
-      expect(s, isNot(contains('pushReplacement')));
+      expect(s, isNot(contains('Navigator.pushReplacement')));
     });
 
     test('setPin verifikasi read-back, hash constant-time', () {

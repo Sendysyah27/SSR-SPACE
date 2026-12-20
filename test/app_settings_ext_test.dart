@@ -13,7 +13,7 @@ void main() {
     expect(uiListStyle.value, 'comfortable');
     expect(reportsTopN.value, true);
     expect(reminderEnabled.value, false);
-    expect(reminderHour.value, 7);
+    expect(reminderHour.value, 20); // +364 default malam
     expect(reminderMinute.value, 0);
     expect(widgetToday.value, false);
     expect(inputDefaultCurrency.value, 'IDR');
