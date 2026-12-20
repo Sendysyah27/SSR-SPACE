@@ -34,7 +34,8 @@ class ReminderService {
     try {
       return await android?.requestNotificationsPermission() ?? false;
     } catch (_) {
-      return true;
+      // +364: fail-closed — izin tak terbukti = anggap ditolak.
+      return false;
     }
   }
 
@@ -77,6 +78,12 @@ class ReminderService {
     bool interactive = false,
   }) async {
     await init();
+    // +364: izin notifikasi diminta SEKALI dari toggle settings
+    // (notificationsAllowed). Alarm exact tidak dipakai: izin
+    // SCHEDULE_EXACT_ALARM tidak terdeklarasi dan di Android 14+
+    // tidak pre-granted, jadi exact selalu gagal lalu jatuh inexact
+    // sambil melempar user ke Pengaturan sistem. Pengingat harian
+    // tidak butuh presisi menit — inexactAllowWhileIdle jujur.
     if (interactive) {
       final android = _plugin
           .resolvePlatformSpecificImplementation<
@@ -86,11 +93,6 @@ class ReminderService {
         await android?.requestNotificationsPermission();
       } catch (e) {
         debugPrint('reminder izin gagal: $e');
-      }
-      try {
-        await android?.requestExactAlarmsPermission();
-      } catch (e) {
-        debugPrint('reminder alarm tepat gagal: $e');
       }
     }
     final next = nextDaily(hour, minute, DateTime.now());
@@ -112,31 +114,21 @@ class ReminderService {
       ),
     );
     final body = tr(reminderKeyFor(next, hour));
-    try {
-      await _plugin.zonedSchedule(
-        id: notifId,
-        scheduledDate: scheduled,
-        notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        title: tr('st_reminder_on'),
-        body: body,
-        matchDateTimeComponents: DateTimeComponents.time,
-      );
-    } catch (e) {
-      debugPrint('reminder tepat gagal, coba longgar: $e');
-      await _plugin.zonedSchedule(
-        id: notifId,
-        scheduledDate: scheduled,
-        notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        title: tr('st_reminder_on'),
-        body: body,
-        matchDateTimeComponents: DateTimeComponents.time,
-      );
-    }
+    await _plugin.zonedSchedule(
+      id: notifId,
+      scheduledDate: scheduled,
+      notificationDetails: details,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      title: tr('st_reminder_on'),
+      body: body,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
   }
 
-  static Future<void> cancel() => _plugin.cancel(id: notifId);
+  static Future<void> cancel() async {
+    await init();
+    await _plugin.cancel(id: notifId);
+  }
 
   /// Pengingat mingguan: hari [weekday] (1 Senin .. 7 Minggu) pukul jam:menit.
   /// Id notifikasi terpisah (7002) agar tak saling menimpa harian.
@@ -149,6 +141,12 @@ class ReminderService {
     bool interactive = false,
   }) async {
     await init();
+    // +364: izin notifikasi diminta SEKALI dari toggle settings
+    // (notificationsAllowed). Alarm exact tidak dipakai: izin
+    // SCHEDULE_EXACT_ALARM tidak terdeklarasi dan di Android 14+
+    // tidak pre-granted, jadi exact selalu gagal lalu jatuh inexact
+    // sambil melempar user ke Pengaturan sistem. Pengingat harian
+    // tidak butuh presisi menit — inexactAllowWhileIdle jujur.
     if (interactive) {
       final android = _plugin
           .resolvePlatformSpecificImplementation<
@@ -158,11 +156,6 @@ class ReminderService {
         await android?.requestNotificationsPermission();
       } catch (e) {
         debugPrint('reminder izin gagal: $e');
-      }
-      try {
-        await android?.requestExactAlarmsPermission();
-      } catch (e) {
-        debugPrint('reminder alarm tepat gagal: $e');
       }
     }
     final wd = weekday.clamp(1, 7);
@@ -187,29 +180,19 @@ class ReminderService {
       ),
     );
     final body = tr(reminderKeyFor(next, h));
-    try {
-      await _plugin.zonedSchedule(
-        id: weeklyNotifId,
-        scheduledDate: scheduled,
-        notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        title: tr('st_weekly_on'),
-        body: body,
-        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
-      );
-    } catch (e) {
-      debugPrint('reminder tepat gagal, coba longgar: $e');
-      await _plugin.zonedSchedule(
-        id: weeklyNotifId,
-        scheduledDate: scheduled,
-        notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        title: tr('st_weekly_on'),
-        body: body,
-        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
-      );
-    }
+    await _plugin.zonedSchedule(
+      id: weeklyNotifId,
+      scheduledDate: scheduled,
+      notificationDetails: details,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      title: tr('st_weekly_on'),
+      body: body,
+      matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+    );
   }
 
-  static Future<void> cancelWeekly() => _plugin.cancel(id: weeklyNotifId);
+  static Future<void> cancelWeekly() async {
+    await init();
+    await _plugin.cancel(id: weeklyNotifId);
+  }
 }

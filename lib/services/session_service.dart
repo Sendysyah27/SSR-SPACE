@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
@@ -130,9 +131,18 @@ class SessionService {
 
   Future<void> setPin(String pin) async {
     final salt = _newSalt();
-    await _secWrite(_kPinHash, await _derivePin(salt, pin));
+    final derived = await _derivePin(salt, pin);
+    await _secWrite(_kPinHash, derived);
     await _secWrite(_kPinSalt, salt);
     await _secWrite(_kPinKdf, _pinKdfPbkdf2);
+    // +364: verifikasi read-back. _secWrite jatuh ke memori bila
+    // secure storage gagal; tanpa cek ini pin_set=true tapi hash
+    // volatil dan user terkunci permanen sesudah restart.
+    final backHash = await _secRead(_kPinHash);
+    final backSalt = await _secRead(_kPinSalt);
+    if (backHash != derived || backSalt != salt) {
+      throw StateError('pin_storage_unavailable');
+    }
     await _set(_kPinSet, true);
     // Bersihkan format lama bila tersisa.
     await _remove(_kPinHash);
@@ -176,7 +186,7 @@ class SessionService {
       final legacySalt = _get<String>(_kPinSalt);
       if (legacyHash != null &&
           legacySalt != null &&
-          _hashPin(legacySalt, pin) == legacyHash) {
+          _constTimeEq(_hashPin(legacySalt, pin), legacyHash)) {
         await _secWrite(_kPinHash, legacyHash);
         await _secWrite(_kPinSalt, legacySalt);
         await _remove(_kPinHash);
@@ -191,13 +201,13 @@ class SessionService {
     if (hash != null && salt != null) {
       if (kdf == null) {
         // Format lama (SHA-256). Bila benar, upgrade diam-diam ke PBKDF2.
-        ok = _hashPin(salt, pin) == hash;
+        ok = _constTimeEq(_hashPin(salt, pin), hash);
         if (ok) {
           await _secWrite(_kPinHash, await _derivePin(salt, pin));
           await _secWrite(_kPinKdf, _pinKdfPbkdf2);
         }
       } else {
-        ok = await _derivePin(salt, pin) == hash;
+        ok = _constTimeEq(await _derivePin(salt, pin), hash);
       }
     }
     if (ok) {
@@ -216,12 +226,25 @@ class SessionService {
         DateTime.now().millisecondsSinceEpoch,
       );
 
-  /// Buka via biometrik (PIN tak diketik): efek sama dengan verifyPin
-  /// sukses (tanpa menyentuh counter gagal/lockout).
+  /// Perbandingan hash constant-time (panjang beda = false).
+  bool _constTimeEq(String a, String b) {
+    if (a.length != b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
+    }
+    return diff == 0;
+  }
+
+  /// Buka via biometrik (PIN tak diketik). +364: sukses biometrik
+  /// mereset counter/lockout PIN — sidik jari faktor terpisah dengan
+  /// throttle OS sendiri; tanpa reset, PIN tetap terkunci walau
+  /// pemilik sah sudah membuktikan diri.
   void markUnlocked() {
     unlockAt = DateTime.now();
     lastActiveAt = DateTime.now();
     sessionId = const Uuid().v4();
+    unawaited(_saveLockout(const PinLockout()));
   }
   bool shouldRelock({Duration timeout = const Duration(minutes: 5)}) =>
       DateTime.now().difference(lastActiveAt) > timeout;

@@ -2681,6 +2681,22 @@ const _t = <String, Map<String, String>>{
     'en': 'PIN lock after app goes to background.',
   },
   'st_lock_min': {'id': '{n} mnt', 'en': '{n} min'},
+  'back_exit_hint': {
+    'id': 'Tekan sekali lagi untuk keluar',
+    'en': 'Press back again to exit',
+  },
+  'st_reminder_next': {
+    'id': 'Berikutnya pukul {t}',
+    'en': 'Next at {t}',
+  },
+  'st_reminder_off_hint': {
+    'id': 'Mati — nyalakan untuk diingatkan mencatat',
+    'en': 'Off — turn on to get a recording reminder',
+  },
+  'st_reminder_failed': {
+    'id': 'Pengingat gagal dijadwalkan, coba lagi',
+    'en': 'Reminder could not be scheduled, try again',
+  },
   'st_notif_denied': {
     'id':
         'Izin notif ditolak HP, pengingat tak bisa bunyi. Nyalakan di Pengaturan HP.',

@@ -15,6 +15,7 @@ import 'package:ssr_space/services/fondasi_aman.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:ssr_space/services/pin_link_verify.dart';
 import 'package:ssr_space/services/reminder_service.dart';
+import 'package:ssr_space/services/reminder_schedule.dart';
 import 'package:ssr_space/services/session_service.dart';
 import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/services/today_widget.dart';
@@ -947,28 +948,43 @@ class _ThemeCard extends StatelessWidget {
 class _ReminderCard extends StatelessWidget {
   const _ReminderCard();
 
+  static bool _busy = false;
+
   Future<void> _toggle(BuildContext context, bool v) async {
-    if (v && !await ReminderService.notificationsAllowed()) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('st_notif_denied'))),
-        );
-      }
-      return;
-    }
-    await setReminderEnabled(v);
+    // +364: guard anti-race toggle cepat + rollback jujur bila
+    // penjadwalan gagal (toggle tidak boleh ON tanpa alarm).
+    if (_busy) return;
+    _busy = true;
     try {
-      if (v) {
-        await ReminderService.scheduleDaily(
-          reminderHour.value,
-          reminderMinute.value,
-          interactive: true,
-        );
-      } else {
-        await ReminderService.cancel();
+      if (v && !await ReminderService.notificationsAllowed()) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(tr('st_notif_denied'))),
+          );
+        }
+        return;
       }
-    } catch (e) {
-      debugPrint('pengingat gagal: $e');
+      try {
+        if (v) {
+          await ReminderService.scheduleDaily(
+            reminderHour.value,
+            reminderMinute.value,
+          );
+        } else {
+          await ReminderService.cancel();
+        }
+      } catch (e) {
+        debugPrint('pengingat gagal: $e');
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(tr('st_reminder_failed'))),
+          );
+        }
+        return;
+      }
+      await setReminderEnabled(v);
+    } finally {
+      _busy = false;
     }
   }
 
@@ -981,11 +997,7 @@ class _ReminderCard extends StatelessWidget {
     await setReminderTime(t.hour, t.minute);
     if (!reminderEnabled.value) return;
     try {
-      await ReminderService.scheduleDaily(
-        t.hour,
-        t.minute,
-        interactive: true,
-      );
+      await ReminderService.scheduleDaily(t.hour, t.minute);
     } catch (e) {
       debugPrint('pengingat gagal: $e');
     }
@@ -1012,6 +1024,17 @@ class _ReminderCard extends StatelessWidget {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(tr('st_reminder_on')),
+                    subtitle: Text(
+                      enabled
+                          ? tr('st_reminder_next').replaceFirst(
+                              '{t}',
+                              _fmt(
+                                nextDaily(h, m, DateTime.now()).hour,
+                                nextDaily(h, m, DateTime.now()).minute,
+                              ),
+                            )
+                          : tr('st_reminder_off_hint'),
+                    ),
                     value: enabled,
                     onChanged: (v) => _toggle(context, v),
                   ),
@@ -1046,29 +1069,42 @@ class _ReminderCard extends StatelessWidget {
 class _WeeklySection extends StatelessWidget {
   const _WeeklySection();
 
+  static bool _busy = false;
+
   Future<void> _toggle(BuildContext context, bool v) async {
-    if (v && !await ReminderService.notificationsAllowed()) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('st_notif_denied'))),
-        );
-      }
-      return;
-    }
-    await setWeeklyEnabled(v);
+    if (_busy) return;
+    _busy = true;
     try {
-      if (v) {
-        await ReminderService.scheduleWeekly(
-          weeklyWeekday.value,
-          weeklyHour.value,
-          weeklyMinute.value,
-          interactive: true,
-        );
-      } else {
-        await ReminderService.cancelWeekly();
+      if (v && !await ReminderService.notificationsAllowed()) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(tr('st_notif_denied'))),
+          );
+        }
+        return;
       }
-    } catch (e) {
-      debugPrint('pengingat mingguan gagal: $e');
+      try {
+        if (v) {
+          await ReminderService.scheduleWeekly(
+            weeklyWeekday.value,
+            weeklyHour.value,
+            weeklyMinute.value,
+          );
+        } else {
+          await ReminderService.cancelWeekly();
+        }
+      } catch (e) {
+        debugPrint('pengingat mingguan gagal: $e');
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(tr('st_reminder_failed'))),
+          );
+        }
+        return;
+      }
+      await setWeeklyEnabled(v);
+    } finally {
+      _busy = false;
     }
   }
 
@@ -1085,7 +1121,6 @@ class _WeeklySection extends StatelessWidget {
         weeklyWeekday.value,
         t.hour,
         t.minute,
-        interactive: true,
       );
     } catch (e) {
       debugPrint('pengingat mingguan gagal: $e');
@@ -1101,7 +1136,6 @@ class _WeeklySection extends StatelessWidget {
         wd,
         weeklyHour.value,
         weeklyMinute.value,
-        interactive: true,
       );
     } catch (e) {
       debugPrint('pengingat mingguan gagal: $e');

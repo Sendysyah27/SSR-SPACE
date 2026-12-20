@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/services/app_categories.dart';
 import 'package:ssr_space/services/category_meta.dart';
@@ -28,6 +29,11 @@ import 'package:ssr_space/utils/diag_log.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // +364: orientasi dikunci portrait permanen (keputusan Sendy).
+  // Manifest CI juga screenOrientation=portrait di semua activity app
+  // agar tidak ada flash landscape saat cold start.
+  await SystemChrome.setPreferredOrientations(
+      const [DeviceOrientation.portraitUp]);
   FlutterError.onError = (details) {
     DiagLog.error('DIAG FlutterError', details.exception, details.stack);
   };
@@ -91,11 +97,16 @@ Future<void> main() async {
   try {
     // Startup = silent reschedule (tanpa dialog izin; dialog izin hanya
     // dari toggle settings — minta izin sebelum Activity siap = FC 2.13.1).
+    // +364: cabang OFF ikut dibersihkan — alarm sisa dari toggle lama
+    // tidak boleh hidup padahal pengaturan mati.
+    await ReminderService.init();
     if (reminderEnabled.value) {
-      final h = reminderHour.value.clamp(0, 23);
-      final m = reminderMinute.value.clamp(0, 59);
-      await ReminderService.init();
-      await ReminderService.scheduleDaily(h, m);
+      await ReminderService.scheduleDaily(
+        reminderHour.value.clamp(0, 23),
+        reminderMinute.value.clamp(0, 59),
+      );
+    } else {
+      await ReminderService.cancel();
     }
     if (weeklyEnabled.value) {
       await ReminderService.scheduleWeekly(
@@ -103,6 +114,8 @@ Future<void> main() async {
         weeklyHour.value.clamp(0, 23),
         weeklyMinute.value.clamp(0, 59),
       );
+    } else {
+      await ReminderService.cancelWeekly();
     }
   } catch (e) {
     debugPrint('jadwal ulang pengingat gagal: $e');

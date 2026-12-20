@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/services/biometric_auth.dart';
 import 'package:ssr_space/services/session_service.dart';
@@ -90,9 +91,13 @@ class _LockScreenState extends State<LockScreen> {
 
   void _openApp() {
     widget.session.markUnlocked();
-    Navigator.pushReplacement(
+    // +364: buang SEMUA route di bawah (shell lama + lock relock).
+    // pushReplacement lama menyisakan [MainShell lama, MainShell baru]
+    // — back di root mendarat di shell basi, tidak pernah keluar.
+    Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => MainShell(session: widget.session)),
+      (route) => false,
     );
   }
 
@@ -148,7 +153,15 @@ class _LockScreenState extends State<LockScreen> {
     final bg = dark ? Colors.black : Colors.white;
     final ink = dark ? Colors.white : Colors.black;
     final sub = dark ? const Color(0xFFA3A3A3) : const Color(0xFF525252);
-    return Scaffold(
+    // +364: back di layar kunci TIDAK boleh mem-pop lock (bypass
+    // relock: kembali ke shell terbuka tanpa unlock). Back = keluar
+    // app ke launcher; app tetap terkunci saat dibuka lagi.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) SystemNavigator.pop();
+      },
+      child: Scaffold(
       backgroundColor: bg,
       body: SafeArea(
         child: LayoutBuilder(
@@ -241,6 +254,7 @@ class _LockScreenState extends State<LockScreen> {
             );
           },
         ),
+      ),
       ),
     );
   }

@@ -330,17 +330,32 @@ jobs:
           print('boot-completed permission ok')
           s = m.read_text()
           if 'com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver' not in s:
-              rcv = '''          <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver" android:enabled="true" android:exported="false">
+              # +364 P0: sejak flutter_local_notifications v16 receiver
+              # TIDAK lagi dideklarasikan plugin. Tanpa
+              # ScheduledNotificationReceiver alarm berbunyi ke komponen
+              # tak terdeklarasi -> pengingat harian/mingguan/jatuh
+              # tempo/save30 tidak pernah tampil. BootReceiver juga
+              # wajib MY_PACKAGE_REPLACED (update APK) + QUICKBOOT
+              # (Xiaomi) agar jadwal tidak hilang.
+              rcv = '''          <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" android:exported="false" />
+          <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver" android:enabled="true" android:exported="false">
               <intent-filter>
                   <action android:name="android.intent.action.BOOT_COMPLETED" />
+                  <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                  <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                  <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
               </intent-filter>
           </receiver>
           '''
               assert '</application>' in s, 'application block tak ketemu'
               s = s.replace('</application>', rcv + '</application>')
           m.write_text(s)
-          assert 'com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver' in m.read_text()
-          print('boot receiver ok')
+          _mf = m.read_text()
+          assert 'com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver' in _mf
+          assert 'com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver' in _mf
+          assert 'android.intent.action.MY_PACKAGE_REPLACED' in _mf
+          assert 'android.intent.action.QUICKBOOT_POWERON' in _mf
+          print('scheduled + boot receiver ok')
           EOF
       - run: |
           python3 - <<'EOF'
@@ -3699,6 +3714,28 @@ jobs:
           EOF
       - name: Gate catch senyap (audit P1-5)
         run: bash tool/check_silent_catch.sh
+      - run: |
+          python3 - <<'EOF'
+          import pathlib, re
+          # +364: kunci orientasi portrait permanen di SEMUA activity
+          # app (MainActivity, CatatActivity, NfcTapActivity, dll).
+          # Step ini jalan paling akhir sebelum analyze/build agar
+          # activity yang disuntik step mana pun ikut terkunci.
+          m = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          s = m.read_text()
+          def lock(match):
+              tag = match.group(0)
+              if 'screenOrientation' in tag:
+                  return re.sub(r'android:screenOrientation="[^"]*"',
+                                'android:screenOrientation="portrait"', tag)
+              return tag.replace('<activity ',
+                                 '<activity android:screenOrientation="portrait" ', 1)
+          s2, n = re.subn(r'<activity\b[^>]*>', lock, s)
+          assert n >= 1, 'activity tak ketemu'
+          assert s2.count('android:screenOrientation="portrait"') == n, (n, s2.count('screenOrientation'))
+          m.write_text(s2)
+          print('portrait lock ok:', n, 'activity')
+          EOF
       - run: flutter analyze
       - run: flutter test
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4

@@ -1,5 +1,19 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.44+364
+
+1. Orientasi app kini terkunci tegak (portrait) permanen, tidak lagi berputar saat HP dimiringkan.
+2. Di layar utama, tombol Back kini perlu ditekan dua kali untuk keluar app — tekan pertama menampilkan petunjuk singkat.
+3. Pengingat harian dan mingguan diperbaiki: sebelumnya notifikasinya tidak pernah tampil, kini benar-benar terjadwal dan tetap hidup sesudah HP restart atau app diperbarui. Pengaturan pengingat juga menampilkan jam berikutnya.
+4. Keamanan layar kunci diperkuat: tombol Back di layar PIN tidak lagi bisa melewati kunci, dan sidik jari yang berhasil kini ikut mereset hitungan salah PIN.
+
+## What's new in 2.88.44+364
+
+1. The app orientation is now permanently locked upright (portrait) and no longer rotates when the phone is tilted.
+2. On the home screen, Back now needs to be pressed twice to exit the app — the first press shows a short hint.
+3. Daily and weekly reminders are fixed: their notifications never actually appeared before; now they are truly scheduled and survive phone restarts and app updates. Reminder settings also show the next scheduled time.
+4. Lock screen security is stronger: Back on the PIN screen can no longer bypass the lock, and a successful fingerprint now also resets the wrong-PIN counter.
+
 ## Yang baru di 2.88.43+363
 
 1. Kotak isian di sheet catat transaksi kini satu warna permukaan yang rapi dan premium: Ketik cepat, Judul, Catatan, tanggal, dan dompet tidak lagi bertumpuk dua tone abu, dengan garis tepi halus dan bayangan lembut yang konsisten.
@@ -43,14 +57,3 @@
 
 1. The cat background on the record-transaction sheet now truly shows behind the amount and number keys.
 2. The wallet picker list is tidier: wallet icon, name, currency, and a check mark on the currently selected wallet.
-
-## Yang baru di 2.88.39+359
-
-1. Logo maskot di layar PIN kini pas di tengah, di antara batas atas layar dan tulisan keamanan di bawahnya.
-2. Background kucing di sheet catat transaksi kini terlihat jelas, tetap lembut di belakang angka dan tombol.
-
-## What's new in 2.88.39+359
-
-1. The mascot logo on the PIN screen now sits exactly in the middle, between the top of the screen and the security label below it.
-2. The cat background on the record-transaction sheet is now clearly visible, still soft behind the numbers and buttons.
-

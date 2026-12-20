@@ -137,7 +137,7 @@ class DueNotify {
             body: _body(e.value),
             scheduledDate: _at9(e.value.date),
             notificationDetails: details,
-            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           );
         } catch (_) {}
       }

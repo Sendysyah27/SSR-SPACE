@@ -108,7 +108,7 @@ class Save30Notify {
               DateTime(s.year, s.month, s.day + e.value - 1),
             ),
             notificationDetails: details,
-            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           );
         } catch (_) {}
       }

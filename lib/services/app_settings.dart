@@ -54,7 +54,9 @@ final reportSectionOrder = ValueNotifier<List<String>>(const [
   'list',
 ]);
 final reminderEnabled = ValueNotifier<bool>(false);
-final reminderHour = ValueNotifier<int>(7);
+// +364: default jam 20.00 (malam, sesudah transaksi hari itu terjadi).
+// Hanya pengguna yang belum pernah mengatur; kunci eksplisit lama utuh.
+final reminderHour = ValueNotifier<int>(20);
 final reminderMinute = ValueNotifier<int>(0);
 final weeklyEnabled = ValueNotifier<bool>(false);
 final weeklyWeekday = ValueNotifier<int>(7);
@@ -171,7 +173,7 @@ Future<void> loadAppSettings(SharedPreferences prefs) async {
     prefs.getStringList(_kReportsOrder),
   );
   reminderEnabled.value = prefs.getBool(_kReminderEnabled) ?? false;
-  reminderHour.value = (prefs.getInt(_kReminderHour) ?? 7).clamp(0, 23);
+  reminderHour.value = (prefs.getInt(_kReminderHour) ?? 20).clamp(0, 23);
   reminderMinute.value = (prefs.getInt(_kReminderMinute) ?? 0).clamp(0, 59);
   weeklyEnabled.value = prefs.getBool(_kWeeklyEnabled) ?? false;
   weeklyWeekday.value = (prefs.getInt(_kWeeklyWeekday) ?? 7).clamp(1, 7);

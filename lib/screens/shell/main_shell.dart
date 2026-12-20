@@ -28,6 +28,7 @@ import 'package:ssr_space/utils/org_prefs.dart';
 import 'package:ssr_space/utils/strings.dart';
 import 'package:ssr_space/widgets/ssr_motion_widgets.dart';
 import 'package:ssr_space/widgets/tx_detail_sheet.dart';
+import 'package:ssr_space/widgets/double_back_guard.dart';
 import 'package:ssr_space/widgets/entry/ssr_entry_sheet.dart';
 import 'package:ssr_space/widgets/entry/voice_draft_sheet.dart';
 import 'package:ssr_space/widgets/entry/ocr_scan_sheet.dart';
@@ -609,7 +610,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    // +364: double-back keluar hanya di root shell ini.
+    return DoubleBackGuard(
+      child: Stack(
       children: [
         const Positioned.fill(child: MeshBackground()),
         Scaffold(
@@ -689,6 +692,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
         ),
       ],
+      ),
     );
   }
 }
