@@ -62,11 +62,10 @@ final weeklyEnabled = ValueNotifier<bool>(false);
 final weeklyWeekday = ValueNotifier<int>(7);
 final weeklyHour = ValueNotifier<int>(20);
 final weeklyMinute = ValueNotifier<int>(0);
-// +366: default HIDUP — memasang widget = persetujuan tampil.
-// Install segar dulu default mati: snapshot tak pernah ditulis,
-// widget selamanya "Buka app untuk memuat" (POVA 20 Des 2026).
-// Pilihan mati eksplisit di Pengaturan tetap dihormati + menghapus
-// snapshot; maskAmounts tetap berlaku di snapshot.
+// +366: default AKTIF untuk install baru / belum pernah mengubah
+// (laporan Sendy 20 Des 2026: widget POVA kosong karena toggle
+// bawaan mati). Pilihan mati eksplisit pengguna lama tetap
+// dihormati: pref 'widget_today'=false tidak dipaksa nyala.
 final widgetToday = ValueNotifier<bool>(true);
 /// Pilihan tema: 'terang' | 'gelap' | 'otomatis' (auto-switch terjadwal).
 final themeChoice = ValueNotifier<String>('otomatis');

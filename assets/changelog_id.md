@@ -2,11 +2,11 @@
 
 ## Yang baru di 2.88.46+366
 
-1. Widget layar utama kini langsung memuat data di perangkat baru: sebelumnya widget Hari Ini, Budget, dan Saldo bisa terus menampilkan "Buka app untuk memuat" karena sakelar widget bawaan mati di pemasangan baru. Kini widget hidup secara bawaan dan langsung menggambar ulang begitu data tersimpan, tanpa menunggu 30 menit. Mematikan widget di Pengaturan tetap menyembunyikan angka seperti sebelumnya.
+1. Widget layar utama kini langsung aktif di pemasangan baru, jadi widget Hari Ini, Budget, dan Saldo langsung memuat data tanpa perlu menyalakan sakelar dulu. Pilihan mematikan widget yang sudah pernah diatur tetap dihormati. Bila widget dimatikan, tampilannya kini menulis "Aktifkan di Pengaturan" yang jelas, dan sesudah dinyalakan lagi widget langsung memuat data tanpa menunggu 30 menit.
 
 ## What's new in 2.88.46+366
 
-1. Home-screen widgets now load data right away on a new device: previously the Today, Budget, and Balance widgets could keep showing "Open the app to load" because the widget switch defaulted to off on a fresh install. Widgets are now on by default and redraw as soon as data is saved, without waiting 30 minutes. Turning widgets off in Settings still hides the numbers as before.
+1. Home-screen widgets are now on by default on a fresh install, so the Today, Budget, and Balance widgets load data right away without flipping a switch first. A previous choice to turn widgets off is still respected. When widgets are off, they now clearly say "Turn on in Settings", and after turning them back on they load data immediately without waiting 30 minutes.
 
 ## Yang baru di 2.88.45+365
 

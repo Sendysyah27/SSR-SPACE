@@ -1020,7 +1020,7 @@ const _t = <String, Map<String, String>>{
     'en': 'Name must not contain >.',
   },
   // Widget hari ini (P2 widget-qs-tile)
-  'wg_open': {'id': 'Buka app untuk memuat', 'en': 'Open the app to load'},
+  'wg_open': {'id': 'Aktifkan di Pengaturan', 'en': 'Turn on in Settings'},
   'wg_out_today': {
     'id': 'Keluar hari ini {m}',
     'en': 'Out today {m}',
@@ -2235,8 +2235,8 @@ const _t = <String, Map<String, String>>{
   'wd_7': {'id': 'Minggu', 'en': 'Sunday'},
   'st_widget_today': {'id': 'Widget hari ini', 'en': 'Today widget'},
   'st_widget_sub': {
-    'id': 'Widget layar utama langsung memuat data. Matikan untuk menyembunyikan angka.',
-    'en': 'Home-screen widgets load data right away. Turn off to hide the numbers.',
+    'id': 'Widget layar utama menampilkan data. Matikan untuk menyembunyikan angka.',
+    'en': 'Home-screen widgets show data. Turn off to hide the numbers.',
   },
   // Impor CSV
   'imp_title': {'id': 'Impor CSV', 'en': 'Import CSV'},

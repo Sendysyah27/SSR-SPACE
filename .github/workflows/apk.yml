@@ -586,7 +586,7 @@ jobs:
                   try {
                   if (ids == null || ids.length == 0) return;
                   String title = "SSR SPACE";
-                  String line = "Buka aplikasi untuk memuat";
+                  String line = "Aktifkan di Pengaturan";
                   String line2 = "";
                   try {
                       SharedPreferences p = c.getSharedPreferences(
@@ -647,7 +647,7 @@ jobs:
                   super.onStartListening();
                   Tile t = getQsTile();
                   if (t == null) return;
-                  String line = "Buka app untuk memuat";
+                  String line = "Aktifkan di Pengaturan";
                   try {
                       SharedPreferences p = getApplicationContext()
                               .getSharedPreferences(
@@ -892,7 +892,7 @@ jobs:
                   try {
                   if (ids == null || ids.length == 0) return;
                   String title = "SSR SPACE";
-                  String line = "Buka aplikasi untuk memuat";
+                  String line = "Aktifkan di Pengaturan";
                   String line2 = "";
                   try {
                       SharedPreferences p = c.getSharedPreferences(
@@ -1114,7 +1114,7 @@ jobs:
                   super.onStartListening();
                   Tile t = getQsTile();
                   if (t == null) return;
-                  String line = "Buka app untuk memuat";
+                  String line = "Aktifkan di Pengaturan";
                   try {
                       SharedPreferences p = getApplicationContext()
                               .getSharedPreferences(
@@ -1432,7 +1432,7 @@ jobs:
                       <TextView android:id="@+id/wg_primary_meta"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
-                          android:text="Buka app untuk memuat"
+                          android:text="Aktifkan di Pengaturan"
                           android:textSize="12sp" android:textColor="#525252"
                           android:maxLines="1" android:ellipsize="end" />
                   </LinearLayout>
@@ -1545,7 +1545,7 @@ jobs:
                   String theme = "";
                   String pLabel = "__P_LABEL__";
                   String pValue = "—";
-                  String pMeta = "Buka app untuk memuat";
+                  String pMeta = "Aktifkan di Pengaturan";
                   String r1Label = "__R1_LABEL__";
                   String r1Value = "—";
                   String r2Label = "__R2_LABEL__";

@@ -15,11 +15,11 @@ void main() {
     expect(reminderEnabled.value, false);
     expect(reminderHour.value, 20); // +364 default malam
     expect(reminderMinute.value, 0);
-    expect(widgetToday.value, true); // +366 default hidup install segar
+    expect(widgetToday.value, true); // +366 default aktif install baru
     expect(inputDefaultCurrency.value, 'IDR');
   });
 
-  test('widget mati eksplisit tetap mati (+366)', () async {
+  test('widget mati eksplisit tetap mati', () async {
     SharedPreferences.setMockInitialValues({'widget_today': false});
     final p = await SharedPreferences.getInstance();
     await loadAppSettings(p);
