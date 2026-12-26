@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:ssr_space/services/ai_context.dart';
 import 'package:ssr_space/services/ai_memory.dart';
+import 'package:ssr_space/services/ai_memory_sync.dart';
 import 'package:ssr_space/services/ai_merchant_alias.dart';
 import 'package:ssr_space/services/ai_persona.dart';
 import 'package:ssr_space/theme/app_theme.dart';
@@ -40,6 +41,14 @@ class _AiAssistantSettingsScreenState
   }
 
   Future<void> _reload() async {
+    // Tarik memori terbaru dari HP lain dulu (+369) supaya daftar
+    // yang tampil hasil gabung; timeout 8 dtk, offline tetap tampil
+    // lokal. Sync yang timeout lanjut di latar (tidak dibatalkan).
+    try {
+      await syncAiMemory().timeout(const Duration(seconds: 8));
+    } catch (_) {
+      // best-effort: sync lambat/gagal = tampilkan memori lokal.
+    }
     final persona = await loadAiPersona();
     final facts = await loadAiMemory();
     final summaries = await loadAiSummaries();
@@ -172,6 +181,16 @@ class _AiAssistantSettingsScreenState
       body: ListView(
         padding: const EdgeInsets.all(SsrSpace.md),
         children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: SsrSpace.md),
+            child: Text(
+              tr('chat_mem_sync_s'),
+              style: TextStyle(
+                fontSize: 11.5,
+                color: DribTokens.secondaryOf(context),
+              ),
+            ),
+          ),
           _section(tr('ai_prov_t'), const [AiProviderSettings()]),
           _section(tr('ai_set_persona'), [
             Wrap(

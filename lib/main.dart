@@ -10,6 +10,7 @@ import 'package:ssr_space/services/currency.dart';
 import 'package:ssr_space/services/due_notify.dart';
 import 'package:ssr_space/services/error_reporter.dart';
 import 'package:ssr_space/services/foreground_track.dart';
+import 'package:ssr_space/services/ai_memory_sync.dart';
 import 'package:ssr_space/services/heartbeat_service.dart';
 import 'package:ssr_space/services/pin_link_verify.dart';
 import 'package:ssr_space/services/reminder_service.dart';
@@ -140,6 +141,9 @@ Future<void> main() async {
   // Heartbeat anti-pause (max 1/hari, fail-silent): aktivitas API harian
   // menjaga project free-tier tetap hidup walau semua cron diam.
   unawaited(touchHeartbeatDaily());
+  // Sinkron memori Mang AI antar HP (+369): pasang pemicu perubahan/
+  // login + satu sync awal, fail-open, tidak memblokir startup.
+  initAiMemorySync();
   // NICE-TO-HAVE #N2: backfill kode TX tertinggal (best-effort).
   unawaited(_backfillTxCodes());
   DiagLog.write('DIAG sebelum SessionService');

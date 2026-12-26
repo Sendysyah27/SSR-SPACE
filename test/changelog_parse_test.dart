@@ -72,12 +72,12 @@ Versi terpasang: 1.0.0.
     expect(
       vs.map((e) => e.version),
       [
+        '2.88.49+369',
         '2.88.48+368',
         '2.88.47+367',
         '2.88.46+366',
         '2.88.45+365',
-        '2.88.44+364',
-              ],
+      ],
     );
     expect(vs.every((e) => e.items.isNotEmpty), isTrue);
     // heading EN tak jadi versi & itemnya tak bocor ke blok ID

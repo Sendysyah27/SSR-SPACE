@@ -3309,6 +3309,12 @@ const _t = <String, Map<String, String>>{
   },
   'chat_mem_edit': {'id': 'Ubah ingatan', 'en': 'Edit memory'},
   'chat_mem_save': {'id': 'Simpan', 'en': 'Save'},
+  'chat_mem_sync_s': {
+    'id':
+        'Memori Mang AI (fakta, ringkasan, persona, dan kebiasaan merchant) tersinkron antar HP untuk akun yang sama. Menghapus memori di satu HP ikut menghapusnya di HP lain, termasuk bila dihapus saat offline. Riwayat chat tetap tersimpan lokal di HP ini saja.',
+    'en':
+        'Mang AI memory (facts, summaries, persona, and merchant habits) syncs across phones on the same account. Deleting memory on one phone also deletes it on your other phones, including deletions made offline. Chat history stays stored locally on this phone only.',
+  },
   'ai_run': {'id': 'Jalankan', 'en': 'Run'},
   'ai_key_invalid': {
     'id': 'Kunci API tidak valid, cek di Pengaturan.',

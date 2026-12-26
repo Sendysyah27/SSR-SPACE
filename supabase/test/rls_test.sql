@@ -2038,6 +2038,76 @@ select t_assert(
      and merchant_key = 'indomaret') = 1,
   'T45 alice hapus alias sendiri, alias bob utuh');
 
+-- ===== T46: sinkron memori Mang AI (migration_44) =====
+-- Kolom tombstone alias ada; user_ai_memory pribadi per user:
+-- bob tak bisa baca/tombstone/insert-atas-nama memori alice,
+-- alice menombstone memorinya sendiri, punya bob utuh.
+reset role;
+select t_assert(
+  (select count(*) from information_schema.columns
+   where table_name = 'user_merchant_aliases'
+     and column_name in ('deleted_at', 'updated_at')) = 2,
+  'T46 kolom deleted_at+updated_at alias ada');
+insert into user_ai_memory (org_id, user_id, kind, item_key, item_text)
+values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+   '11111111-1111-4111-8111-111111111111', 'fact', 'suka kopi', 'suka kopi'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+   '22222222-2222-4222-8222-222222222222', 'fact', 'suka teh', 'suka teh')
+on conflict (org_id, user_id, kind, item_key) do nothing;
+
+-- Bob tidak melihat memori alice.
+set role authenticated;
+set test.user_id = '22222222-2222-4222-8222-222222222222';
+select t_assert(
+  (select count(*) from user_ai_memory
+   where user_id = '11111111-1111-4111-8111-111111111111') = 0
+  and (select count(*) from user_ai_memory) = 1,
+  'T46 bob tidak bisa baca memori alice');
+
+-- Bob tidak bisa menombstone memori alice (update own saja).
+update user_ai_memory
+set item_text = '', deleted_at = now()
+where user_id = '11111111-1111-4111-8111-111111111111'
+  and item_key = 'suka kopi';
+reset role;
+select t_assert(
+  (select deleted_at is null from user_ai_memory
+   where user_id = '11111111-1111-4111-8111-111111111111'
+     and item_key = 'suka kopi'),
+  'T46 bob tidak bisa tombstone memori alice');
+
+-- Bob tidak bisa insert memori atas nama alice.
+set role authenticated;
+set test.user_id = '22222222-2222-4222-8222-222222222222';
+do $$
+begin
+  insert into user_ai_memory (org_id, user_id, kind, item_key, item_text)
+  values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+          '11111111-1111-4111-8111-111111111111',
+          'fact', 'palsu', 'palsu');
+  raise exception 'ASSERT GAGAL: T46 bob bisa insert atas nama alice';
+exception when others then
+  if sqlerrm not like '%row-level security%' then raise; end if;
+end $$;
+
+-- Alice menombstone memorinya sendiri: terhapus, punya bob utuh.
+set test.user_id = '11111111-1111-4111-8111-111111111111';
+update user_ai_memory
+set item_text = '', deleted_at = now()
+where org_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'
+  and user_id = '11111111-1111-4111-8111-111111111111'
+  and item_key = 'suka kopi';
+reset role;
+select t_assert(
+  (select deleted_at is not null and item_text = '' from user_ai_memory
+   where user_id = '11111111-1111-4111-8111-111111111111'
+     and item_key = 'suka kopi')
+  and (select deleted_at is null from user_ai_memory
+       where user_id = '22222222-2222-4222-8222-222222222222'
+         and item_key = 'suka teh'),
+  'T46 alice tombstone memori sendiri, memori bob utuh');
+
 -- ===== Selesai =====
 reset role;
 select t_assert(true, 'SELESAI semua tes lulus');

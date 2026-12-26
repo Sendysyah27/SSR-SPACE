@@ -16,6 +16,7 @@ import 'package:ssr_space/screens/lainnya/ai_assistant_settings_screen.dart';
 import 'package:ssr_space/services/ai_correction.dart';
 import 'package:ssr_space/services/ai_assistant_feedback.dart';
 import 'package:ssr_space/services/ai_memory.dart';
+import 'package:ssr_space/services/ai_memory_sync.dart';
 import 'package:ssr_space/services/ai_merchant_alias.dart';
 import 'package:ssr_space/services/ai_parse_rules.dart';
 import 'package:ssr_space/services/ai_pii.dart';
@@ -319,6 +320,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAskData());
     // Flush antrean feedback yang tertunda (best-effort, senyap).
     unawaited(syncAssistantFeedback());
+    // Tarik memori Mang AI terbaru dari HP lain (+369, senyap).
+    unawaited(syncAiMemory());
     // Pulihkan riwayat chat terakhir (tidak dihapus saat keluar room).
     _loadSession();
     _loadMode();

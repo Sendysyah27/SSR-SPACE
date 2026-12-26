@@ -1,11 +1,16 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+import 'ai_sync_trigger.dart';
 
 // Personalisasi Mang AI (batch 281C tahap 3): persona (gaya jawab),
 // instruksi kustom, nama panggilan user — meniru assistant_persona /
 // assistant_custom_instruction / assistant_user_nickname-nya SSR.
 // Penyimpanan SharedPreferences (pola ai_memory.dart, fail-open),
 // disuntikkan ke blok konteks kedua mode lewat aiPersonaBlock.
-// Tanpa backend/tabel baru.
+// Batch +369: tersinkron antar HP sebagai baris kind='persona' di
+// user_ai_memory (terakhir diubah menang, cap waktu lokal di prefs
+// ai_persona_updated_at; persona lama tanpa cap waktu = legacy).
 
 /// Pilihan persona -> arahan gaya untuk model.
 const kAiPersonaStyles = <String, String>{
@@ -42,6 +47,7 @@ class AiPersonaPrefs {
 const _kPersona = 'ai_persona';
 const _kCustom = 'ai_custom_instruction';
 const _kNickname = 'ai_user_nickname';
+const _kPersonaUpdatedAt = 'ai_persona_updated_at';
 
 Future<AiPersonaPrefs> loadAiPersona() async {
   try {
@@ -54,11 +60,28 @@ Future<AiPersonaPrefs> loadAiPersona() async {
       nickname: p.getString(_kNickname) ?? '',
     );
   } catch (_) {
+    // best-effort: persona tak terbaca = persona bawaan.
     return const AiPersonaPrefs();
   }
 }
 
-Future<void> saveAiPersona(AiPersonaPrefs v) async {
+/// Cap waktu perubahan persona lokal terakhir; null = persona legacy
+/// pra-sinkron (belum pernah diubah sesudah +369) / tak terbaca.
+Future<DateTime?> loadAiPersonaUpdatedAt() async {
+  try {
+    final p = await SharedPreferences.getInstance();
+    return DateTime.tryParse(p.getString(_kPersonaUpdatedAt) ?? '');
+  } catch (_) {
+    // best-effort: cap waktu tak terbaca dianggap legacy.
+    return null;
+  }
+}
+
+/// Simpan persona. Perubahan user (tanpa [fromSyncAt]) dicap waktu
+/// sekarang + memicu sinkron; penerapan hasil sinkron memakai
+/// [fromSyncAt] = cap waktu server/lokal yang menang dan TIDAK
+/// memicu sync balik.
+Future<void> saveAiPersona(AiPersonaPrefs v, {DateTime? fromSyncAt}) async {
   try {
     final p = await SharedPreferences.getInstance();
     await p.setString(
@@ -68,7 +91,40 @@ Future<void> saveAiPersona(AiPersonaPrefs v) async {
             : kAiPersonaDefault);
     await p.setString(_kCustom, v.customInstruction.trim());
     await p.setString(_kNickname, v.nickname.trim());
-  } catch (_) {}
+    await p.setString(_kPersonaUpdatedAt,
+        (fromSyncAt ?? DateTime.now()).toUtc().toIso8601String());
+    if (fromSyncAt == null) notifyAiMemoryChanged();
+  } catch (_) {
+    // best-effort: gagal simpan persona = persona lama tak berubah.
+  }
+}
+
+/// Serialisasi persona untuk item_text baris sinkron. MURNI.
+String aiPersonaToSyncText(AiPersonaPrefs v) => jsonEncode({
+      'persona': kAiPersonaStyles.containsKey(v.persona)
+          ? v.persona
+          : kAiPersonaDefault,
+      'customInstruction': v.customInstruction.trim(),
+      'nickname': v.nickname.trim(),
+    });
+
+/// Baca persona dari item_text sinkron; null bila rusak/bukan JSON
+/// persona (pemanggil tidak menimpa lokal). MURNI.
+AiPersonaPrefs? aiPersonaFromSyncText(String text) {
+  try {
+    final d = jsonDecode(text);
+    if (d is! Map) return null;
+    final persona = d['persona']?.toString() ?? kAiPersonaDefault;
+    return AiPersonaPrefs(
+      persona:
+          kAiPersonaStyles.containsKey(persona) ? persona : kAiPersonaDefault,
+      customInstruction: d['customInstruction']?.toString() ?? '',
+      nickname: d['nickname']?.toString() ?? '',
+    );
+  } catch (_) {
+    // best-effort: teks sinkron rusak = tidak diterapkan.
+    return null;
+  }
 }
 
 /// Blok personalisasi untuk disisipkan ke konteks prompt kedua mode.

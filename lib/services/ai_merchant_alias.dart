@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/services/ai_pii.dart';
 import 'package:ssr_space/services/ai_prefs_crypto.dart';
+import 'package:ssr_space/services/ai_sync_trigger.dart';
 import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 
@@ -11,8 +12,9 @@ import 'package:ssr_space/utils/org_prefs.dart';
 // dompet final pilihan user. Alias terisi dari pencatatan terkonfirmasi
 // (nilai final, termasuk hasil koreksi kartu) lalu disuntikkan sebagai
 // hint kuat ke prompt Mode Catat. Lokal dulu (SharedPreferences),
-// sinkron best-effort ke tabel user_merchant_aliases (migration_28).
-// Semua jalur fail-open.
+// tersinkron antar HP ke tabel user_merchant_aliases (migration_28
+// + tombstone migration_44, mesin ai_memory_sync batch +369): tiap
+// mutator mencatat antrean pending + memicu sync. Semua fail-open.
 
 const _kMerchantAliases = 'ai_merchant_aliases';
 
@@ -223,11 +225,14 @@ Future<List<MerchantAlias>> loadMerchantAliases() async {
         if (e is Map) MerchantAlias.fromJson(Map<String, dynamic>.from(e)),
     ];
   } catch (_) {
+    // best-effort: alias tak terbaca = tanpa hint kebiasaan.
     return [];
   }
 }
 
-Future<void> _saveMerchantAliases(List<MerchantAlias> items) async {
+/// Simpan daftar alias apa adanya. Pemanggil mesin sinkron memakai
+/// ini untuk hasil gabung (tanpa mencatat antrean/memicu sync).
+Future<void> saveMerchantAliasesList(List<MerchantAlias> items) async {
   final p = await SharedPreferences.getInstance();
   await p.setString(
     _kMerchantAliases,
@@ -267,6 +272,7 @@ Future<void> upsertMerchantAlias({
         lastUsed: now,
       ));
     }
+    final evicted = <String>[];
     while (items.length > merchantAliasCap) {
       var worst = 0;
       for (var j = 1; j < items.length; j++) {
@@ -276,68 +282,78 @@ Future<void> upsertMerchantAlias({
           worst = j;
         }
       }
-      items.removeAt(worst);
+      evicted.add(items.removeAt(worst).key);
     }
-    await _saveMerchantAliases(items);
-  } catch (_) {}
+    await saveMerchantAliasesList(items);
+    if (!evicted.contains(key)) {
+      await recordAiPendingOp(
+          kind: aiSyncKindAlias, key: key, isDelete: false);
+    }
+    for (final k in evicted) {
+      await recordAiPendingOp(kind: aiSyncKindAlias, key: k, isDelete: true);
+    }
+    notifyAiMemoryChanged();
+  } catch (_) {
+    // best-effort: gagal catat alias = hint kebiasaan tak bertambah.
+  }
 }
 
-/// Hapus satu alias (Fase 1 +368, UI pengaturan asisten): baris
-/// Supabase dulu (RLS delete own, migration_43), lalu lokal.
-/// Lokal selalu terhapus walau server gagal/offline; return true
-/// bila baris server ikut terhapus (atau memang tak ada sesi/org).
-/// Alias terhapus tidak dipakai lagi scan/suara/chat karena semua
-/// jalur membaca daftar lokal ini.
+/// Hapus satu alias (Fase 1 +368, UI pengaturan asisten; +369 jadi
+/// tombstone): lokal selalu terhapus + antrean hapus tercatat, lalu
+/// baris server di-tombstone langsung (deleted_at terisi, bukan
+/// delete-row) supaya HP lain ikut melupakan. Return true bila
+/// tombstone server berhasil (atau memang tak ada sesi/org — antrean
+/// tetap akan di-flush sync berikutnya sesudah login). Alias
+/// terhapus tidak dipakai lagi scan/suara/chat karena semua jalur
+/// membaca daftar lokal ini.
 Future<bool> removeMerchantAlias(String key) async {
+  final op = await recordAiPendingOp(
+      kind: aiSyncKindAlias, key: key, isDelete: true);
+  try {
+    final items = await loadMerchantAliases();
+    items.removeWhere((a) => a.key == key);
+    await saveMerchantAliasesList(items);
+  } catch (_) {
+    // best-effort: gagal tulis lokal dicoba lagi lewat gabung sync
+    // (antrean hapus + tombstone server membuang salinan basi).
+  }
   var serverOk = true;
   try {
     final client = SupabaseConfig.client;
     final uid = client.auth.currentUser?.id;
     final orgId = await activeOrgId();
     if (uid != null && orgId.isNotEmpty) {
-      await client
-          .from('user_merchant_aliases')
-          .delete()
-          .eq('org_id', orgId)
-          .eq('user_id', uid)
-          .eq('merchant_key', key);
+      final at = op.at.toUtc().toIso8601String();
+      await client.from('user_merchant_aliases').upsert(
+        {
+          'org_id': orgId,
+          'user_id': uid,
+          'merchant_key': key,
+          'category': null,
+          'wallet_name': null,
+          'use_count': 0,
+          'last_used_at': at,
+          'updated_at': at,
+          'deleted_at': at,
+        },
+        onConflict: 'org_id,user_id,merchant_key',
+      );
+      // Tombstone sudah sampai server: antrean op ini selesai.
+      await clearAiPendingOps([op]);
     }
   } catch (_) {
+    // best-effort: server gagal/offline = antrean hapus tetap ada,
+    // di-flush sync berikutnya; lokal sudah terhapus.
     serverOk = false;
   }
-  try {
-    final items = await loadMerchantAliases();
-    items.removeWhere((a) => a.key == key);
-    await _saveMerchantAliases(items);
-  } catch (_) {}
+  notifyAiMemoryChanged();
   return serverOk;
 }
 
-/// Sinkron best-effort semua alias lokal ke tabel user_merchant_aliases
-/// (upsert per kunci unik org+user+merchant_key). Tak pernah throw.
+/// Minta sinkron memori (nama pemanggil lama dipertahankan): sejak
+/// +369 sinkron penuh (alias + fakta + ringkasan + persona, tarik +
+/// gabung + dorong) dijalankan mesin ai_memory_sync lewat pemicu
+/// debounce; fungsi ini hanya memberi tahu ada perubahan.
 Future<void> syncMerchantAliases() async {
-  try {
-    final client = SupabaseConfig.client;
-    final uid = client.auth.currentUser?.id;
-    if (uid == null) return;
-    final orgId = await activeOrgId();
-    if (orgId.isEmpty) return;
-    final items = await loadMerchantAliases();
-    if (items.isEmpty) return;
-    await client.from('user_merchant_aliases').upsert(
-      [
-        for (final a in items)
-          {
-            'org_id': orgId,
-            'user_id': uid,
-            'merchant_key': a.key,
-            'category': a.category,
-            'wallet_name': a.wallet,
-            'use_count': a.count,
-            'last_used_at': a.lastUsed,
-          },
-      ],
-      onConflict: 'org_id,user_id,merchant_key',
-    );
-  } catch (_) {}
+  notifyAiMemoryChanged();
 }

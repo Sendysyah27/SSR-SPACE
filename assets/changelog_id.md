@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.49+369
+
+1. Memori Mang AI kini tersinkron antar HP untuk akun yang sama: fakta tentang kamu, ringkasan percakapan, persona, dan kebiasaan merchant mengikuti kamu pindah HP, tidak lagi tertinggal di satu perangkat.
+2. Menghapus memori di satu HP ikut menghapusnya di HP lain — termasuk bila penghapusan dilakukan saat offline, penghapusan itu menyusul terkirim begitu HP kembali online.
+3. Riwayat chat tetap tersimpan lokal di tiap HP saja dan tidak ikut tersinkron.
+
+## What's new in 2.88.49+369
+
+1. Mang AI memory now syncs across phones on the same account: facts about you, conversation summaries, persona, and merchant habits follow you when you switch phones instead of staying behind on one device.
+2. Deleting memory on one phone also deletes it on your other phones — including deletions made offline, which are sent as soon as the phone is back online.
+3. Chat history still stays stored locally on each phone only and is not synced.
+
 ## Yang baru di 2.88.48+368
 
 1. Mang AI kini mengingat kebiasaan merchant kamu di scan struk dan suara, bukan cuma chat. Merchant yang sama terdeteksi, kategori dan dompet pilihanmu sebelumnya langsung terisi sebagai saran awal — tetap bisa kamu ubah sebelum menyimpan, dan pilihan yang sudah kamu tentukan sendiri tidak ditimpa.
@@ -37,17 +49,3 @@
 1. Mang AI Server now runs the same fast model as the bring-your-own-key route — no key to paste at all. Chat, receipt scan, and voice all run from the server.
 2. Mang AI quota is clear per plan: Free 30 calls/month, Pro 1,000 calls/month, resetting on the 1st. The quota message now states the numbers and reset date.
 3. Pasting your own 9router key remains an optional manual route in AI Provider, no longer a requirement.
-
-## Yang baru di 2.88.44+364
-
-1. Orientasi app kini terkunci tegak (portrait) permanen, tidak lagi berputar saat HP dimiringkan.
-2. Di layar utama, tombol Back kini perlu ditekan dua kali untuk keluar app — tekan pertama menampilkan petunjuk singkat.
-3. Pengingat harian dan mingguan diperbaiki: sebelumnya notifikasinya tidak pernah tampil, kini benar-benar terjadwal dan tetap hidup sesudah HP restart atau app diperbarui. Pengaturan pengingat juga menampilkan jam berikutnya.
-4. Keamanan layar kunci diperkuat: tombol Back di layar PIN tidak lagi bisa melewati kunci, dan sidik jari yang berhasil kini ikut mereset hitungan salah PIN.
-
-## What's new in 2.88.44+364
-
-1. The app orientation is now permanently locked upright (portrait) and no longer rotates when the phone is tilted.
-2. On the home screen, Back now needs to be pressed twice to exit the app — the first press shows a short hint.
-3. Daily and weekly reminders are fixed: their notifications never actually appeared before; now they are truly scheduled and survive phone restarts and app updates. Reminder settings also show the next scheduled time.
-4. Lock screen security is stronger: Back on the PIN screen can no longer bypass the lock, and a successful fingerprint now also resets the wrong-PIN counter.
