@@ -1089,10 +1089,13 @@ select t_assert(
   'T34i ai allowed sebelum pakai');
 -- +367: RPC dedupe 3 dtk, jadi 30 pemakaian disisipkan langsung
 -- dengan timestamp menyebar (bukan lewat RPC beruntun).
+reset role;
 insert into ai_usage (user_id, org_id, kind, created_at)
-select auth.uid(), '60000000-0000-4000-8000-00000000060d', 'chat',
+select '60000000-0000-4000-8000-000000000006',
+       '60000000-0000-4000-8000-00000000060d', 'chat',
        now() - (i * interval '1 minute')
 from generate_series(1, 30) as i;
+set role authenticated;
 select t_assert(
   (public.check_quota('60000000-0000-4000-8000-00000000060d', 'ai')->>'allowed')::boolean = false
   and (public.check_quota('60000000-0000-4000-8000-00000000060d', 'ai')->>'used')::int = 30
