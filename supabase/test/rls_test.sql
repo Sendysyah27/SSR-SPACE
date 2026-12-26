@@ -1104,15 +1104,17 @@ select t_assert(
 
 -- T34j (+367): record_ai_usage dobel dalam 3 dtk = satu baris;
 -- kind beda tetap tercatat.
+-- Hitung lewat check_quota (security definer): select langsung
+-- ai_usage tertutup RLS untuk authenticated.
 do $$
 declare v_before int; v_after int;
 begin
-  select count(*) into v_before from ai_usage
-   where org_id = '60000000-0000-4000-8000-00000000060d' and kind = 'receipt';
+  v_before := (public.check_quota(
+    '60000000-0000-4000-8000-00000000060d', 'ai')->>'used')::int;
   perform public.record_ai_usage('60000000-0000-4000-8000-00000000060d', 'receipt');
   perform public.record_ai_usage('60000000-0000-4000-8000-00000000060d', 'receipt');
-  select count(*) into v_after from ai_usage
-   where org_id = '60000000-0000-4000-8000-00000000060d' and kind = 'receipt';
+  v_after := (public.check_quota(
+    '60000000-0000-4000-8000-00000000060d', 'ai')->>'used')::int;
   if v_after - v_before <> 1 then
     raise exception 'T34j dedupe gagal: % -> %', v_before, v_after;
   end if;
