@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:ssr_space/services/ai_merchant_alias.dart';
 import 'package:ssr_space/services/app_categories.dart';
 import 'package:ssr_space/services/offline_cache.dart';
 import 'package:ssr_space/services/quick_input_parse.dart';
@@ -369,18 +370,30 @@ class _VoiceListeningSheetState extends State<_VoiceListeningSheet>
       _busy = false;
       return;
     }
+    // Fase 1 +368: alias merchant lokal mengisi kategori/dompet
+    // draft suara yang kosong. Fail-open.
+    var aliases = const <MerchantAlias>[];
+    try {
+      aliases = await loadMerchantAliases();
+    } catch (_) {}
+    if (!mounted || _cancelled) {
+      _busy = false;
+      return;
+    }
     final chosen =
         chooseVoiceResult(
           ai: ai,
           heard: heard,
           categories: appCategories.value,
           wallets: _walletNames,
+          aliases: aliases,
         ) ??
         chooseVoiceFallback(
           aiTranscript: extractVoiceTranscript(aiRaw),
           heard: heard,
           categories: appCategories.value,
           wallets: _walletNames,
+          aliases: aliases,
         );
     _busy = false;
     if (!mounted) return;

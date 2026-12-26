@@ -1,5 +1,15 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.48+368
+
+1. Mang AI kini mengingat kebiasaan merchant kamu di scan struk dan suara, bukan cuma chat. Merchant yang sama terdeteksi, kategori dan dompet pilihanmu sebelumnya langsung terisi sebagai saran awal — tetap bisa kamu ubah sebelum menyimpan, dan pilihan yang sudah kamu tentukan sendiri tidak ditimpa.
+2. Kebiasaan yang tersimpan bisa kamu lihat dan hapus di Pengaturan Asisten, bagian Kebiasaan merchant. Yang dihapus berhenti dipakai sebagai saran.
+
+## What's new in 2.88.48+368
+
+1. Mang AI now remembers your merchant habits in receipt scans and voice, not just chat. When the same merchant is detected, your previously chosen category and wallet are prefilled as a starting suggestion — you can still change them before saving, and choices you already made yourself are never overwritten.
+2. Saved habits can be viewed and deleted in Assistant Settings, under Merchant habits. Deleted habits stop being used as suggestions.
+
 ## Yang baru di 2.88.47+367
 
 1. Kuota Mang AI kini dihitung tepat satu kali per panggilan. Sebelumnya satu chat atau scan struk lewat Mang AI Server bisa terhitung dua kali sehingga kuota bulanan terkuras lebih cepat dari seharusnya. Kini Gratis tetap 30 panggilan/bulan dan Pro 1.000 panggilan/bulan, dan angka itu benar-benar berarti segitu. Jalur kunci 9router sendiri tetap bebas kuota seperti sebelumnya.
@@ -41,15 +51,3 @@
 2. On the home screen, Back now needs to be pressed twice to exit the app — the first press shows a short hint.
 3. Daily and weekly reminders are fixed: their notifications never actually appeared before; now they are truly scheduled and survive phone restarts and app updates. Reminder settings also show the next scheduled time.
 4. Lock screen security is stronger: Back on the PIN screen can no longer bypass the lock, and a successful fingerprint now also resets the wrong-PIN counter.
-
-## Yang baru di 2.88.43+363
-
-1. Kotak isian di sheet catat transaksi kini satu warna permukaan yang rapi dan premium: Ketik cepat, Judul, Catatan, tanggal, dan dompet tidak lagi bertumpuk dua tone abu, dengan garis tepi halus dan bayangan lembut yang konsisten.
-2. Ikon panah tombol Pilih Kategori kini pas di tengah tombolnya.
-3. Dialog Scan struk kini semua tombolnya muat rapi di dalam kotak dialog, tidak lagi keluar atau terpotong di tepi layar.
-
-## What's new in 2.88.43+363
-
-1. Input boxes in the record-transaction sheet now use one clean premium surface color: Quick type, Title, Note, date, and wallet no longer stack two grey tones, with a consistent hairline border and soft shadow.
-2. The chevron icon on the Choose Category button now sits exactly in the center of its button.
-3. The Scan receipt dialog now keeps all of its buttons neatly inside the dialog box, no longer spilling out or getting cut off at the screen edge.

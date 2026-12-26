@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ssr_space/services/ai_merchant_alias.dart';
 import 'package:ssr_space/services/voice_ai.dart';
 
 void main() {
@@ -130,5 +131,80 @@ void main() {
       isNull,
     );
     expect(extractVoiceTranscript('tanpa field'), '');
+  });
+  group('Fase 1 +368 alias suara', () {
+    const aliasCats = ['Belanja', 'Minuman', 'Makanan'];
+    const aliasWallets = ['DANA', 'Kas'];
+    final aliases = [
+      const MerchantAlias(
+        key: 'indomaret',
+        category: 'Belanja',
+        wallet: 'DANA',
+        count: 4,
+        lastUsed: '2026-12-27T00:00:00.000',
+      ),
+    ];
+
+    test('hasil AI kosong kategori/dompet diisi alias merchant', () {
+      final ai = parseVoiceAiJson(
+        '{"transcript":"belanja di indomaret lima puluh ribu",'
+        '"amount":50000,"type":"out","category":null,"wallet":null,'
+        '"title":"indomaret"}',
+        categories: aliasCats,
+        wallets: aliasWallets,
+      );
+      final chosen = chooseVoiceResult(
+        ai: ai,
+        heard: '',
+        categories: aliasCats,
+        wallets: aliasWallets,
+        aliases: aliases,
+      )!;
+      expect(chosen.q.category, 'Belanja');
+      expect(chosen.q.walletName, 'DANA');
+    });
+
+    test('pilihan eksplisit hasil model tidak ditimpa alias', () {
+      final ai = parseVoiceAiJson(
+        '{"transcript":"indomaret lima puluh ribu pakai Kas",'
+        '"amount":50000,"type":"out","category":"Minuman","wallet":"Kas",'
+        '"title":"indomaret"}',
+        categories: aliasCats,
+        wallets: aliasWallets,
+      );
+      final chosen = chooseVoiceResult(
+        ai: ai,
+        heard: '',
+        categories: aliasCats,
+        wallets: aliasWallets,
+        aliases: aliases,
+      )!;
+      expect(chosen.q.category, 'Minuman');
+      expect(chosen.q.walletName, 'Kas');
+    });
+
+    test('fallback on-device: alias mengisi yang kosong', () {
+      final chosen = chooseVoiceFallback(
+        aiTranscript: '',
+        heard: 'indomaret 50 ribu',
+        categories: aliasCats,
+        wallets: aliasWallets,
+        aliases: aliases,
+      )!;
+      expect(chosen.q.amount, 50000);
+      expect(chosen.q.walletName, 'DANA');
+    });
+
+    test('prompt suara memuat hint kebiasaan, tanpa alias tak berubah', () {
+      final withHint = voiceAiPrompt(
+        categories: aliasCats,
+        wallets: aliasWallets,
+        aliasHints: merchantAliasHintLines(aliases),
+      );
+      expect(withHint, contains('Kebiasaan user'));
+      expect(withHint, contains('indomaret'));
+      final plain = voiceAiPrompt(categories: aliasCats, wallets: aliasWallets);
+      expect(plain, isNot(contains('Kebiasaan user')));
+    });
   });
 }

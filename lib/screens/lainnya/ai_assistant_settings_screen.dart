@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:ssr_space/services/ai_context.dart';
 import 'package:ssr_space/services/ai_memory.dart';
+import 'package:ssr_space/services/ai_merchant_alias.dart';
 import 'package:ssr_space/services/ai_persona.dart';
 import 'package:ssr_space/theme/app_theme.dart';
 import 'package:ssr_space/theme/dribbble_tokens.dart';
@@ -30,6 +31,7 @@ class _AiAssistantSettingsScreenState
   bool _dataChoice = false;
   List<String> _facts = const [];
   List<String> _summaries = const [];
+  List<MerchantAlias> _aliases = const [];
 
   @override
   void initState() {
@@ -41,6 +43,15 @@ class _AiAssistantSettingsScreenState
     final persona = await loadAiPersona();
     final facts = await loadAiMemory();
     final summaries = await loadAiSummaries();
+    // Fase 1 +368: daftar kebiasaan merchant (alias) untuk
+    // dilihat/dihapus user. Tersering dulu.
+    final aliases = await loadMerchantAliases()
+      ..sort((a, b) {
+        final byCount = b.count.compareTo(a.count);
+        return byCount != 0
+            ? byCount
+            : b.lastUsed.compareTo(a.lastUsed);
+      });
     bool choice = false;
     try {
       choice = await aiDataChoice() ?? false;
@@ -50,6 +61,7 @@ class _AiAssistantSettingsScreenState
       _persona = persona;
       _facts = facts;
       _summaries = summaries;
+      _aliases = aliases;
       _dataChoice = choice;
     });
   }
@@ -85,6 +97,30 @@ class _AiAssistantSettingsScreenState
       await onSave(c.text);
       await _reload();
     }
+  }
+
+  Future<void> _confirmDeleteAlias(MerchantAlias a) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('chat_mem_alias_del_t')),
+        content: Text(
+            tr('chat_mem_alias_del_s').replaceFirst('{m}', a.key)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(tr('ai_cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('ai_del_ok')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await removeMerchantAlias(a.key);
+    await _reload();
   }
 
   Widget _section(String title, List<Widget> children) {
@@ -282,6 +318,58 @@ class _AiAssistantSettingsScreenState
                     await removeAiMemory(_facts[i]);
                     await _reload();
                   },
+                ),
+              ),
+            ],
+          ]),
+          _section(tr('chat_mem_alias_t'), [
+            Text(
+              tr('chat_mem_alias_s'),
+              style: TextStyle(
+                fontSize: 11.5,
+                color: DribTokens.secondaryOf(context),
+              ),
+            ),
+            const SizedBox(height: SsrSpace.sm),
+            if (_aliases.isEmpty)
+              Text(tr('chat_mem_alias_empty'),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: DribTokens.secondaryOf(context),
+                  )),
+            for (var i = 0; i < _aliases.length; i++) ...[
+              if (i > 0)
+                const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  _aliases[i].key,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: DribTokens.inkOf(context),
+                  ),
+                ),
+                subtitle: Text(
+                  [
+                    if ((_aliases[i].category ?? '').isNotEmpty)
+                      _aliases[i].category!,
+                    if ((_aliases[i].wallet ?? '').isNotEmpty)
+                      _aliases[i].wallet!,
+                    '${_aliases[i].count}x',
+                  ].join(' \u2022 '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: DribTokens.secondaryOf(context),
+                  ),
+                ),
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete_outline, size: 20),
+                  onPressed: () => _confirmDeleteAlias(_aliases[i]),
                 ),
               ),
             ],

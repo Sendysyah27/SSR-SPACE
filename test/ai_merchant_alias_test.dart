@@ -104,4 +104,82 @@ void main() {
       expect(block, contains('DANA'));
     });
   });
+  group('Fase 1 +368 scan/suara/hapus', () {
+    const cats = ['Belanja', 'Minuman', 'Transportasi'];
+    const wallets = ['DANA', 'Kas', 'BCA'];
+
+    test('applyAliasHint: merchant cocok mengisi kosong', () {
+      final aliases = [mk('indomaret', category: 'Belanja', wallet: 'DANA', count: 4)];
+      final filled = applyAliasHint(
+        text: 'Indomaret',
+        aliases: aliases,
+        categories: cats,
+        wallets: wallets,
+      );
+      expect(filled.category, 'Belanja');
+      expect(filled.wallet, 'DANA');
+    });
+
+    test('applyAliasHint: pilihan eksplisit tidak ditimpa', () {
+      final aliases = [mk('indomaret', category: 'Belanja', wallet: 'DANA')];
+      final filled = applyAliasHint(
+        text: 'indomaret',
+        aliases: aliases,
+        categories: cats,
+        wallets: wallets,
+        category: 'Minuman',
+        wallet: 'Kas',
+      );
+      expect(filled.category, 'Minuman');
+      expect(filled.wallet, 'Kas');
+    });
+
+    test('applyAliasHint: tak cocok / kategori alias tak dikenal -> kosong', () {
+      final aliases = [mk('indomaret', category: 'Hiburan', wallet: 'OVO')];
+      final filled = applyAliasHint(
+        text: 'indomaret',
+        aliases: aliases,
+        categories: cats,
+        wallets: wallets,
+      );
+      expect(filled.category, isNull);
+      expect(filled.wallet, isNull);
+      final none = applyAliasHint(
+        text: 'bayar listrik',
+        aliases: aliases,
+        categories: cats,
+        wallets: wallets,
+      );
+      expect(none.category, isNull);
+      expect(none.wallet, isNull);
+    });
+
+    test('aliasCategoryFor: format Induk > Sub diambil induknya', () {
+      final a = mk('kopken', category: 'Minuman > Kopi');
+      expect(aliasCategoryFor(a, cats), 'Minuman');
+    });
+
+    test('merchantAliasHintLines: tersering dulu + cap', () {
+      final aliases = [
+        mk('a', category: 'Belanja', count: 1),
+        mk('b', category: 'Minuman', wallet: 'Kas', count: 9),
+        mk('c', category: 'Belanja', count: 5),
+      ];
+      final lines = merchantAliasHintLines(aliases, cap: 2);
+      expect(lines.length, 2);
+      expect(lines.first, contains('"b"'));
+      expect(lines.first, contains('dompet Kas'));
+    });
+
+    test('removeMerchantAlias: terhapus lokal, tak dipakai lagi', () async {
+      SharedPreferences.setMockInitialValues({});
+      await upsertMerchantAlias(
+          sourceText: 'indomaret', category: 'Belanja', wallet: 'DANA');
+      expect((await loadMerchantAliases()).length, 1);
+      await removeMerchantAlias('indomaret');
+      final after = await loadMerchantAliases();
+      expect(after, isEmpty);
+      expect(findAliasFor('indomaret', after), isNull);
+    });
+  });
 }

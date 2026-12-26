@@ -7,6 +7,7 @@ import 'package:ssr_space/models/transaction.dart';
 import 'package:ssr_space/models/wallet.dart';
 import 'package:ssr_space/models/wallet_balance.dart';
 import 'package:ssr_space/screens/lainnya/scan_draft_list_screen.dart';
+import 'package:ssr_space/services/ai_merchant_alias.dart';
 import 'package:ssr_space/services/ai_scan_note_builder.dart';
 import 'package:ssr_space/services/app_categories.dart';
 import 'package:ssr_space/services/app_settings.dart';
@@ -310,6 +311,13 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
   final _quickFieldKey = GlobalKey();
   bool _saving = false;
   bool _scanning = false;
+  // Fase 1 +368: merchant hasil scan terakhir (untuk belajar alias
+  // sesudah simpan terkonfirmasi) + penanda pilihan eksplisit user
+  // yang tidak boleh ditimpa alias.
+  String? _scanMerchant;
+  bool _categoryTouched = false;
+  bool _walletTouched = false;
+  List<MerchantAlias> _aliases = const [];
   bool _saved = false;
   String? _formErr;
   String? _info;
@@ -356,6 +364,20 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
     _voiceInitFuture = _initVoiceOnce();
     _f = SsrEntryFormState();
     _initForm();
+    // Fase 1 +368: pilihan awal dari pintu masuk = eksplisit,
+    // alias scan tidak boleh menimpanya.
+    _categoryTouched = _isEdit ||
+        widget.initialCategory != null ||
+        (widget.initialPrefill?.category?.isNotEmpty ?? false);
+    _walletTouched = _isEdit ||
+        widget.initialWalletId != null ||
+        (widget.initialPrefill?.walletName?.trim().isNotEmpty ?? false);
+    unawaited(() async {
+      try {
+        final aliases = await loadMerchantAliases();
+        if (mounted) _aliases = aliases;
+      } catch (_) {}
+    }());
     _titleC.text = _f.title;
     _noteC.text = _f.note;
     if (widget.autoScan && !_isEdit) {
@@ -792,6 +814,7 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
     setState(() {
       _f.category = pick.top;
       _f.subcategory = pick.sub;
+      _categoryTouched = true;
       _formErr = null;
     });
   }
@@ -924,6 +947,7 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
     final w = _walletById(picked);
     setState(() {
       _f.walletId = picked;
+      _walletTouched = true;
       _formErr = null;
     });
     // Mata uang mengikuti dompet asal — lewat konversi jujur bila
@@ -994,11 +1018,32 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
       });
       return;
     }
-    final q = parseQuickInput(
+    final parsed = parseQuickInput(
       v,
       categories: _cats,
       wallets: [for (final w in widget.wallets) w.name],
     );
+    // Fase 1 +368: transkrip suara/ketik cepat menyebut merchant
+    // -> alias mengisi kategori/dompet yang masih kosong.
+    final q = parsed == null
+        ? null
+        : () {
+            final filled = applyAliasHint(
+              text: v,
+              aliases: _aliases,
+              categories: _cats,
+              wallets: [for (final w in widget.wallets) w.name],
+              category: parsed.category,
+              wallet: parsed.walletName,
+            );
+            return QuickInput(
+              amount: parsed.amount,
+              type: parsed.type,
+              category: filled.category,
+              walletName: filled.wallet,
+              note: parsed.note,
+            );
+          }();
     setState(() {
       _quickParsed = q;
       if (q == null) {
@@ -1361,7 +1406,27 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
   /// Prefill dari hasil struk; hasil baca sudah lewat review
   /// terstruktur, user tetap menekan Simpan sendiri.
   void _applyScan(ReceiptData r, String? aiCategory, {String? scanNote}) {
+    // Fase 1 +368: merchant struk dicocokkan ke alias lokal
+    // (jalur server/manual/OCR sama). Alias = nilai awal kategori
+    // + dompet, tetap bisa diubah user sebelum Simpan.
+    final merchant = (r.merchant ?? '').trim();
+    _scanMerchant = merchant.isEmpty ? null : merchant;
+    final aliasHit =
+        merchant.isEmpty ? null : findAliasFor(merchant, _aliases);
     setState(() {
+      if (aliasHit != null && !_walletTouched) {
+        final walName = aliasWalletFor(
+            aliasHit, [for (final w in widget.wallets) w.name]);
+        if (walName != null) {
+          for (final w in widget.wallets) {
+            if (w.name == walName) {
+              _f.walletId = w.id;
+              _f.currency = w.currency;
+              break;
+            }
+          }
+        }
+      }
       if (r.amount != null && r.amount! > 0) {
         _f.type = 'out';
         _f.calcMode = false;
@@ -1384,16 +1449,23 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
         _f.title = _titleC.text;
       }
       final cats = _cats;
-      var sel = cats.contains('Belanja')
-          ? 'Belanja'
-          : (cats.isEmpty ? '' : cats.first);
+      var sel = _categoryTouched
+          ? _f.category
+          : (cats.contains('Belanja')
+              ? 'Belanja'
+              : (cats.isEmpty ? '' : cats.first));
+      final aliasCat =
+          aliasHit == null ? null : aliasCategoryFor(aliasHit, cats);
       final aiCat = aiCategory?.trim();
-      if (aiCat != null &&
+      if (!_categoryTouched && aliasCat != null) {
+        sel = aliasCat;
+      } else if (!_categoryTouched &&
+          aiCat != null &&
           aiCat.isNotEmpty &&
           cats.any((c) => c.trim().toLowerCase() == aiCat.toLowerCase())) {
         sel = cats
             .firstWhere((c) => c.trim().toLowerCase() == aiCat.toLowerCase());
-      } else {
+      } else if (!_categoryTouched) {
         final sug = suggestReceiptCategory(
           merchant: r.merchant,
           items: r.items,
@@ -1402,7 +1474,7 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
         if (sug != null) sel = sug;
       }
       _f.category = sel;
-      _f.subcategory = '';
+      if (!_categoryTouched) _f.subcategory = '';
       _info = tr('entry_quick_read').replaceFirst(
         '{a}',
         '${tr('rcp_scan')} · ${r.amount == null ? '-' : amt(r.amount!)}',
@@ -1515,6 +1587,20 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
       return;
     }
     _saved = true;
+    // Fase 1 +368: transaksi scan terkonfirmasi mengajarkan alias
+    // (merchant -> kategori/dompet final user), sama jalur chat.
+    // Alias hanya hint; simpan tetap keputusan user di atas.
+    final scanMerchant = _scanMerchant;
+    if (scanMerchant != null && !_isEdit && _f.type == 'out') {
+      try {
+        await upsertMerchantAlias(
+          sourceText: scanMerchant,
+          category: category,
+          wallet: _wallet?.name,
+        );
+        unawaited(syncMerchantAliases());
+      } catch (_) {}
+    }
     await _clearDraft();
     if (result.id != null) {
       await _linkSplit(result.id!, amountIdr);
@@ -1920,6 +2006,7 @@ class _SsrEntrySheetState extends State<SsrEntrySheet> {
             tileSize: layout.categoryTile,
             onCategory: (c) => setState(() {
               _f.category = c;
+              _categoryTouched = true;
               if (!subcategoriesFor(c).contains(_f.subcategory)) {
                 _f.subcategory = '';
               }

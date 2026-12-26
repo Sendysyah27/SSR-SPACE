@@ -131,6 +131,73 @@ MerchantAlias? findAliasFor(String text, List<MerchantAlias> aliases) {
   return best;
 }
 
+/// Kategori alias yang sah dipakai di form: cocok persis (abaikan
+/// huruf besar/kecil) dengan daftar kategori user; format
+/// "Induk > Sub" diambil induknya. Null bila tak ada yang cocok.
+/// MURNI (Fase 1 memori Mang AI +368: scan + suara).
+String? aliasCategoryFor(MerchantAlias a, List<String> categories) {
+  final raw = a.category?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  final top = raw.split('>').first.trim().toLowerCase();
+  for (final c in categories) {
+    if (c.trim().toLowerCase() == top) return c;
+  }
+  return null;
+}
+
+/// Nama dompet alias yang sah: cocok persis dengan daftar dompet
+/// user. Null bila tak cocok. MURNI.
+String? aliasWalletFor(MerchantAlias a, List<String> wallets) {
+  final raw = a.wallet?.trim().toLowerCase() ?? '';
+  if (raw.isEmpty) return null;
+  for (final w in wallets) {
+    if (w.trim().toLowerCase() == raw) return w;
+  }
+  return null;
+}
+
+/// Isi kategori/dompet kosong dari alias yang cocok dengan [text].
+/// Nilai yang sudah ada (pilihan eksplisit user / hasil model)
+/// TIDAK ditimpa. MURNI.
+({String? category, String? wallet}) applyAliasHint({
+  required String text,
+  required List<MerchantAlias> aliases,
+  required List<String> categories,
+  required List<String> wallets,
+  String? category,
+  String? wallet,
+}) {
+  final hit = findAliasFor(text, aliases);
+  if (hit == null) return (category: category, wallet: wallet);
+  return (
+    category: (category == null || category.isEmpty)
+        ? aliasCategoryFor(hit, categories)
+        : category,
+    wallet: (wallet == null || wallet.isEmpty)
+        ? aliasWalletFor(hit, wallets)
+        : wallet,
+  );
+}
+
+/// Baris kebiasaan untuk prompt suara: alias tersering dulu, cap
+/// [cap] baris supaya prompt tak membengkak. MURNI.
+List<String> merchantAliasHintLines(List<MerchantAlias> aliases,
+    {int cap = 20}) {
+  final sorted = [...aliases]
+    ..sort((a, b) {
+      final byCount = b.count.compareTo(a.count);
+      return byCount != 0
+          ? byCount
+          : b.lastUsed.compareTo(a.lastUsed);
+    });
+  return [
+    for (final a in sorted.take(cap))
+      if (a.key.isNotEmpty)
+        '"${a.key}" biasanya kategori ${a.category ?? '-'}'
+            '${a.wallet == null ? '' : ' dompet ${a.wallet}'}',
+  ];
+}
+
 /// Blok hint yang disuntikkan ke prompt Mode Catat. MURNI.
 String aliasHintBlock(MerchantAlias a) {
   final cat = a.category ?? 'kategori pilihan user sebelumnya';
@@ -213,6 +280,37 @@ Future<void> upsertMerchantAlias({
     }
     await _saveMerchantAliases(items);
   } catch (_) {}
+}
+
+/// Hapus satu alias (Fase 1 +368, UI pengaturan asisten): baris
+/// Supabase dulu (RLS delete own, migration_43), lalu lokal.
+/// Lokal selalu terhapus walau server gagal/offline; return true
+/// bila baris server ikut terhapus (atau memang tak ada sesi/org).
+/// Alias terhapus tidak dipakai lagi scan/suara/chat karena semua
+/// jalur membaca daftar lokal ini.
+Future<bool> removeMerchantAlias(String key) async {
+  var serverOk = true;
+  try {
+    final client = SupabaseConfig.client;
+    final uid = client.auth.currentUser?.id;
+    final orgId = await activeOrgId();
+    if (uid != null && orgId.isNotEmpty) {
+      await client
+          .from('user_merchant_aliases')
+          .delete()
+          .eq('org_id', orgId)
+          .eq('user_id', uid)
+          .eq('merchant_key', key);
+    }
+  } catch (_) {
+    serverOk = false;
+  }
+  try {
+    final items = await loadMerchantAliases();
+    items.removeWhere((a) => a.key == key);
+    await _saveMerchantAliases(items);
+  } catch (_) {}
+  return serverOk;
 }
 
 /// Sinkron best-effort semua alias lokal ke tabel user_merchant_aliases

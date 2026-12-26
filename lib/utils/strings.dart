@@ -3282,6 +3282,27 @@ const _t = <String, Map<String, String>>{
   },
   'chat_mem_clear': {'id': 'Hapus semua', 'en': 'Clear all'},
   'chat_mem_facts_t': {'id': 'Fakta tentang kamu', 'en': 'Facts about you'},
+  'chat_mem_alias_t': {'id': 'Kebiasaan merchant', 'en': 'Merchant habits'},
+  'chat_mem_alias_s': {
+    'id':
+        'Mang AI mengingat kategori dan dompet pilihanmu untuk merchant ini, lalu memakainya sebagai saran awal saat scan struk, suara, dan chat. Kamu tetap bisa mengubahnya sebelum menyimpan.',
+    'en':
+        'Mang AI remembers your chosen category and wallet for these merchants and uses them as a starting suggestion for receipt scans, voice, and chat. You can still change them before saving.',
+  },
+  'chat_mem_alias_empty': {
+    'id': 'Belum ada kebiasaan merchant yang diingat.',
+    'en': 'No merchant habits remembered yet.',
+  },
+  'chat_mem_alias_del_t': {
+    'id': 'Hapus kebiasaan ini?',
+    'en': 'Delete this habit?',
+  },
+  'chat_mem_alias_del_s': {
+    'id':
+        'Mang AI akan melupakan kategori dan dompet untuk "{m}". Saran otomatisnya berhenti dipakai.',
+    'en':
+        'Mang AI will forget the category and wallet for "{m}". The automatic suggestion will stop being used.',
+  },
   'chat_mem_sum_t': {
     'id': 'Ringkasan percakapan',
     'en': 'Conversation summaries',

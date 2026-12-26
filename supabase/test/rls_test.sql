@@ -1997,6 +1997,47 @@ end $$;
 set role authenticated;
 reset role;
 
+-- ===== T45: hapus alias merchant milik sendiri (migration_43) =====
+reset role;
+insert into user_merchant_aliases
+  (org_id, user_id, merchant_key, category, wallet_name, use_count)
+values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+   '11111111-1111-4111-8111-111111111111', 'indomaret', 'Belanja', 'DANA', 4),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+   '22222222-2222-4222-8222-222222222222', 'indomaret', 'Belanja', 'Kas', 2)
+on conflict (org_id, user_id, merchant_key) do nothing;
+
+-- Bob tidak bisa menghapus alias alice (RLS delete own).
+set role authenticated;
+set test.user_id = '22222222-2222-4222-8222-222222222222';
+delete from user_merchant_aliases
+where user_id = '11111111-1111-4111-8111-111111111111'
+  and merchant_key = 'indomaret';
+reset role;
+select t_assert(
+  (select count(*) from user_merchant_aliases
+   where user_id = '11111111-1111-4111-8111-111111111111'
+     and merchant_key = 'indomaret') = 1,
+  'T45 bob tidak bisa hapus alias alice');
+
+-- Alice menghapus aliasnya sendiri: baris hilang, punya bob utuh.
+set role authenticated;
+set test.user_id = '11111111-1111-4111-8111-111111111111';
+delete from user_merchant_aliases
+where org_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'
+  and user_id = '11111111-1111-4111-8111-111111111111'
+  and merchant_key = 'indomaret';
+reset role;
+select t_assert(
+  (select count(*) from user_merchant_aliases
+   where user_id = '11111111-1111-4111-8111-111111111111'
+     and merchant_key = 'indomaret') = 0
+  and (select count(*) from user_merchant_aliases
+   where user_id = '22222222-2222-4222-8222-222222222222'
+     and merchant_key = 'indomaret') = 1,
+  'T45 alice hapus alias sendiri, alias bob utuh');
+
 -- ===== Selesai =====
 reset role;
 select t_assert(true, 'SELESAI semua tes lulus');

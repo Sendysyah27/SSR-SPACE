@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../utils/org_prefs.dart';
 import 'ai_key_store.dart';
+import 'ai_merchant_alias.dart';
 import 'ai_soul.dart' show chatReplyText;
 import 'quick_input_parse.dart';
 import 'supabase_config.dart';
@@ -111,14 +112,26 @@ VoiceAiResult? parseVoiceAiJson(
   required String heard,
   required List<String> categories,
   required List<String> wallets,
+  List<MerchantAlias> aliases = const [],
 }) {
   if (ai != null) {
+    // Fase 1 +368: merchant disebut -> alias mengisi kategori/
+    // dompet yang kosong dari model; pilihan eksplisit yang sudah
+    // terurai model tidak ditimpa. Draft tetap konfirmasi user.
+    final filled = applyAliasHint(
+      text: '${ai.transcript} ${ai.title}',
+      aliases: aliases,
+      categories: categories,
+      wallets: wallets,
+      category: ai.category,
+      wallet: ai.walletName,
+    );
     return (
       q: QuickInput(
         amount: ai.amount,
         type: ai.type,
-        category: ai.category,
-        walletName: ai.walletName,
+        category: filled.category,
+        walletName: filled.wallet,
         note: ai.title,
       ),
       title: ai.title,
@@ -137,13 +150,14 @@ VoiceAiResult? parseVoiceAiJson(
   required String heard,
   required List<String> categories,
   required List<String> wallets,
+  List<MerchantAlias> aliases = const [],
 }) {
   final aiText = normalizeSpoken(aiTranscript);
   if (aiText.isNotEmpty) {
     final q = parseQuickInput(aiText, categories: categories, wallets: wallets);
     if (q != null) {
       return (
-        q: q,
+        q: _withAlias(q, aiText, aliases, categories, wallets),
         title: q.note.isNotEmpty ? q.note : (q.category ?? ''),
         source: 'ai',
       );
@@ -158,15 +172,46 @@ VoiceAiResult? parseVoiceAiJson(
   );
   if (q == null) return null;
   return (
-    q: q,
+    q: _withAlias(q, heardText, aliases, categories, wallets),
     title: q.note.isNotEmpty ? q.note : (q.category ?? ''),
     source: 'device',
+  );
+}
+
+/// Isi kategori/dompet kosong hasil parse lokal dari alias
+/// merchant yang cocok. MURNI.
+QuickInput _withAlias(
+  QuickInput q,
+  String text,
+  List<MerchantAlias> aliases,
+  List<String> categories,
+  List<String> wallets,
+) {
+  if (aliases.isEmpty) return q;
+  final filled = applyAliasHint(
+    text: text,
+    aliases: aliases,
+    categories: categories,
+    wallets: wallets,
+    category: q.category,
+    wallet: q.walletName,
+  );
+  if (filled.category == q.category && filled.wallet == q.walletName) {
+    return q;
+  }
+  return QuickInput(
+    amount: q.amount,
+    type: q.type,
+    category: filled.category,
+    walletName: filled.wallet,
+    note: q.note,
   );
 }
 
 String voiceAiPrompt({
   required List<String> categories,
   required List<String> wallets,
+  List<String> aliasHints = const [],
 }) {
   return 'Dengarkan audio Bahasa Indonesia ini: user menyebutkan satu '
       'transaksi keuangan. Balas HANYA satu objek JSON tanpa teks lain, '
@@ -178,7 +223,11 @@ String voiceAiPrompt({
       '${categories.join(', ')} — atau null bila tak cocok. wallet HARUS '
       'salah satu dari: ${wallets.isEmpty ? '(tidak ada)' : wallets.join(', ')} '
       '— atau null bila tak disebut/tak cocok. title = ringkasan pendek '
-      'transaksinya. transcript = kata-kata user apa adanya.';
+      'transaksinya. transcript = kata-kata user apa adanya.'
+      '${aliasHints.isEmpty ? '' : ' Kebiasaan user: ${aliasHints.join('; ')}. '
+          'Bila merchant yang disebut cocok dengan kebiasaan itu, utamakan '
+          'kategori/dompet kebiasaan, kecuali user menyebut kategori/dompet '
+          'lain secara eksplisit.'}';
 }
 
 /// Kirim WAV ke model AI: jalur server (tanpa kunci) atau 9router
@@ -197,6 +246,13 @@ Future<VoiceAiResult?> aiVoiceParse({
     if (wavBytes.length < 8000) return null;
     final provider = await aiEffectiveProviderId();
     if (provider != 'nine' && provider != 'server') return null;
+    // Fase 1 +368: hint alias merchant lokal ikut prompt suara
+    // (jalur server + kunci manual sama; alias tak tergantung
+    // provider). Fail-open: gagal baca = prompt tanpa hint.
+    var aliasHints = const <String>[];
+    try {
+      aliasHints = merchantAliasHintLines(await loadMerchantAliases());
+    } catch (_) {}
     final messages = <Map<String, dynamic>>[
         {
           'role': 'system',
@@ -209,7 +265,10 @@ Future<VoiceAiResult?> aiVoiceParse({
           'content': [
             {
               'type': 'text',
-              'text': voiceAiPrompt(categories: categories, wallets: wallets),
+              'text': voiceAiPrompt(
+                  categories: categories,
+                  wallets: wallets,
+                  aliasHints: aliasHints),
             },
             {
               'type': 'input_audio',
