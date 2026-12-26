@@ -30,7 +30,7 @@
   {
     "id": "rm-mang-ai-voice",
     "title": "Mang AI asisten suara",
-    "description": "Catat transaksi cukup dengan bicara, AI menyusun drafnya lewat Mang AI Server tanpa kunci manual; kebiasaan merchant diingat untuk scan struk, suara, dan chat, bisa dilihat dan dihapus di Pengaturan Asisten, dan memori Mang AI tersinkron antar HP.",
+    "description": "Catat transaksi cukup dengan bicara, AI menyusun drafnya lewat Mang AI Server tanpa kunci manual; kebiasaan merchant diingat untuk scan struk, suara, dan chat, bisa dilihat dan dihapus di Pengaturan Asisten, memori Mang AI tersinkron antar HP, dan konteks percakapan lama diringkas otomatis di semua jalur chat.",
     "status": "done",
     "sort_order": 50
   }

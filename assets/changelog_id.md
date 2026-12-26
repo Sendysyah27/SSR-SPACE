@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.50+370
+
+1. Mang AI kini mengingat konteks percakapan yang lebih panjang. Pesan lama di luar 10 pesan terakhir diringkas otomatis dan ikut dibawa, jadi percakapan panjang tetap nyambung — berlaku di Mang AI Server maupun jalur kunci 9router sendiri, di Mode Catat dan Mode Asisten.
+2. Memori yang dikirim ke Mang AI tiap chat kini dibatasi dengan rapi: persona, fakta, dan ringkasan terbaru diprioritaskan, jadi kiriman tidak membengkak walau ingatanmu sudah banyak.
+3. Ringkasan konteks percakapan dibuat lokal di HP kamu, tidak ikut tersinkron antar HP, dan ikut terhapus saat kamu memulai percakapan baru.
+
+## What's new in 2.88.50+370
+
+1. Mang AI now remembers longer conversation context. Older messages beyond the last 10 are summarized automatically and carried along, so long conversations stay connected — on both Mang AI Server and your own 9router key route, in Record and Assistant modes.
+2. The memory sent to Mang AI with each chat is now neatly bounded: your persona, facts, and newest summaries are prioritized, so requests no longer bloat even when Mang AI remembers a lot about you.
+3. The conversation context summary is made locally on your phone, is not synced across phones, and is deleted along with the chat when you start a new conversation.
+
 ## Yang baru di 2.88.49+369
 
 1. Memori Mang AI kini tersinkron antar HP untuk akun yang sama: fakta tentang kamu, ringkasan percakapan, persona, dan kebiasaan merchant mengikuti kamu pindah HP, tidak lagi tertinggal di satu perangkat.
@@ -37,15 +49,3 @@
 ## What's new in 2.88.46+366
 
 1. Home-screen widgets are now on by default on a fresh install, so the Today, Budget, and Balance widgets load data right away without flipping a switch first. A previous choice to turn widgets off is still respected. When widgets are off, they now clearly say "Turn on in Settings", and after turning them back on they load data immediately without waiting 30 minutes.
-
-## Yang baru di 2.88.45+365
-
-1. Mang AI Server kini memakai model yang sama cepatnya dengan jalur kunci sendiri — tanpa perlu tempel kunci apa pun. Chat, scan struk, dan suara semua jalan dari server.
-2. Kuota Mang AI jelas per paket: Gratis 30 panggilan/bulan, Pro 1.000 panggilan/bulan, reset tiap tanggal 1. Pesan saat kuota habis kini menyebut angka dan tanggal resetnya.
-3. Tempel kunci 9router sendiri tetap bisa sebagai pilihan manual di Provider AI, bukan lagi syarat.
-
-## What's new in 2.88.45+365
-
-1. Mang AI Server now runs the same fast model as the bring-your-own-key route — no key to paste at all. Chat, receipt scan, and voice all run from the server.
-2. Mang AI quota is clear per plan: Free 30 calls/month, Pro 1,000 calls/month, resetting on the 1st. The quota message now states the numbers and reset date.
-3. Pasting your own 9router key remains an optional manual route in AI Provider, no longer a requirement.

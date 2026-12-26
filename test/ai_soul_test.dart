@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ssr_space/services/ai_pii.dart';
 import 'package:ssr_space/services/ai_soul.dart';
 
 void main() {
@@ -49,11 +50,11 @@ void main() {
     expect(b.contains('Ringkasan percakapan penting'), isFalse);
   });
 
-  test('aiContextBlock batasi jumlah ringkasan', () {
+  test('aiContextBlock batasi jumlah ringkasan, terbaru dipertahankan', () {
     final many = List.generate(aiSummaryCap + 5, (i) => 'ringkasan $i');
     final b = aiContextBlock([], many);
-    expect(b.contains('ringkasan ${aiSummaryCap + 4}'), isFalse);
-    expect(b.contains('ringkasan 0'), isTrue);
+    expect(b.contains('ringkasan ${aiSummaryCap + 4}'), isTrue);
+    expect(b.contains('ringkasan 0'), isFalse);
   });
 
   test('aiAssistantSoul hanya izinkan navigate', () {
@@ -81,7 +82,7 @@ void main() {
     expect(b.contains('fakta'), isTrue);
   });
 
-  test('chatHistoryBlock jendela 16 + digest pesan lama', () {
+  test('chatHistoryBlock jendela 10 + digest pesan lama (jalur zen)', () {
     final h = [
       for (var i = 1; i <= 20; i++) (mine: i.isOdd, text: 'pesan nomor $i'),
     ];
@@ -224,6 +225,208 @@ void main() {
       expect(replyIsUsable('   '), false);
       expect(replyIsUsable('Hai sen!'), true);
       expect(replyIsUsable('{"reply":""', reason: 'parse_gagal'), false);
+    });
+  });
+
+  group('+370 digest jalur utama + cap blok memori', () {
+    int labelCount(String text) =>
+        'Ringkasan pesan lama sesi ini'.allMatches(text).length;
+
+    List<({bool mine, String text})> historyOf(int n) => [
+      for (var i = 1; i <= n; i++)
+        (mine: i.isOdd, text: 'pesan nomor $i tentang nabung'),
+    ];
+
+    test(
+      'digest muncul sekali di system buildChatMessages (server/manual)',
+      () {
+        final msgs = buildChatMessages(
+          system: 'SYS',
+          userPrompt: 'lanjutkan',
+          history: historyOf(15),
+        );
+        // system + 10 turn terakhir + prompt; pesan lama BUKAN message
+        // user/assistant tersendiri, hanya ringkasan berlabel di system.
+        expect(msgs, hasLength(1 + aiHistoryTurns + 1));
+        expect(msgs.first['role'], 'system');
+        final system = msgs.first['content'] as String;
+        expect(system, startsWith('SYS'));
+        expect(labelCount(system), 1);
+        expect(system, contains('pesan nomor 1'));
+        expect(system, contains('pesan nomor 5'));
+        expect(
+          msgs.skip(1).map((m) => m['content']),
+          isNot(contains('pesan nomor 1 tentang nabung')),
+        );
+        expect(msgs[1]['content'], 'pesan nomor 6 tentang nabung');
+        expect(msgs.last, {'role': 'user', 'content': 'lanjutkan'});
+      },
+    );
+
+    test('digest tidak dobel: jalur zen chatHistoryBlock sekali saja', () {
+      final zen = chatHistoryBlock(historyOf(20));
+      expect(labelCount(zen), 1);
+      final msgs = buildChatMessages(
+        system: 'SYS',
+        userPrompt: 'x',
+        history: historyOf(20),
+      );
+      expect(labelCount(msgs.first['content'] as String), 1);
+    });
+
+    test('riwayat <=10 turn dan pesan lama kosong: tanpa digest', () {
+      final short = buildChatMessages(
+        system: 'SYS',
+        userPrompt: 'x',
+        history: historyOf(aiHistoryTurns),
+      );
+      expect(short.first['content'], 'SYS');
+      final blankOlder = buildChatMessages(
+        system: 'SYS',
+        userPrompt: 'x',
+        history: [
+          (mine: true, text: '   '),
+          (mine: false, text: ''),
+          ...historyOf(aiHistoryTurns),
+        ],
+      );
+      expect(blankOlder.first['content'], 'SYS');
+      expect(rollingHistoryDigest(const [(mine: true, text: '  ')]), '');
+    });
+
+    test('pesan lama sangat panjang: digest rapi di bawah cap', () {
+      final older = [
+        for (var i = 1; i <= 10; i++)
+          (mine: true, text: List.filled(60, 'kata$i').join(' ')),
+      ];
+      final digest = rollingHistoryDigest(older);
+      expect(digest.length, lessThanOrEqualTo(aiHistoryDigestMaxChars));
+      expect(aiHistoryDigestMaxChars, 700);
+      expect(digest, contains('…'));
+      expect(digest.endsWith('|'), isFalse);
+      expect(digest, isNot(contains('kata4')));
+      expect(digest, contains('kata10'));
+    });
+
+    test('hapus riwayat membersihkan digest (turunan, tanpa salinan)', () {
+      final before = buildChatMessages(
+        system: 'SYS',
+        userPrompt: 'x',
+        history: historyOf(15),
+      );
+      expect(labelCount(before.first['content'] as String), 1);
+      // Sesudah "Mulai percakapan baru" riwayat kosong: tidak ada
+      // digest tersisa yang bisa ikut terkirim.
+      final after = buildChatMessages(system: 'SYS', userPrompt: 'halo');
+      expect(after.first['content'], 'SYS');
+      expect(after.toString(), isNot(contains('pesan nomor 1')));
+    });
+
+    test('masking PII berlaku untuk digest (riwayat dimasking dulu)', () {
+      // Urutan sama seperti layar chat + klien server/manual:
+      // maskPii per pesan, baru buildChatMessages menurunkan digest.
+      final raw = <({bool mine, String text})>[
+        (mine: true, text: 'rek 123456789012 dan hp 081234567890 ingat ya'),
+        for (var i = 2; i <= 12; i++) (mine: i.isOdd, text: 'pesan $i'),
+      ];
+      final masked = [
+        for (final h in raw) (mine: h.mine, text: maskPii(h.text)),
+      ];
+      final msgs = buildChatMessages(
+        system: 'SYS',
+        userPrompt: 'x',
+        history: masked,
+      );
+      final system = msgs.first['content'] as String;
+      expect(system, contains('****9012'));
+      expect(system, isNot(contains('123456789012')));
+      expect(system, isNot(contains('081234567890')));
+    });
+
+    test('Mode Asisten: digest ikut system asisten', () {
+      final msgs = buildChatMessages(
+        system: '$aiAssistantSoul $aiAssistantVizHint',
+        userPrompt: 'cek tren',
+        history: historyOf(13),
+      );
+      final system = msgs.first['content'] as String;
+      expect(system, contains('Mode Asisten'));
+      expect(labelCount(system), 1);
+      expect(system, contains('pesan nomor 1'));
+    });
+
+    test('cap blok memori Catat: total terbatas, terbaru + persona utuh', () {
+      final facts = [
+        for (var i = 0; i < aiMemoryCap; i++)
+          'FAKTA$i-${'x' * 180}-END$i'.padRight(aiMemoryItemMaxChars, 'y'),
+      ];
+      final summaries = [
+        for (var i = 0; i < aiSummaryCap; i++)
+          'RINGKAS$i-${'z' * 470}-END$i'.padRight(aiSummaryItemMaxChars, 'w'),
+      ];
+      final block = aiContextBlock(
+        facts,
+        summaries,
+        '\nGaya jawab pilihan user: santai',
+      );
+      expect(aiMemoryBlockMaxChars, 4000);
+      expect(
+        block.length,
+        lessThanOrEqualTo(aiSoul.length + aiMemoryBlockMaxChars),
+      );
+      // Persona eksplisit tidak terpotong; fakta/ringkasan TERBARU
+      // masuk utuh, yang paling lama dipotong sebagai item utuh.
+      expect(block, contains('Gaya jawab pilihan user: santai'));
+      expect(block, contains(facts.last));
+      expect(block, isNot(contains('FAKTA0-')));
+      expect(block, contains(summaries.last));
+      expect(block, contains(summaries[summaries.length - 2]));
+      expect(block, isNot(contains('RINGKAS0-')));
+    });
+
+    test(
+      'persona sangat panjang dipotong batas kata, ringkasan tetap dapat jatah',
+      () {
+        final facts = [
+          for (var i = 0; i < aiMemoryCap; i++)
+            'FAKTA$i-${'x' * 180}-END$i'.padRight(aiMemoryItemMaxChars, 'y'),
+        ];
+        final summaries = [
+          for (var i = 0; i < aiSummaryCap; i++)
+            'RINGKAS$i-${'z' * 470}-END$i'.padRight(aiSummaryItemMaxChars, 'w'),
+        ];
+        final persona =
+            '\nInstruksi kustom: ${List.filled(300, 'penting').join(' ')}';
+        final block = aiContextBlock(facts, summaries, persona);
+        expect(
+          block.length,
+          lessThanOrEqualTo(aiSoul.length + aiMemoryBlockMaxChars),
+        );
+        expect(block, contains('Instruksi kustom: penting'));
+        expect(block, contains('…'));
+        expect(block, contains(facts.last));
+        expect(block, contains(summaries.last));
+      },
+    );
+
+    test('blok memori kecil tidak berubah perilakunya', () {
+      final block = aiContextBlock(
+        ['gajian tanggal 25'],
+        ['nabung 500rb per bulan'],
+        '\nGaya jawab pilihan user: ringkas',
+      );
+      expect(block, startsWith(aiSoul));
+      expect(block, contains('- gajian tanggal 25'));
+      expect(block, contains('- nabung 500rb per bulan'));
+      expect(block, contains('Gaya jawab pilihan user: ringkas'));
+    });
+
+    test('aiAssistantContextBlock ambil fakta terbaru, bukan tertua', () {
+      final memory = [for (var i = 0; i < 15; i++) 'fakta$i'];
+      final block = aiAssistantContextBlock(memory);
+      expect(block, contains('- fakta14'));
+      expect(block, contains('- fakta5'));
+      expect(block, isNot(contains('- fakta0')));
     });
   });
 }

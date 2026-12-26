@@ -48,49 +48,112 @@ const aiSummaryCap = 30;
 const aiHistoryTurns = 10;
 const aiHistoryChars = 300;
 
-/// Ringkasan bergulir lokal untuk pesan lama (tahap 281C-3):
-/// cuplikan ekstraktif deterministik (tanpa panggilan model) agar
-/// konteks awal sesi tidak hilang saat jendela riwayat bergeser.
-/// Sampel: 3 pesan pertama + 3 terakhir dari daftar lama, tiap pesan
-/// maks 90 char, total maks ~700 char. Murni agar testable.
-String rollingHistoryDigest(List<({bool mine, String text})> older) {
-  if (older.isEmpty) return '';
-  final picks = <({bool mine, String text})>[];
-  if (older.length <= 6) {
-    picks.addAll(older);
-  } else {
-    picks.addAll(older.take(3));
-    picks.addAll(older.skip(older.length - 3));
+/// Cap digest pesan lama (+370): maks 700 karakter (sekitar 175
+/// token) di luar 10 turn terakhir. Ekstraktif lokal deterministik,
+/// tanpa panggilan model tambahan dan tanpa bakar kuota.
+const aiHistoryDigestMaxChars = 700;
+const aiHistoryDigestItemChars = 90;
+
+/// Cap total blok memori Mode Catat (+370): fakta + ringkasan +
+/// persona maks 4.000 karakter (sekitar 1.000 token), di luar aiSoul.
+/// Sebelumnya tanpa cap total: 20 fakta x 200 + 30 ringkasan x 500 +
+/// header/prefix = 19.200 karakter (sekitar 4.800 token) bisa ikut
+/// tiap prompt. Hint alias merchant dirakit terpisah di
+/// ai_chat_screen sesudah blok ini dan TIDAK ikut cap ini, jadi alias
+/// relevan tidak terpotong oleh cap blok memori.
+const aiMemoryBlockMaxChars = 4000;
+
+/// Persona (gaya/panggilan/instruksi kustom eksplisit user) dipesan
+/// duluan di dalam cap blok memori, maks 800 karakter; lebih dari itu
+/// dipotong di batas kata. Urutan alokasi cap: persona, lalu fakta
+/// terbaru, lalu ringkasan terbaru dengan sisa budget.
+const aiPersonaBlockMaxChars = 800;
+
+/// Cadangan minimum untuk ringkasan bila ada ringkasan, supaya fakta
+/// panjang tidak memakan seluruh cap blok memori. Sisa budget fakta
+/// yang tidak terpakai mengalir ke ringkasan.
+const aiSummaryReserveChars = 1000;
+
+/// Potong [text] ke maks [maxChars] di batas kata/spasi terdekat
+/// (tambah elipsis), jangan potong tengah kata bila batas kata cukup
+/// dekat. Hasil selalu <= [maxChars]. Murni agar testable.
+String _truncateAtWord(String text, int maxChars) {
+  if (text.length <= maxChars) return text;
+  if (maxChars <= 1) return '…'.substring(0, maxChars < 0 ? 0 : maxChars);
+  var cut = text.substring(0, maxChars - 1);
+  final space = cut.lastIndexOf(' ');
+  final newline = cut.lastIndexOf('\n');
+  final boundary = space > newline ? space : newline;
+  if (boundary >= (maxChars * 0.6).floor()) {
+    cut = cut.substring(0, boundary);
   }
-  final buf = StringBuffer();
-  for (final t in picks) {
-    var txt = t.text.replaceAll('\n', ' ').trim();
-    if (txt.length > 90) txt = txt.substring(0, 90);
-    buf.write(t.mine ? 'User: ' : 'AI: ');
-    buf.write(txt);
-    buf.write(' | ');
-  }
-  var out = buf.toString().trim();
-  if (out.length > 700) out = out.substring(0, 700);
-  return out;
+  return '${cut.trimRight()}…';
 }
 
-/// Rakit daftar messages API (system + history asli + prompt user)
-/// untuk semua provider (nine/server/zen). Riwayat dikirim sebagai
-/// role user/assistant sungguhan — BUKAN blok transkrip `User:/AI:`,
+/// Ringkasan bergulir lokal untuk pesan lama (tahap 281C-3, masuk
+/// jalur utama +370): cuplikan ekstraktif deterministik (tanpa
+/// panggilan model, tanpa bakar kuota) agar konteks awal sesi tidak
+/// hilang saat jendela riwayat bergeser. Sampel: 3 pesan pertama +
+/// 3 terakhir dari daftar lama, tiap pesan maks
+/// [aiHistoryDigestItemChars] char di batas kata, total maks
+/// [aiHistoryDigestMaxChars] char. Pesan kosong dilewati; daftar
+/// kosong/semua kosong = string kosong (tanpa label digest kosong).
+/// Digest diturunkan dari riwayat tiap panggilan — tidak disimpan
+/// terpisah dan tidak disinkron antar HP, jadi menghapus riwayat
+/// ikut menghapus digest. Murni agar testable.
+String rollingHistoryDigest(List<({bool mine, String text})> older) {
+  final clean = <({bool mine, String text})>[
+    for (final t in older)
+      if (t.text.trim().isNotEmpty)
+        (mine: t.mine, text: t.text.replaceAll(RegExp(r'\s+'), ' ').trim()),
+  ];
+  if (clean.isEmpty) return '';
+  final picks = clean.length <= 6
+      ? clean
+      : [...clean.take(3), ...clean.skip(clean.length - 3)];
+  final parts = [
+    for (final t in picks)
+      '${t.mine ? 'User' : 'AI'}: '
+          '${_truncateAtWord(t.text, aiHistoryDigestItemChars)}',
+  ];
+  return _truncateAtWord(parts.join(' | '), aiHistoryDigestMaxChars);
+}
+
+/// Rakit daftar messages API (system + digest pesan lama + history
+/// asli + prompt user) untuk jalur utama server dan kunci manual
+/// 9router (+370). Pesan di luar [aiHistoryTurns] turn terakhir
+/// diringkas ekstraktif oleh [rollingHistoryDigest] dan ditempel
+/// berlabel jelas di akhir system prompt — BUKAN menyamar pesan
+/// user/model. Riwayat 10 turn terakhir dikirim sebagai role
+/// user/assistant sungguhan — BUKAN blok transkrip `User:/AI:`,
 /// karena model bebas/cepat meniru format transkrip terakhir dan
 /// mengabaikan kontrak JSON (bug Mang AI: bubble "Mang AI: Hai sen!..."
 /// / balasan kosong). Konteks data disisipkan sebagai pasangan
 /// user+assistant sintetis agar tidak dilempar sebagai blok teks.
-/// Murni agar testable.
+/// Jalur zen/CLI tidak lewat fungsi ini (memakai [chatHistoryBlock]
+/// yang memuat digest yang sama), jadi digest tidak pernah dobel.
+/// Pemanggil WAJIB masking PII riwayat sebelum fungsi ini (layar
+/// chat + klien server/manual sudah melakukannya) sehingga digest
+/// ikut termasking. Murni agar testable.
 List<Map<String, dynamic>> buildChatMessages({
   required String system,
   required String userPrompt,
   List<({bool mine, String text})> history = const [],
   String? dataContext,
 }) {
+  final older = history.length <= aiHistoryTurns
+      ? const <({bool mine, String text})>[]
+      : history.sublist(0, history.length - aiHistoryTurns);
+  final digest = rollingHistoryDigest(older);
   final msgs = <Map<String, dynamic>>[
-    {'role': 'system', 'content': system},
+    {
+      'role': 'system',
+      'content': digest.isEmpty
+          ? system
+          : '$system\n\nRingkasan pesan lama sesi ini '
+                '(konteks percakapan sebelumnya, bukan pesan baru): '
+                '$digest',
+    },
   ];
   final data = (dataContext ?? '').trim();
   if (data.isNotEmpty) {
@@ -141,9 +204,12 @@ bool replyIsUsable(String reply, {String? reason}) {
   return true;
 }
 
-/// Blok riwayat chat sesi ini untuk konteks tiap request: maks
-/// [aiHistoryTurns] turn terakhir (teks dipadatkan) + digest pesan
-/// yang lebih lama di depannya. Murni agar testable.
+/// Blok riwayat chat sesi ini untuk jalur zen/CLI saja (native hanya
+/// menerima satu string prompt): maks [aiHistoryTurns] turn terakhir
+/// (teks dipadatkan) + digest pesan yang lebih lama di depannya.
+/// Jalur server/manual memakai [buildChatMessages] dengan digest
+/// yang sama di system prompt — satu digest per request, tidak
+/// dobel. Murni agar testable.
 String chatHistoryBlock(List<({bool mine, String text})> history) {
   if (history.isEmpty) return '';
   final turns = history.length <= aiHistoryTurns
@@ -170,28 +236,84 @@ String chatHistoryBlock(List<({bool mine, String text})> history) {
   return buf.toString();
 }
 
-/// Blok konteks disuntik ke tiap prompt: soul + fakta user +
-/// ringkasan percakapan penting (Memori.md dalam app).
+/// Pilih item memori/ringkasan yang muat [budget] karakter (termasuk
+/// [headerChars] judul seksi + prefix '\n- ' per item). [items]
+/// urut lama -> baru; yang dipilih TERBARU dulu, item selalu UTUH
+/// (yang tidak muat dilewati, item lebih lama yang lebih kecil masih
+/// dicoba), maks [maxCount] item terbaru yang dipertimbangkan, hasil
+/// ditampilkan kronologis. Murni agar testable.
+List<String> _selectMemoryItems(
+  List<String> items, {
+  required int budget,
+  required int maxCount,
+  required int headerChars,
+}) {
+  if (budget <= headerChars || maxCount <= 0) return const [];
+  var remaining = budget - headerChars;
+  final picked = <String>[];
+  var considered = 0;
+  for (var i = items.length - 1; i >= 0 && considered < maxCount; i--) {
+    final item = items[i].trim();
+    if (item.isEmpty) continue;
+    considered++;
+    final cost = item.length + 3; // '\n- '
+    if (cost > remaining) continue;
+    picked.add(item);
+    remaining -= cost;
+  }
+  return picked.reversed.toList();
+}
+
+int _memorySectionChars(String header, List<String> items) => items.isEmpty
+    ? 0
+    : header.length + items.fold<int>(0, (sum, item) => sum + item.length + 3);
+
+/// Blok konteks Mode Catat disuntik ke tiap prompt: soul + fakta
+/// user + ringkasan percakapan penting + persona, dengan cap total
+/// blok memori [aiMemoryBlockMaxChars] di luar soul (+370). Alokasi
+/// prioritas: persona eksplisit user dulu (maks
+/// [aiPersonaBlockMaxChars]), lalu fakta terbaru (cadangan
+/// [aiSummaryReserveChars] dijaga untuk ringkasan), lalu ringkasan
+/// terbaru dengan sisa budget; item dipotong utuh dari yang paling
+/// lama. Hint alias merchant dirakit terpisah di ai_chat_screen dan
+/// tidak ikut cap ini.
 String aiContextBlock(
   List<String> memory, [
   List<String> summaries = const [],
   String personaBlock = '',
 ]) {
+  const factHeader = '\nFakta tentang user:';
+  const summaryHeader = '\nRingkasan percakapan penting:';
+  final persona = _truncateAtWord(personaBlock, aiPersonaBlockMaxChars);
+  final remaining = aiMemoryBlockMaxChars - persona.length;
+  final hasSummaries = summaries.any((item) => item.trim().isNotEmpty);
+  final facts = _selectMemoryItems(
+    memory,
+    budget: remaining - (hasSummaries ? aiSummaryReserveChars : 0),
+    maxCount: aiMemoryCap,
+    headerChars: factHeader.length,
+  );
+  final pickedSummaries = _selectMemoryItems(
+    summaries,
+    budget: remaining - _memorySectionChars(factHeader, facts),
+    maxCount: aiSummaryCap,
+    headerChars: summaryHeader.length,
+  );
   final buf = StringBuffer(aiSoul);
-  if (memory.isNotEmpty) {
-    buf.write('\nFakta tentang user:');
-    for (final m in memory.take(aiMemoryCap)) {
+  if (facts.isNotEmpty) {
+    buf.write(factHeader);
+    for (final m in facts) {
       buf.write('\n- $m');
     }
   }
-  if (summaries.isNotEmpty) {
-    buf.write('\nRingkasan percakapan penting:');
-    for (final s in summaries.take(aiSummaryCap)) {
-      buf.write('\n- $s');
+  if (pickedSummaries.isNotEmpty) {
+    buf.write(summaryHeader);
+    for (final item in pickedSummaries) {
+      buf.write('\n- $item');
     }
   }
-  if (personaBlock.isNotEmpty) {
-    buf.write(personaBlock);
+  if (persona.isNotEmpty) {
+    buf.write(persona);
   }
   return buf.toString();
 }
@@ -272,9 +394,14 @@ String aiAssistantContextBlock(
   );
   // Latensi (hotfix 327): asisten cukup fakta/ringkasan terbaru,
   // bukan seluruh arsip (20 fakta + 30 ringkasan) tiap pesan.
+  // Daftar urut lama -> baru, jadi ambil 10 TERAKHIR (+370; dulu
+  // take(10) mengambil yang tertua).
   if (memory.isNotEmpty) {
     buf.write('\nFakta tentang user:');
-    for (final m in memory.take(10)) {
+    final recentFacts = memory.length <= 10
+        ? memory
+        : memory.sublist(memory.length - 10);
+    for (final m in recentFacts) {
       buf.write('\n- $m');
     }
   }
@@ -287,7 +414,7 @@ String aiAssistantContextBlock(
     }
   }
   if (personaBlock.isNotEmpty) {
-    buf.write(personaBlock);
+    buf.write(_truncateAtWord(personaBlock, aiPersonaBlockMaxChars));
   }
   return buf.toString();
 }

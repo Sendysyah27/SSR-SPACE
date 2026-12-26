@@ -527,7 +527,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
     });
     unawaited(_saveSession());
     _toBottom();
-    // Riwayat sesi sebagai konteks (16 turn terakhir + digest lama).
+    // Riwayat sesi sebagai konteks (10 turn terakhir sebagai role
+    // asli + digest pesan lama di system, +370).
     // Riwayat TANPA pesan yang baru ditambah (prompt di bawah sudah
     // memuatnya; duplikat = token + latensi percuma, hotfix 327).
     final history = [

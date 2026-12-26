@@ -19,10 +19,12 @@ import 'supabase_config.dart';
 // server sebagai secret — pengguna TIDAK perlu kunci apa pun.
 // Tempel kunci 9router manual tetap override pilihan.
 //
-// Komposisi prompt PERSIS seperti jalur lama di aiChatViaCli:
-// history block (chatHistoryBlock) + dataContext + prompt, lalu
-// masking PII (kartu/rekening/telepon — nominal uang dibiarkan utuh,
-// lihat `maskPii` di ai_pii.dart). System: dari pemanggil bila ada; bila
+// Komposisi prompt: messages API via buildChatMessages (digest
+// pesan lama berlabel di system + 10 turn terakhir sebagai role
+// asli, +370) + dataContext + prompt, dengan masking PII riwayat
+// sebelum buildChatMessages sehingga digest ikut termasking
+// (kartu/rekening/telepon — nominal uang dibiarkan utuh, lihat
+// `maskPii` di ai_pii.dart). System: dari pemanggil bila ada; bila
 // tidak, aiSoul — dulu system default datang dari native Kotlin
 // (DEFAULT_SYSTEM), di jalur server soul dikirim eksplisit sebagai
 // message 'system'. Nilai timeout disamakan dengan ai_cli_client
