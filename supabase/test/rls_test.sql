@@ -1087,18 +1087,34 @@ select t_assert(
 select t_assert(
   (public.check_quota('60000000-0000-4000-8000-00000000060d', 'ai')->>'allowed')::boolean = true,
   'T34i ai allowed sebelum pakai');
-do $$
-declare i int;
-begin
-  for i in 1..30 loop
-    perform public.record_ai_usage('60000000-0000-4000-8000-00000000060d', 'chat');
-  end loop;
-end $$;
+-- +367: RPC dedupe 3 dtk, jadi 30 pemakaian disisipkan langsung
+-- dengan timestamp menyebar (bukan lewat RPC beruntun).
+insert into ai_usage (user_id, org_id, kind, created_at)
+select auth.uid(), '60000000-0000-4000-8000-00000000060d', 'chat',
+       now() - (i * interval '1 minute')
+from generate_series(1, 30) as i;
 select t_assert(
   (public.check_quota('60000000-0000-4000-8000-00000000060d', 'ai')->>'allowed')::boolean = false
   and (public.check_quota('60000000-0000-4000-8000-00000000060d', 'ai')->>'used')::int = 30
   and (public.check_quota('60000000-0000-4000-8000-00000000060d', 'ai')->>'limit')::int = 30,
   'T34i ai mentok di 30');
+
+-- T34j (+367): record_ai_usage dobel dalam 3 dtk = satu baris;
+-- kind beda tetap tercatat.
+do $$
+declare v_before int; v_after int;
+begin
+  select count(*) into v_before from ai_usage
+   where org_id = '60000000-0000-4000-8000-00000000060d' and kind = 'receipt';
+  perform public.record_ai_usage('60000000-0000-4000-8000-00000000060d', 'receipt');
+  perform public.record_ai_usage('60000000-0000-4000-8000-00000000060d', 'receipt');
+  select count(*) into v_after from ai_usage
+   where org_id = '60000000-0000-4000-8000-00000000060d' and kind = 'receipt';
+  if v_after - v_before <> 1 then
+    raise exception 'T34j dedupe gagal: % -> %', v_before, v_after;
+  end if;
+end $$;
+select t_assert(true, 'T34j record_ai_usage dobel 3 dtk jadi satu baris');
 
 -- T34f: owner redeem → org pro; wallet + budget ke-8 lolos (Pro).
 select public.redeem_vip_code('SSR-VIP-T34A');

@@ -1,4 +1,5 @@
 import 'package:ssr_space/services/ai_key_store.dart';
+import 'package:ssr_space/services/ai_server_client.dart';
 import 'package:ssr_space/services/plan_limits.dart';
 import 'package:ssr_space/services/supabase_config.dart';
 
@@ -22,9 +23,27 @@ Future<bool> aiQuotaAllows(String orgId) async {
   return aiAllowed(orgId);
 }
 
-// true bila pemakaian AI perlu dicatat ke server (kuota plan).
-// Provider lokal = false (tanpa RPC).
-Future<bool> aiShouldRecordUsage() async => !(await aiIsLocalProvider());
+/// MURNI: apakah KLIEN yang mencatat pemakaian untuk [provider].
+/// Jalur server ('mang-ai-server') dicatat Edge Function
+/// mang-ai-chat sesudah sukses — klien TIDAK mencatat lagi
+/// (batch +367: sebelumnya dua-duanya mencatat, kuota terkuras
+/// 2x per panggilan; terbukti pasangan baris ai_usage <=2 dtk).
+/// Provider lokal 9router bebas kuota. Selain itu (zen) klien
+/// yang mencatat karena tidak lewat EF.
+bool aiClientShouldRecordUsage({
+  required String provider,
+  required bool isLocalProvider,
+}) =>
+    !isLocalProvider && provider != serverProviderName;
+
+// true bila klien perlu mencatat pemakaian [provider] hasil
+// panggilan AI ke server (kuota plan). Jalur server = false
+// (EF sudah mencatat), 9router lokal = false (bebas kuota).
+Future<bool> aiShouldRecordUsage(String provider) async =>
+    aiClientShouldRecordUsage(
+      provider: provider,
+      isLocalProvider: await aiIsLocalProvider(),
+    );
 
 // true bila boleh pakai AI untuk [orgId] (server check_quota 'ai').
 // null/exception -> true (fail-open, jangan blokir buta).
@@ -41,7 +60,8 @@ Future<bool> aiAllowed(String orgId) async {
 // Catat satu pemakaian AI ([kind]: 'chat' | 'receipt' | 'quick') via RPC
 // record_ai_usage. Dipanggil SETELAH panggilan AI sukses. Gagal = diam
 // (fail-silent): RPC belum ada di DB lama, offline, dsb. Pemanggil
-// wajib cek [aiShouldRecordUsage] dulu.
+// wajib cek [aiShouldRecordUsage] dengan provider hasil panggilan dulu
+// (jalur server sudah dicatat EF — jangan catat dobel, +367).
 Future<void> recordAiUse(String orgId, String kind) async {
   try {
     await SupabaseConfig.client.rpc(

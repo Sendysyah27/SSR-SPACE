@@ -230,7 +230,8 @@ Future<({ReceiptData data, String provider, String? category})>
           'rcp_fail', (lastDetail ?? 'Struk tak terbaca.').trim());
     }
     // Sukses AI -> catat satu pemakaian kuota (fail-silent).
-    if (orgId.isNotEmpty && await aiShouldRecordUsage()) {
+    // Jalur server sudah dicatat EF per panggilan (+367).
+    if (orgId.isNotEmpty && await aiShouldRecordUsage(usedProvider)) {
       unawaited(recordAiUse(orgId, 'receipt'));
     }
     final s = scanned;

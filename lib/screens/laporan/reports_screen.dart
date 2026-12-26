@@ -231,7 +231,8 @@ class ReportsScreenState extends State<ReportsScreen> {
       if (!await aiQuotaAllows(orgId)) return;
       final r = await aiChat(prompt);
       // Sukses -> catat pemakaian kuota AI (fail-silent, tanpa blokir UI).
-      if (orgId.isNotEmpty && await aiShouldRecordUsage()) {
+      // Jalur server sudah dicatat EF (+367).
+      if (orgId.isNotEmpty && await aiShouldRecordUsage(r.provider)) {
         unawaited(recordAiUse(orgId, 'insight'));
       }
       if (!mounted) return;

@@ -554,8 +554,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
           // akhir walau jalur provider macet di luar timeout-nya.
           .timeout(Duration(seconds: img == null ? 85 : 250));
       // Sukses -> catat pemakaian kuota AI (fail-silent, tanpa blokir UI).
-      // Provider 9router lokal = tanpa RPC kuota.
-      if (orgId.isNotEmpty && await aiShouldRecordUsage()) {
+      // Jalur server sudah dicatat EF, 9router lokal bebas kuota (+367).
+      if (orgId.isNotEmpty && await aiShouldRecordUsage(r.provider)) {
         unawaited(recordAiUse(orgId, 'chat'));
       }
       if (!mounted) return;

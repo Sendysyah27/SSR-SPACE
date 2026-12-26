@@ -1426,7 +1426,8 @@ class _AiCardState extends State<_AiCard> {
       final r = await aiChatViaCli('Halo')
           .timeout(const Duration(seconds: 120));
       // Sukses -> catat pemakaian kuota AI (fail-silent, tanpa blokir UI).
-      if (orgId.isNotEmpty && await aiShouldRecordUsage()) {
+      // Jalur server sudah dicatat EF (+367).
+      if (orgId.isNotEmpty && await aiShouldRecordUsage(r.provider)) {
         unawaited(recordAiUse(orgId, 'chat'));
       }
       out = '[CLI: ${r.provider}]\n'

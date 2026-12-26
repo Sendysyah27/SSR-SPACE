@@ -1,5 +1,13 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.47+367
+
+1. Kuota Mang AI kini dihitung tepat satu kali per panggilan. Sebelumnya satu chat atau scan struk lewat Mang AI Server bisa terhitung dua kali sehingga kuota bulanan terkuras lebih cepat dari seharusnya. Kini Gratis tetap 30 panggilan/bulan dan Pro 1.000 panggilan/bulan, dan angka itu benar-benar berarti segitu. Jalur kunci 9router sendiri tetap bebas kuota seperti sebelumnya.
+
+## What's new in 2.88.47+367
+
+1. Mang AI quota is now counted exactly once per call. Previously one chat or receipt scan through Mang AI Server could be counted twice, draining the monthly quota faster than it should. Free remains 30 calls/month and Pro 1,000 calls/month, and those numbers now truly mean that many. The bring-your-own 9router key route stays quota-free as before.
+
 ## Yang baru di 2.88.46+366
 
 1. Widget layar utama kini langsung aktif di pemasangan baru, jadi widget Hari Ini, Budget, dan Saldo langsung memuat data tanpa perlu menyalakan sakelar dulu. Pilihan mematikan widget yang sudah pernah diatur tetap dihormati. Bila widget dimatikan, tampilannya kini menulis "Aktifkan di Pengaturan" yang jelas, dan sesudah dinyalakan lagi widget langsung memuat data tanpa menunggu 30 menit.
@@ -45,13 +53,3 @@
 1. Input boxes in the record-transaction sheet now use one clean premium surface color: Quick type, Title, Note, date, and wallet no longer stack two grey tones, with a consistent hairline border and soft shadow.
 2. The chevron icon on the Choose Category button now sits exactly in the center of its button.
 3. The Scan receipt dialog now keeps all of its buttons neatly inside the dialog box, no longer spilling out or getting cut off at the screen edge.
-
-## Yang baru di 2.88.42+362
-
-1. Keyboard di sheet catat transaksi tidak mental lagi: ketuk Judul, Catatan, Ketik cepat, Tag, atau kategori teks bebas, keyboard muncul dan tetap tampil sampai selesai mengetik, dengan tombol Simpan tetap terlihat di atas keyboard.
-2. Pilihan subkategori dan tag kini satu baris yang bisa digeser ke samping, tidak lagi menumpuk ke bawah — nominal, judul, catatan, dan dompet jadi lebih ringkas di layar.
-
-## What's new in 2.88.42+362
-
-1. The keyboard in the record-transaction sheet no longer bounces away: tap Title, Note, Quick type, Tag, or a free-text category and the keyboard opens and stays until you finish typing, with the Save button visible above it.
-2. Subcategory and tag choices now sit in a single row you can slide sideways instead of stacking downward — amount, title, note, and wallet sit more compactly on screen.
