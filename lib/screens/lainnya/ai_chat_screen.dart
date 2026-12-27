@@ -20,7 +20,9 @@ import 'package:ssr_space/services/ai_memory_sync.dart';
 import 'package:ssr_space/services/ai_merchant_alias.dart';
 import 'package:ssr_space/services/ai_parse_rules.dart';
 import 'package:ssr_space/services/ai_pii.dart';
+import 'package:ssr_space/services/ai_finance_profile.dart';
 import 'package:ssr_space/services/ai_persona.dart';
+import 'package:ssr_space/services/app_settings.dart';
 import 'package:ssr_space/services/ai_prefs_crypto.dart';
 import 'package:ssr_space/services/ai_chat_parse.dart';
 import 'package:ssr_space/services/ai_soul.dart';
@@ -110,6 +112,14 @@ class _ChatMsg {
   /// Kosong = tak ada tawaran. Tidak diarsipkan (ephemeral sesi ini).
   final List<String> memFacts;
   final List<String> memSummaries;
+
+  /// Kandidat profil keuangan dari blok ```profil``` balasan model
+  /// (+371) yang MENUNGGU konfirmasi user — tidak auto-simpan,
+  /// tidak menimpa diam-diam. [profileDiff] = bidang yang berubah
+  /// (lama -> baru) untuk kartu konfirmasi. Ephemeral sesi ini.
+  final AiFinanceProfile? profilePatch;
+  final List<({String field, String? oldValue, String newValue})>
+  profileDiff;
   const _ChatMsg({
     required this.mine,
     required this.text,
@@ -129,6 +139,8 @@ class _ChatMsg {
     this.errorDetail,
     this.memFacts = const [],
     this.memSummaries = const [],
+    this.profilePatch,
+    this.profileDiff = const [],
   });
 
   bool get hasAction =>
@@ -136,6 +148,30 @@ class _ChatMsg {
 
   bool get hasPendingMemory =>
       memFacts.isNotEmpty || memSummaries.isNotEmpty;
+
+  bool get hasPendingProfile => profilePatch != null && profileDiff.isNotEmpty;
+
+  /// Salinan tanpa tawaran profil (setelah disimpan/dibuang).
+  _ChatMsg clearProfile() => _ChatMsg(
+        mine: mine,
+        text: text,
+        provider: provider,
+        isError: isError,
+        image: image,
+        action: action,
+        billAction: billAction,
+        budgetAction: budgetAction,
+        pendingAction: pendingAction,
+        command: command,
+        mode: mode,
+        viz: viz,
+        vizData: vizData,
+        rating: rating,
+        stateKind: stateKind,
+        errorDetail: errorDetail,
+        memFacts: memFacts,
+        memSummaries: memSummaries,
+      );
 
   /// Salinan tanpa tawaran memori (setelah disimpan/dibuang).
   _ChatMsg clearMemory() => _ChatMsg(
@@ -155,6 +191,8 @@ class _ChatMsg {
         rating: rating,
         stateKind: stateKind,
         errorDetail: errorDetail,
+        profilePatch: profilePatch,
+        profileDiff: profileDiff,
       );
 
   /// Salinan dengan rating umpan balik baru (field lain tetap).
@@ -177,6 +215,8 @@ class _ChatMsg {
         errorDetail: errorDetail,
         memFacts: memFacts,
         memSummaries: memSummaries,
+        profilePatch: profilePatch,
+        profileDiff: profileDiff,
       );
 }
 
@@ -472,6 +512,17 @@ class _AiChatScreenState extends State<AiChatScreen> {
     if (!mounted) return;
     final persona = await loadAiPersona();
     if (!mounted) return;
+    // Profil keuangan terstruktur (+371): kosong = tidak masuk
+    // prompt sama sekali. Dompet utama dirujuk dari dompet default
+    // yang sudah ada, hanya sebagai pelengkap profil terisi.
+    final profile = await loadAiFinanceProfile();
+    if (!mounted) return;
+    final profileBlock = aiFinanceProfileBlock(
+      profile,
+      defaultWalletName:
+          profile.isEmpty ? null : await _defaultWalletName(),
+    );
+    if (!mounted) return;
     // Mode Asisten: rakit snapshot terstruktur (konteks model + sumber
     // angka viz). Hanya bila user mengizinkan akses data (_dataCtx
     // terisi); tanpa izin, asisten menjawab tanpa konteks/viz.
@@ -486,8 +537,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
     final asisten = _mode == 'asisten';
     final pBlock = aiPersonaBlock(persona);
     final ctxBlock = asisten
-        ? aiAssistantContextBlock(memory, summaries, pBlock)
-        : aiContextBlock(memory, summaries, pBlock);
+        ? aiAssistantContextBlock(memory, summaries, pBlock, profileBlock)
+        : aiContextBlock(memory, summaries, pBlock, profileBlock);
     // Batch 281D tahap 2: hint alias merchant (Mode Catat saja) —
     // kebiasaan user (merchant -> kategori/dompet) disuntikkan
     // sebagai petunjuk kuat ke prompt. Fail-open; Mode Asisten
@@ -572,13 +623,33 @@ class _AiChatScreenState extends State<AiChatScreen> {
         parseRingkasBlocks(r.text),
         maxLen: aiSummaryItemMaxChars,
       );
+      // Kandidat profil (+371): blok ```profil {json}``` divalidasi
+      // whitelist bidang/rentang; hanya bidang yang benar-benar
+      // berubah ditawarkan lewat kartu konfirmasi (lama -> baru).
+      AiFinanceProfile? profilePatch;
+      var profileDiff =
+          const <({String field, String? oldValue, String newValue})>[];
+      final profilBlocks = parseProfilBlocks(r.text);
+      if (profilBlocks.isNotEmpty) {
+        var patch = const AiFinanceProfile();
+        for (final b in profilBlocks) {
+          patch = patch.mergedWith(AiFinanceProfile.fromJson(b));
+        }
+        final currentProfile = await loadAiFinanceProfile();
+        profileDiff = aiProfilePatchDiff(
+          currentProfile,
+          patch,
+          english: localeCode.value == 'en',
+        );
+        if (profileDiff.isNotEmpty) profilePatch = patch;
+      }
       // Kontrak JSON baru: ekstrak reply + action tervalidasi.
       // Blok ```ingat```/```ringkas``` (memori) dibuang dulu dari teks
       // yang di-parse agar jsonDecode tidak gagal; kandidat memori
       // disaring di atas (P2-13) lalu ditawarkan lewat kartu konfirmasi.
       final walletNames = await _walletNames();
       final parsed = parseChatReply(
-        stripRingkasBlocks(stripIngatBlocks(r.text)),
+        stripProfilBlocks(stripRingkasBlocks(stripIngatBlocks(r.text))),
         wallets: walletNames,
         categories: appCategories.value,
       );
@@ -653,6 +724,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
             mode: _mode,
             memFacts: memFacts,
             memSummaries: memSummaries,
+            profilePatch: profilePatch,
+            profileDiff: profileDiff,
           ));
           if (asisten) _freshReply = _items.last;
         }
@@ -741,6 +814,43 @@ class _AiChatScreenState extends State<AiChatScreen> {
     if (!mounted) return;
     setState(() => _items[i] = m.clearMemory());
     _toBottom();
+  }
+
+  /// Simpan kandidat profil SETELAH user setuju (+371): bidang
+  /// kandidat digabung di atas profil kini, bidang lain utuh.
+  Future<void> _saveProfile(_ChatMsg m) async {
+    final i = _items.indexWhere((e) => identical(e, m));
+    if (i < 0 || m.profilePatch == null) return;
+    final current = await loadAiFinanceProfile();
+    await saveAiFinanceProfile(current.mergedWith(m.profilePatch!));
+    if (!mounted) return;
+    setState(() => _items[i] = m.clearProfile());
+    _toBottom();
+  }
+
+  /// Buang tawaran profil (user menolak) — tak menyimpan apa pun.
+  void _discardProfile(_ChatMsg m) {
+    final i = _items.indexWhere((e) => identical(e, m));
+    if (i < 0 || !mounted) return;
+    setState(() => _items[i] = m.clearProfile());
+    _toBottom();
+  }
+
+  /// Nama dompet default (konsep dompet utama yang sudah ada)
+  /// untuk blok profil; null bila belum diatur/tak terbaca.
+  Future<String?> _defaultWalletName() async {
+    try {
+      if (defaultWalletId.value.isEmpty) return null;
+      final orgId = await activeOrgId();
+      if (orgId.isEmpty) return null;
+      final ws = await WalletService()
+          .list(orgId)
+          .timeout(const Duration(seconds: 5));
+      for (final w in ws) {
+        if (w.id == defaultWalletId.value) return w.name;
+      }
+    } catch (_) {}
+    return null;
   }
 
   /// Buang tawaran memori (user menolak) — tak menyimpan apa pun.
@@ -1987,6 +2097,12 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                 onSave: () => _saveMemory(m),
                                 onDiscard: () => _discardMemory(m),
                               ),
+                            if (!m.mine && m.hasPendingProfile)
+                              _ProfileConfirmCard(
+                                diff: m.profileDiff,
+                                onSave: () => _saveProfile(m),
+                                onDiscard: () => _discardProfile(m),
+                              ),
                             if (m.viz != null && m.vizData != null)
                               AiVizCard(viz: m.viz!, data: m.vizData!),
                             if (m.action != null)
@@ -2623,6 +2739,90 @@ class _Bubble extends StatelessWidget {
 /// Kartu konfirmasi memori AI (audit P2-13): tawarkan fakta/ringkasan
 /// hasil model; user memutuskan Simpan / Jangan simpan. Disimpan hanya
 /// bila user setuju.
+/// Kartu konfirmasi kandidat profil keuangan (+371): tiap bidang
+/// yang berubah tampil lama -> baru; simpan hanya bila user setuju.
+class _ProfileConfirmCard extends StatelessWidget {
+  final List<({String field, String? oldValue, String newValue})> diff;
+  final VoidCallback onSave;
+  final VoidCallback onDiscard;
+  const _ProfileConfirmCard({
+    required this.diff,
+    required this.onSave,
+    required this.onDiscard,
+  });
+
+  String _label(String field) => switch (field) {
+    'payday' => tr('ai_prof_payday'),
+    'income' => tr('ai_prof_income'),
+    'target' => tr('ai_prof_target'),
+    'budget' => tr('ai_prof_budget'),
+    _ => tr('ai_prof_fixed'),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(top: 2, bottom: 4),
+        padding: const EdgeInsets.all(SsrSpace.md),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.84,
+        ),
+        decoration: BoxDecoration(
+          color: DribTokens.cardOf(context),
+          borderRadius: const BorderRadius.all(Radius.circular(20)),
+          border: Border.all(color: DribTokens.borderOf(context)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              tr('ai_prof_confirm_t'),
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: DribTokens.inkOf(context),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            for (final d in diff)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  '${_label(d.field)}: '
+                  '${d.oldValue ?? tr('ai_prof_unset')} '
+                  '\u2192 ${d.newValue}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: DribTokens.secondaryOf(context),
+                  ),
+                ),
+              ),
+            const SizedBox(height: SsrSpace.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: onDiscard,
+                    child: Text(tr('ai_mem_discard')),
+                  ),
+                ),
+                const SizedBox(width: SsrSpace.sm),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: onSave,
+                    child: Text(tr('ai_mem_save')),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _MemoryConfirmCard extends StatelessWidget {
   final List<String> facts;
   final List<String> summaries;

@@ -1,5 +1,17 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.51+371
+
+1. Mang AI kini punya Profil keuangan di Pengaturan Asisten: tanggal gajian, pola pemasukan, target menabung (nominal atau persen), gaya budget, dan pengeluaran tetap utama. Semua opsional — isi seperlunya saja, tanpa nomor rekening dan tanpa nominal gaji. Dompet utamamu mengikuti dompet default yang sudah kamu atur.
+2. Profil yang terisi dipakai Mang AI untuk saran yang lebih nyambung, misalnya mengingatkan dekat tanggal gajian atau menilai progres target nabungmu, di chat Mode Catat, Mode Asisten, dan insight Laporan. Profil kosong tidak dikirim sama sekali.
+3. Profil tersinkron antar HP untuk akun yang sama dan bisa dihapus per bidang atau seluruhnya; penghapusan ikut menyebar ke HP lain, termasuk bila dilakukan saat offline. Bila kamu menyebut profilmu di chat, Mang AI menawarkannya lewat kartu konfirmasi dulu — tidak pernah tersimpan diam-diam.
+
+## What's new in 2.88.51+371
+
+1. Mang AI now has a Finance profile in Assistant Settings: payday, income pattern, savings target (amount or percent), budget style, and main fixed expenses. Everything is optional — fill in only what you like, with no account numbers and no salary amount. Your main wallet follows the default wallet you already set.
+2. A filled profile helps Mang AI give advice that fits you, like a heads-up near payday or checking your savings target progress, in Record mode chat, Assistant mode chat, and the Reports insight. An empty profile is never sent at all.
+3. Your profile syncs across phones on the same account and can be cleared per field or deleted entirely; deletions spread to your other phones, including deletions made offline. If you mention your profile in chat, Mang AI offers it through a confirmation card first — it is never saved silently.
+
 ## Yang baru di 2.88.50+370
 
 1. Mang AI kini mengingat konteks percakapan yang lebih panjang. Pesan lama di luar 10 pesan terakhir diringkas otomatis dan ikut dibawa, jadi percakapan panjang tetap nyambung — berlaku di Mang AI Server maupun jalur kunci 9router sendiri, di Mode Catat dan Mode Asisten.
@@ -42,10 +54,3 @@
 
 1. Mang AI quota is now counted exactly once per call. Previously one chat or receipt scan through Mang AI Server could be counted twice, draining the monthly quota faster than it should. Free remains 30 calls/month and Pro 1,000 calls/month, and those numbers now truly mean that many. The bring-your-own 9router key route stays quota-free as before.
 
-## Yang baru di 2.88.46+366
-
-1. Widget layar utama kini langsung aktif di pemasangan baru, jadi widget Hari Ini, Budget, dan Saldo langsung memuat data tanpa perlu menyalakan sakelar dulu. Pilihan mematikan widget yang sudah pernah diatur tetap dihormati. Bila widget dimatikan, tampilannya kini menulis "Aktifkan di Pengaturan" yang jelas, dan sesudah dinyalakan lagi widget langsung memuat data tanpa menunggu 30 menit.
-
-## What's new in 2.88.46+366
-
-1. Home-screen widgets are now on by default on a fresh install, so the Today, Budget, and Balance widgets load data right away without flipping a switch first. A previous choice to turn widgets off is still respected. When widgets are off, they now clearly say "Turn on in Settings", and after turning them back on they load data immediately without waiting 30 minutes.

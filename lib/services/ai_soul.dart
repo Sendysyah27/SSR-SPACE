@@ -37,7 +37,13 @@ const aiSoul =
     'Untuk menyimpan ringkasan percakapan PENTING (keputusan finansial, '
     'rencana, masalah yang dibahas sampai tuntas — bukan obrolan ringan), '
     'tulis blok ```ringkas 1-2 kalimat ringkasan``` di baris terpisah '
-    'SETELAH objek JSON.';
+    'SETELAH objek JSON. '
+    'Bila user eksplisit menyebut profil keuangannya, tulis blok '
+    '```profil {"paydayDay":25}``` sesudah JSON, hanya bidang yang '
+    'disebut: paydayDay 1-31/paydayEndOfMonth:true, incomePattern '
+    'tetap/tidak_tetap, savingsTargetAmount rupiah, '
+    'savingsTargetPercent 1-100, budgetStyle '
+    'ketat/santai/lihat_dulu, fixedExpenses singkat. Jangan tebak.';
 
 const aiMemoryCap = 20;
 
@@ -68,6 +74,15 @@ const aiMemoryBlockMaxChars = 4000;
 /// dipotong di batas kata. Urutan alokasi cap: persona, lalu fakta
 /// terbaru, lalu ringkasan terbaru dengan sisa budget.
 const aiPersonaBlockMaxChars = 800;
+
+/// Cap blok profil keuangan terstruktur di prompt (+371): satu
+/// baris konteks + arahan pakai maks 460 karakter (nilai terburuk
+/// bidang maksimum terhitung 453 char; lihat
+/// aiFinanceProfileBlock). Di dalam cap blok memori Mode Catat
+/// prioritasnya di bawah persona, di atas fakta umum; profil
+/// kosong tidak masuk prompt sama sekali. Hint alias merchant
+/// tetap di luar cap seperti +370.
+const aiProfileBlockMaxChars = 460;
 
 /// Cadangan minimum untuk ringkasan bila ada ringkasan, supaya fakta
 /// panjang tidak memakan seluruh cap blok memori. Sisa budget fakta
@@ -268,8 +283,9 @@ int _memorySectionChars(String header, List<String> items) => items.isEmpty
     ? 0
     : header.length + items.fold<int>(0, (sum, item) => sum + item.length + 3);
 
-/// Blok konteks Mode Catat disuntik ke tiap prompt: soul + fakta
-/// user + ringkasan percakapan penting + persona, dengan cap total
+/// Blok konteks Mode Catat disuntik ke tiap prompt: soul + profil
+/// keuangan + fakta user + ringkasan percakapan penting + persona,
+/// dengan cap total
 /// blok memori [aiMemoryBlockMaxChars] di luar soul (+370). Alokasi
 /// prioritas: persona eksplisit user dulu (maks
 /// [aiPersonaBlockMaxChars]), lalu fakta terbaru (cadangan
@@ -281,11 +297,15 @@ String aiContextBlock(
   List<String> memory, [
   List<String> summaries = const [],
   String personaBlock = '',
+  String profileBlock = '',
 ]) {
   const factHeader = '\nFakta tentang user:';
   const summaryHeader = '\nRingkasan percakapan penting:';
   final persona = _truncateAtWord(personaBlock, aiPersonaBlockMaxChars);
-  final remaining = aiMemoryBlockMaxChars - persona.length;
+  // Prioritas cap (+371): persona, lalu profil keuangan, lalu
+  // fakta terbaru, lalu ringkasan terbaru.
+  final profile = _truncateAtWord(profileBlock, aiProfileBlockMaxChars);
+  final remaining = aiMemoryBlockMaxChars - persona.length - profile.length;
   final hasSummaries = summaries.any((item) => item.trim().isNotEmpty);
   final facts = _selectMemoryItems(
     memory,
@@ -300,6 +320,9 @@ String aiContextBlock(
     headerChars: summaryHeader.length,
   );
   final buf = StringBuffer(aiSoul);
+  if (profile.isNotEmpty) {
+    buf.write(profile);
+  }
   if (facts.isNotEmpty) {
     buf.write(factHeader);
     for (final m in facts) {
@@ -379,7 +402,13 @@ const aiAssistantSoul =
     'percakapan PENTING (keputusan finansial, rencana, masalah yang '
     'dibahas sampai tuntas — bukan obrolan ringan), tulis blok '
     '```ringkas 1-2 kalimat ringkasan``` di baris terpisah SETELAH '
-    'objek JSON.';
+    'objek JSON. '
+    'Bila user eksplisit menyebut profil keuangannya, tulis blok '
+    '```profil {"paydayDay":25}``` sesudah JSON, hanya bidang yang '
+    'disebut: paydayDay 1-31/paydayEndOfMonth:true, incomePattern '
+    'tetap/tidak_tetap, savingsTargetAmount rupiah, '
+    'savingsTargetPercent 1-100, budgetStyle '
+    'ketat/santai/lihat_dulu, fixedExpenses singkat. Jangan tebak.';
 
 /// Blok konteks Mode Asisten: penanda mode + fakta user + ringkasan
 /// percakapan penting, TANPA kontrak Mode Catat (aiSoul). Format
@@ -388,10 +417,17 @@ String aiAssistantContextBlock(
   List<String> memory, [
   List<String> summaries = const [],
   String personaBlock = '',
+  String profileBlock = '',
 ]) {
   final buf = StringBuffer(
     'Kamu sedang dalam Mode Asisten (analis), bukan Mode Catat.',
   );
+  // Profil keuangan (+371): di bawah persona dalam prioritas,
+  // di atas fakta umum; kosong = tidak ditulis sama sekali.
+  final profile = _truncateAtWord(profileBlock, aiProfileBlockMaxChars);
+  if (profile.isNotEmpty) {
+    buf.write(profile);
+  }
   // Latensi (hotfix 327): asisten cukup fakta/ringkasan terbaru,
   // bukan seluruh arsip (20 fakta + 30 ringkasan) tiap pesan.
   // Daftar urut lama -> baru, jadi ambil 10 TERAKHIR (+370; dulu
@@ -474,6 +510,32 @@ String stripRingkasBlocks(String text) {
   return text
       .replaceAll(RegExp(r'```ringkas\s+.+?```', dotAll: true), '')
       .trim();
+}
+
+/// Ambil semua kandidat profil keuangan dari blok
+/// ```profil {json}``` balasan AI (+371). Hanya objek JSON yang
+/// lolos; validasi bidang/rentang dilakukan
+/// AiFinanceProfile.fromJson (whitelist), dan penyimpanan tetap
+/// lewat kartu konfirmasi user — tidak pernah auto-simpan.
+List<Map<String, dynamic>> parseProfilBlocks(String text) {
+  final out = <Map<String, dynamic>>[];
+  final re = RegExp(r'```profil\s+(\{.+?\})```', dotAll: true);
+  for (final m in re.allMatches(text)) {
+    try {
+      final d = jsonDecode(m.group(1)!);
+      if (d is Map) out.add(Map<String, dynamic>.from(d));
+    } catch (_) {
+      // best-effort: kandidat profil rusak dilewati.
+    }
+  }
+  return out;
+}
+
+/// Hapus blok ```profil ...``` dari teks (untuk parse kontrak JSON
+/// balasan chat). Kandidat tetap dibaca [parseProfilBlocks] dari
+/// teks mentah sebelum pemanggilan ini. Murni agar testable.
+String stripProfilBlocks(String text) {
+  return text.replaceAll(RegExp(r'```profil\s+.+?```', dotAll: true), '').trim();
 }
 
 /// Batas panjang satu item memori/ringkasan setelah disaring.

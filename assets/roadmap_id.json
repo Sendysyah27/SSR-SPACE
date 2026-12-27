@@ -9,7 +9,7 @@
   {
     "id": "rm-cloud-sync-verify",
     "title": "Sinkron cloud",
-    "description": "Sinkronisasi sudah rilis, termasuk memori Mang AI (fakta, ringkasan, persona, kebiasaan merchant) antar HP; verifikasi pemakaian nyata antar perangkat.",
+    "description": "Sinkronisasi sudah rilis, termasuk memori Mang AI (fakta, ringkasan, persona, profil keuangan, kebiasaan merchant) antar HP; verifikasi pemakaian nyata antar perangkat.",
     "status": "in_progress",
     "sort_order": 20
   },
@@ -30,7 +30,7 @@
   {
     "id": "rm-mang-ai-voice",
     "title": "Mang AI asisten suara",
-    "description": "Catat transaksi cukup dengan bicara, AI menyusun drafnya lewat Mang AI Server tanpa kunci manual; kebiasaan merchant diingat untuk scan struk, suara, dan chat, bisa dilihat dan dihapus di Pengaturan Asisten, memori Mang AI tersinkron antar HP, dan konteks percakapan lama diringkas otomatis di semua jalur chat.",
+    "description": "Catat transaksi cukup dengan bicara, AI menyusun drafnya lewat Mang AI Server tanpa kunci manual; kebiasaan merchant diingat untuk scan struk, suara, dan chat, bisa dilihat dan dihapus di Pengaturan Asisten, memori Mang AI tersinkron antar HP, konteks percakapan lama diringkas otomatis di semua jalur chat, dan profil keuangan terstruktur membantu saran yang nyambung.",
     "status": "done",
     "sort_order": 50
   }

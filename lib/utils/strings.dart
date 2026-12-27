@@ -3303,6 +3303,62 @@ const _t = <String, Map<String, String>>{
     'en':
         'Mang AI will forget the category and wallet for "{m}". The automatic suggestion will stop being used.',
   },
+  'ai_prof_t': {'id': 'Profil keuangan', 'en': 'Finance profile'},
+  'ai_prof_s': {
+    'id':
+        'Isi seperlunya saja — semua opsional. Profil ini membantu Mang AI memberi saran yang nyambung, misalnya mengingatkan dekat tanggal gajian atau menilai progres target nabungmu. Tanpa nomor rekening dan tanpa nominal gaji.',
+    'en':
+        'Fill in only what you like — everything is optional. This profile helps Mang AI give advice that fits you, like a heads-up near payday or checking your savings target progress. No account numbers and no salary amount.',
+  },
+  'ai_prof_empty': {
+    'id': 'Profil masih kosong. Ketuk bidang di bawah untuk mulai mengisi.',
+    'en': 'Your profile is still empty. Tap a field below to start filling it in.',
+  },
+  'ai_prof_payday': {'id': 'Tanggal gajian', 'en': 'Payday'},
+  'ai_prof_payday_end': {'id': 'Akhir bulan', 'en': 'End of month'},
+  'ai_prof_payday_day': {'id': 'Tanggal {d}', 'en': 'Day {d}'},
+  'ai_prof_income': {'id': 'Pola pemasukan', 'en': 'Income pattern'},
+  'ai_prof_income_tetap': {'id': 'Tetap', 'en': 'Fixed'},
+  'ai_prof_income_tidak': {'id': 'Tidak tetap', 'en': 'Irregular'},
+  'ai_prof_target': {'id': 'Target menabung', 'en': 'Savings target'},
+  'ai_prof_target_amount': {'id': 'Nominal / bulan', 'en': 'Amount / month'},
+  'ai_prof_target_percent': {'id': 'Persen pemasukan', 'en': 'Percent of income'},
+  'ai_prof_target_hint': {
+    'id': 'Contoh: 500000 atau 20',
+    'en': 'Example: 500000 or 20',
+  },
+  'ai_prof_budget': {'id': 'Gaya budget', 'en': 'Budget style'},
+  'ai_prof_budget_ketat': {'id': 'Ketat', 'en': 'Strict'},
+  'ai_prof_budget_santai': {'id': 'Santai', 'en': 'Relaxed'},
+  'ai_prof_budget_lihat': {'id': 'Lihat dulu', 'en': 'See how it goes'},
+  'ai_prof_fixed': {
+    'id': 'Pengeluaran tetap utama',
+    'en': 'Main fixed expenses',
+  },
+  'ai_prof_fixed_hint': {
+    'id': 'Contoh: kos, cicilan motor',
+    'en': 'Example: rent, motorcycle installment',
+  },
+  'ai_prof_wallet_s': {
+    'id':
+        'Mengikuti dompet default yang sudah kamu atur di Pengaturan. Mang AI menyebutnya sebagai dompet utamamu.',
+    'en':
+        'Follows the default wallet you already set in Settings. Mang AI refers to it as your main wallet.',
+  },
+  'ai_prof_clear_field': {'id': 'Kosongkan bidang ini', 'en': 'Clear this field'},
+  'ai_prof_delete': {'id': 'Hapus profil', 'en': 'Delete profile'},
+  'ai_prof_delete_t': {'id': 'Hapus profil keuangan?', 'en': 'Delete finance profile?'},
+  'ai_prof_delete_s': {
+    'id':
+        'Mang AI akan melupakan profil keuanganmu di HP ini dan HP lain yang tersinkron. Data transaksi dan dompet tidak ikut terhapus.',
+    'en':
+        'Mang AI will forget your finance profile on this phone and your other synced phones. Transactions and wallets are not deleted.',
+  },
+  'ai_prof_confirm_t': {
+    'id': 'Simpan ke profil keuangan?',
+    'en': 'Save to your finance profile?',
+  },
+  'ai_prof_unset': {'id': '(belum diisi)', 'en': '(not set)'},
   'chat_mem_sum_t': {
     'id': 'Ringkasan percakapan',
     'en': 'Conversation summaries',
@@ -3311,9 +3367,9 @@ const _t = <String, Map<String, String>>{
   'chat_mem_save': {'id': 'Simpan', 'en': 'Save'},
   'chat_mem_sync_s': {
     'id':
-        'Memori Mang AI (fakta, ringkasan, persona, dan kebiasaan merchant) tersinkron antar HP untuk akun yang sama. Menghapus memori di satu HP ikut menghapusnya di HP lain, termasuk bila dihapus saat offline. Riwayat chat tetap tersimpan lokal di HP ini saja.',
+        'Memori Mang AI (fakta, ringkasan, persona, profil keuangan, dan kebiasaan merchant) tersinkron antar HP untuk akun yang sama. Menghapus memori di satu HP ikut menghapusnya di HP lain, termasuk bila dihapus saat offline. Riwayat chat tetap tersimpan lokal di HP ini saja.',
     'en':
-        'Mang AI memory (facts, summaries, persona, and merchant habits) syncs across phones on the same account. Deleting memory on one phone also deletes it on your other phones, including deletions made offline. Chat history stays stored locally on this phone only.',
+        'Mang AI memory (facts, summaries, persona, finance profile, and merchant habits) syncs across phones on the same account. Deleting memory on one phone also deletes it on your other phones, including deletions made offline. Chat history stays stored locally on this phone only.',
   },
   'ai_run': {'id': 'Jalankan', 'en': 'Run'},
   'ai_key_invalid': {

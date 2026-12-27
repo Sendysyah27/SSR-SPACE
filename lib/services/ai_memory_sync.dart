@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:ssr_space/services/ai_finance_profile.dart';
 import 'package:ssr_space/services/ai_memory.dart';
 import 'package:ssr_space/services/ai_merchant_alias.dart';
 import 'package:ssr_space/services/ai_persona.dart';
@@ -8,16 +9,19 @@ import 'package:ssr_space/services/ai_sync_trigger.dart';
 import 'package:ssr_space/services/supabase_config.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
 
-// Sinkron memori Mang AI antar HP (batch +369, Fase 2 memori):
-// fakta + ringkasan + persona + kebiasaan merchant mengikuti akun.
+// Sinkron memori Mang AI antar HP (batch +369, Fase 2 memori;
+// profil keuangan terstruktur ikut +371): fakta + ringkasan +
+// persona + profil keuangan + kebiasaan merchant mengikuti akun.
 // Riwayat chat TIDAK disinkron (tetap lokal per HP), begitu juga
 // kunci API/PIN/QRIS — yang naik hanya memori di atas.
 //
 // Model data server (migration_44):
-// - user_ai_memory (org_id, user_id, kind fact/summary/persona,
-//   item_key, item_text, updated_at, deleted_at): fakta/ringkasan
-//   item_key = item_text = teks item; persona item_key='persona',
-//   item_text = JSON persona. Hapus = tombstone (deleted_at terisi,
+// - user_ai_memory (org_id, user_id, kind
+//   fact/summary/persona/profile, item_key, item_text, updated_at,
+//   deleted_at): fakta/ringkasan item_key = item_text = teks item;
+//   persona item_key='persona' item_text = JSON persona; profil
+//   item_key='profile' item_text = JSON profil (migration_45).
+//   Hapus = tombstone (deleted_at terisi,
 //   item_text dikosongkan), bukan delete-row, supaya HP lain yang
 //   masih menyimpan salinan basi tahu item ini sudah dihapus.
 // - user_merchant_aliases + deleted_at/updated_at: hapus alias juga
@@ -254,6 +258,76 @@ bool personaRemoteWins(DateTime? localUpdatedAt, DateTime? remoteUpdatedAt) {
   return remoteUpdatedAt.isAfter(localUpdatedAt);
 }
 
+/// Keputusan sinkron profil keuangan (+371). MURNI.
+enum AiProfileSyncAction {
+  /// Tidak ada yang perlu dilakukan.
+  none,
+
+  /// Profil server hidup yang menang: terapkan ke lokal.
+  applyRemote,
+
+  /// Hapus server (tombstone/antrean hapus) yang menang: kosongkan
+  /// lokal dengan cap waktu hapus.
+  applyRemoteDelete,
+
+  /// Profil lokal terisi yang menang: naikkan ke server.
+  pushLocal,
+
+  /// Profil lokal kosong hasil hapus yang menang: naikkan tombstone.
+  pushTombstone,
+}
+
+/// Aturan profil: terakhir diubah menang utuh (bukan gabung per
+/// bidang). Profil kosong bawaan HP baru (tanpa cap waktu) TIDAK
+/// pernah menimpa profil HP lain — server hidup selalu diterapkan.
+/// Hapus lokal tercatat cap waktu + antrean hapus offline; edit
+/// sesudah hapus (cap waktu lebih baru dari deleted_at) hidup lagi.
+/// [pending] = operasi antrean profil terakhir HP ini bila ada.
+AiProfileSyncAction profileSyncDecision({
+  required bool localEmpty,
+  required DateTime? localUpdatedAt,
+  required AiRemoteMemoryRow? remote,
+  AiPendingOp? pending,
+}) {
+  final remoteAlive = remote != null && remote.deletedAt == null;
+  final remoteAt = remoteAlive
+      ? (remote.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true))
+      : null;
+  // Antrean hapus offline menang atas baris server yang tidak lebih
+  // baru dari hapus itu (flush tombstone terjadi sebelum pull).
+  if (pending != null && pending.isDelete) {
+    if (!remoteAlive) return AiProfileSyncAction.applyRemoteDelete;
+    if (!remoteAt!.isAfter(pending.at)) {
+      return AiProfileSyncAction.applyRemoteDelete;
+    }
+    return AiProfileSyncAction.applyRemote;
+  }
+  if (remoteAlive) {
+    if (localUpdatedAt == null) return AiProfileSyncAction.applyRemote;
+    if (remoteAt!.isAfter(localUpdatedAt)) {
+      return AiProfileSyncAction.applyRemote;
+    }
+    if (localUpdatedAt.isAfter(remoteAt)) {
+      return localEmpty
+          ? AiProfileSyncAction.pushTombstone
+          : AiProfileSyncAction.pushLocal;
+    }
+    return AiProfileSyncAction.none;
+  }
+  if (remote != null && remote.deletedAt != null) {
+    if (localUpdatedAt != null &&
+        localUpdatedAt.isAfter(remote.deletedAt!) &&
+        !localEmpty) {
+      return AiProfileSyncAction.pushLocal;
+    }
+    return AiProfileSyncAction.applyRemoteDelete;
+  }
+  // Server belum punya baris profil.
+  if (!localEmpty) return AiProfileSyncAction.pushLocal;
+  if (localUpdatedAt != null) return AiProfileSyncAction.pushTombstone;
+  return AiProfileSyncAction.none;
+}
+
 bool _syncInFlight = false;
 bool _syncRerun = false;
 bool _initialized = false;
@@ -318,7 +392,7 @@ Future<void> _syncOnce() async {
           },
       ], onConflict: 'org_id,user_id,merchant_key');
     }
-    for (final kind in [aiSyncKindFact, aiSyncKindSummary]) {
+    for (final kind in [aiSyncKindFact, aiSyncKindSummary, aiSyncKindProfile]) {
       final deletes = [
         for (final o in opsOf(kind))
           if (o.isDelete) o,
@@ -444,6 +518,63 @@ Future<void> _syncOnce() async {
           'deleted_at': null,
         }, onConflict: 'org_id,user_id,kind,item_key');
       }
+    }
+
+    // 4b) Profil keuangan (+371): satu baris kind='profile',
+    // terakhir diubah menang, hapus tombstone, profil kosong
+    // bawaan HP baru tidak menimpa profil HP lain.
+    final localProfile = await loadAiFinanceProfile();
+    final localProfileAt = await loadAiFinanceProfileUpdatedAt();
+    final remoteProfileRows = rowsOf(aiSyncKindProfile);
+    final remoteProfile = remoteProfileRows.isEmpty
+        ? null
+        : remoteProfileRows.first;
+    final profilePending = opsOf(aiSyncKindProfile);
+    final profileAction = profileSyncDecision(
+      localEmpty: localProfile.isEmpty,
+      localUpdatedAt: localProfileAt,
+      remote: remoteProfile,
+      pending: profilePending.isEmpty ? null : profilePending.last,
+    );
+    switch (profileAction) {
+      case AiProfileSyncAction.applyRemote:
+        final parsed = aiFinanceProfileFromSyncText(remoteProfile!.text);
+        if (parsed != null) {
+          await saveAiFinanceProfile(
+            parsed,
+            fromSyncAt: remoteProfile.updatedAt ?? now,
+          );
+        }
+        // Teks server rusak: jangan timpa lokal, jangan push balik.
+      case AiProfileSyncAction.applyRemoteDelete:
+        await clearAiFinanceProfile(
+          fromSyncAt:
+              remoteProfile?.deletedAt ??
+              (profilePending.isEmpty ? now : profilePending.last.at),
+        );
+      case AiProfileSyncAction.pushLocal:
+        await client.from('user_ai_memory').upsert({
+          'org_id': orgId,
+          'user_id': uid,
+          'kind': aiSyncKindProfile,
+          'item_key': 'profile',
+          'item_text': aiFinanceProfileToSyncText(localProfile),
+          'updated_at': (localProfileAt ?? now).toUtc().toIso8601String(),
+          'deleted_at': null,
+        }, onConflict: 'org_id,user_id,kind,item_key');
+      case AiProfileSyncAction.pushTombstone:
+        final stamp = (localProfileAt ?? now).toUtc().toIso8601String();
+        await client.from('user_ai_memory').upsert({
+          'org_id': orgId,
+          'user_id': uid,
+          'kind': aiSyncKindProfile,
+          'item_key': 'profile',
+          'item_text': '',
+          'updated_at': stamp,
+          'deleted_at': stamp,
+        }, onConflict: 'org_id,user_id,kind,item_key');
+      case AiProfileSyncAction.none:
+        break;
     }
 
     // 5) Push hasil gabung (deleted_at=null). Item lama yang sudah

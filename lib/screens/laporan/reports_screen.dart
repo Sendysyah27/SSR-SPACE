@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ssr_space/services/ai_zen_client.dart';
 import 'package:ssr_space/services/ai_chat_parse.dart';
+import 'package:ssr_space/services/ai_finance_profile.dart';
 import 'package:ssr_space/services/ai_quota.dart';
 import 'package:ssr_space/utils/mask.dart';
 import 'package:ssr_space/utils/org_prefs.dart';
@@ -216,13 +217,18 @@ class ReportsScreenState extends State<ReportsScreen> {
           .take(3)
           .map((e) => '${e.key} ${amt(e.value)}')
           .join(', ');
+      // Profil keuangan (+371) ikut insight bila terisi; kosong =
+      // prompt persis seperti sebelumnya.
+      final profileBlock = aiFinanceProfileBlock(
+        await loadAiFinanceProfile(),
+      );
       final prompt =
           'Kamu Mang AI, asisten keuangan santai Bahasa Indonesia. '
           'Data bulan ${monthLabel(month)}: masuk ${amt(f.totalIn)}, '
           'keluar ${amt(f.totalOut)}, net ${amt(f.net)}. '
           'Top belanja: ${top3.isEmpty ? '-' : top3}. '
           'Tulis 2-3 kalimat manusiawi: sorotan + satu saran hemat. '
-          'Tanpa list mentah, tanpa markdown berat.';
+          'Tanpa list mentah, tanpa markdown berat.$profileBlock';
       // Gate kuota AI (entitlement Fase 1): insight = prefetch otomatis
       // tiap buka Laporan (bukan aksi user) -> mentok = fail-silent
       // (kartu sembunyi), tanpa paywall. Cache di atas tetap tampil

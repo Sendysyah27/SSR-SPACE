@@ -23,11 +23,13 @@ import 'ai_prefs_crypto.dart';
 const aiSyncKindAlias = 'alias';
 const aiSyncKindFact = 'fact';
 const aiSyncKindSummary = 'summary';
+const aiSyncKindProfile = 'profile';
 
 const _kPendingOps = 'ai_memory_pending_ops';
 
 /// Satu operasi memori yang menunggu sinkron: naik (tambah/ubah) atau
-/// hapus, untuk satu item [key] pada [kind] (alias/fact/summary).
+/// hapus, untuk satu item [key] pada [kind]
+/// (alias/fact/summary/profile; profile key='profile').
 /// Untuk fakta/ringkasan key = teks item itu sendiri; untuk alias
 /// key = merchant_key ternormalisasi. [at] = waktu operasi di HP ini.
 class AiPendingOp {

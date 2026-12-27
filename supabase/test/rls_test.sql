@@ -2108,6 +2108,74 @@ select t_assert(
          and item_key = 'suka teh'),
   'T46 alice tombstone memori sendiri, memori bob utuh');
 
+-- ===== T47: profil keuangan Mang AI (migration_45) =====
+-- kind='profile' sah sesudah constraint dilonggarkan; profil
+-- pribadi per user: bob tak bisa baca/tombstone/insert-atas-nama
+-- profil alice, alice menombstone profilnya sendiri, bob utuh.
+reset role;
+insert into user_ai_memory (org_id, user_id, kind, item_key, item_text)
+values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+   '11111111-1111-4111-8111-111111111111', 'profile', 'profile',
+   '{"paydayDay":25}'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+   '22222222-2222-4222-8222-222222222222', 'profile', 'profile',
+   '{"paydayDay":1}')
+on conflict (org_id, user_id, kind, item_key) do nothing;
+
+-- Bob hanya melihat profilnya sendiri.
+set role authenticated;
+set test.user_id = '22222222-2222-4222-8222-222222222222';
+select t_assert(
+  (select count(*) from user_ai_memory
+   where kind = 'profile'
+     and user_id = '11111111-1111-4111-8111-111111111111') = 0
+  and (select count(*) from user_ai_memory where kind = 'profile') = 1,
+  'T47 bob tidak bisa baca profil alice');
+
+-- Bob tidak bisa menombstone profil alice.
+update user_ai_memory
+set item_text = '', deleted_at = now()
+where kind = 'profile'
+  and user_id = '11111111-1111-4111-8111-111111111111';
+reset role;
+select t_assert(
+  (select deleted_at is null from user_ai_memory
+   where kind = 'profile'
+     and user_id = '11111111-1111-4111-8111-111111111111'),
+  'T47 bob tidak bisa tombstone profil alice');
+
+-- Bob tidak bisa insert profil atas nama alice.
+set role authenticated;
+set test.user_id = '22222222-2222-4222-8222-222222222222';
+do $$
+begin
+  insert into user_ai_memory (org_id, user_id, kind, item_key, item_text)
+  values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+          '11111111-1111-4111-8111-111111111111',
+          'profile', 'profile', '{"paydayDay":9}');
+  raise exception 'ASSERT GAGAL: T47 bob bisa insert profil atas nama alice';
+exception when others then
+  if sqlerrm not like '%row-level security%' then raise; end if;
+end $$;
+
+-- Alice menombstone profilnya sendiri: terhapus, punya bob utuh.
+set test.user_id = '11111111-1111-4111-8111-111111111111';
+update user_ai_memory
+set item_text = '', deleted_at = now()
+where org_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'
+  and user_id = '11111111-1111-4111-8111-111111111111'
+  and kind = 'profile';
+reset role;
+select t_assert(
+  (select deleted_at is not null and item_text = '' from user_ai_memory
+   where kind = 'profile'
+     and user_id = '11111111-1111-4111-8111-111111111111')
+  and (select deleted_at is null from user_ai_memory
+       where kind = 'profile'
+         and user_id = '22222222-2222-4222-8222-222222222222'),
+  'T47 alice tombstone profil sendiri, profil bob utuh');
+
 -- ===== Selesai =====
 reset role;
 select t_assert(true, 'SELESAI semua tes lulus');
