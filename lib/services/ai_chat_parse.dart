@@ -1,6 +1,6 @@
 // Parser balasan chat Mang AI.
 //
-// Kontrak model (lihat LocalOpenCodeProvider.DEFAULT_SYSTEM + aiSoul):
+// Kontrak model (lihat aiSoul + aiSoul):
 //   {"reply":"<teks untuk user>","action":null}
 //   {"reply":"...","action":{"type":"in|out|transfer","amount":<int>,
 //     "category":"...","wallet":"...","note":"..."}}

@@ -1477,7 +1477,7 @@ class _AiCardState extends State<_AiCard> {
 
   @override
   Widget build(BuildContext context) {
-    // AI Parser di-hide: sudah ada OpenCode lokal di Mang AI
+    // AI Parser di-hide: sudah ada Mang AI
     return const SizedBox.shrink();
     // ignore: dead_code
     return GlassLabeledCard(

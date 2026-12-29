@@ -443,7 +443,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
     if (low.contains('ai gateway') ||
         low.contains('ai_upstream') ||
         low.contains('server ai') ||
-        low.contains('opencode serve') ||
         low.contains('connection refused') ||
         low.contains('failed to connect') ||
         low.contains('127.0.0.1') ||

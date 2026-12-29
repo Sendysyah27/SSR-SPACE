@@ -56,43 +56,6 @@ Future<void> clearZenKey() async {
   }
 }
 
-// Password opencode serve lokal (Keystore/Keychain, bukan prefs).
-// Diisi dari layar Mang AI, dikirim per-call via MethodChannel,
-// TIDAK PERNAH di-log di mana pun.
-const _kLocalPass = 'ssr_local_ai_pass';
-
-Future<String?> readLocalPass() async {
-  try {
-    final v = await _storage.read(key: _kLocalPass);
-    if (v == null || v.trim().isEmpty) return null;
-    return v.trim();
-  } catch (_) {
-    return null;
-  }
-}
-
-Future<void> writeLocalPass(String v) async {
-  try {
-    if (v.trim().isEmpty) {
-      await _storage.delete(key: _kLocalPass);
-    } else {
-      await _storage.write(key: _kLocalPass, value: v.trim());
-    }
-  } catch (e) {
-    // best-effort: password lokal gagal disimpan (tak bocor ke log).
-    debugPrint('writeLocalPass gagal: $e');
-  }
-}
-
-Future<void> clearLocalPass() async {
-  try {
-    await _storage.delete(key: _kLocalPass);
-  } catch (e) {
-    // best-effort: hapus password gagal = tetap aman.
-    debugPrint('clearLocalPass gagal: $e');
-  }
-}
-
 // Kunci API 9router di Keystore/Keychain (OpenAI-compatible).
 // Sejak 2.83.0+296 provider default 'nine'; sejak 2.83.1+306 default-nya
 // router PUBLIK (https://router.pos-ssr.site/v1, bukan lagi lokal
@@ -346,8 +309,9 @@ Future<void> setNineModel(String v) async {
 
 // Pilihan provider AI (prefs biasa, bukan rahasia):
 // 'nine' (9router — DEFAULT sejak 2.83.0+296; publik sejak 2.83.1+306)
-// Nilai lama 'local' (OpenCode lokal, sudah dihapus dari jalur
-// eksekusi) bermigrasi ke 'nine'.
+// Nilai lama 'local'/'opencode-lokal' (provider lokal lama, dibuang
+// bersih 2.88.52+372) dan nilai tak dikenal lain bermigrasi diam-diam
+// ke 'server' (jalur bawaan tanpa kunci).
 const _kAiProvider = 'ai_provider';
 
 Future<String> aiProviderId() async {
@@ -364,7 +328,7 @@ Future<String> aiProviderId() async {
 }
 
 Future<void> setAiProviderId(String v) async {
-  final id = (v == 'zen' || v == 'server') ? v : 'nine';
+  final id = (v == 'zen' || v == 'nine') ? v : 'server';
   try {
     await (await SharedPreferences.getInstance()).setString(_kAiProvider, id);
   } catch (e) {
@@ -389,50 +353,6 @@ Future<String> aiEffectiveProviderId() async => resolveAiRoute(
 /// server, jadi kuota AI plan & guard server tidak berlaku).
 Future<bool> aiIsLocalProvider() async =>
     (await aiEffectiveProviderId()) == 'nine';
-
-// Base URL opencode serve lokal (prefs biasa, bukan rahasia).
-const _kAiBaseUrl = 'ai_base_url';
-const defaultLocalBaseUrl = 'http://127.0.0.1:4096';
-
-Future<String> aiBaseUrl() async {
-  try {
-    var v = ((await SharedPreferences.getInstance())
-                .getString(_kAiBaseUrl) ??
-            '')
-        .trim();
-    while (v.endsWith('/')) {
-      v = v.substring(0, v.length - 1);
-    }
-    if (!v.startsWith('http://') && !v.startsWith('https://')) {
-      return defaultLocalBaseUrl;
-    }
-    // Netralkan nilai lama tak aman (http non-loopback) -> default.
-    if (!isSafeAiBaseUrl(v)) return defaultLocalBaseUrl;
-    return v;
-  } catch (_) {
-    return defaultLocalBaseUrl;
-  }
-}
-
-/// Simpan base URL opencode lokal. `http://` non-loopback DITOLAK
-/// (audit P3-9): tak disimpan, pemanggil tetap pakai default loopback.
-/// Return true bila tersimpan, false bila ditolak.
-Future<bool> setAiBaseUrl(String v) async {
-  final raw = v.trim();
-  if (raw.isNotEmpty && !isSafeAiBaseUrl(raw)) {
-    // tolak non-loopback http — password akan travel cleartext.
-    debugPrint('setAiBaseUrl: tolak base URL tak aman (http non-loopback)');
-    return false;
-  }
-  try {
-    await (await SharedPreferences.getInstance()).setString(_kAiBaseUrl, raw);
-    return true;
-  } catch (e) {
-    // best-effort: gagal simpan base = tetap pakai default 127.0.0.1.
-    debugPrint('setAiBaseUrl gagal: $e');
-    return false;
-  }
-}
 
 // Sakelar AI (prefs biasa, default ON). Tanpa prefs (error) = ON.
 const _kAiEnabled = 'ai_enabled';

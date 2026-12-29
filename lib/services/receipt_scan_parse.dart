@@ -15,7 +15,7 @@ import 'dart:convert';
 
 /// Satu baris item dari hasil vision (tanpa OCR): nama + qty + harga.
 /// Uang = int (rupiah). Bounding box TIDAK diminta: model teks via
-/// OpenCode chat completions tidak bisa mengembalikan koordinat piksel
+/// Model chat completions tidak bisa mengembalikan koordinat piksel
 /// yang dapat diandalkan (hasilnya halusinasi bila dipaksa).
 class ReceiptScanItem {
   /// Nama produk sesuai tertulis di struk.

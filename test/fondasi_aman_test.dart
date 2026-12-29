@@ -20,6 +20,18 @@ void main() {
         'nine',
       );
     });
+    test('provider lokal lama bermigrasi ke server', () {
+      for (final lama in ['local', 'opencode-lokal', 'opencode', '4096']) {
+        expect(
+          resolveAiRoute(storedProvider: lama, hasOwnNineKey: false),
+          'server',
+        );
+        expect(
+          resolveAiRoute(storedProvider: lama, hasOwnNineKey: true),
+          'server',
+        );
+      }
+    });
     test('zen tetap pilihan pengguna', () {
       expect(
         resolveAiRoute(storedProvider: 'zen', hasOwnNineKey: false),

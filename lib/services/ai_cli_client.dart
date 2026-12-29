@@ -25,8 +25,9 @@ import 'supabase_config.dart';
 //     ke Kotlin ZenProvider (https://opencode.ai/zen/v1) dengan API
 //     key milik user sendiri.
 //
-// Jalur 'local' (opencode serve lokal di Termux) DIHAPUS dari jalur
-// eksekusi: baseUrl + password lokal tidak lagi dipakai di sini.
+// Provider lokal lama (serve di Termux) sudah dibuang bersih
+// 2.88.52+372; pilihan tersimpan lama bermigrasi ke 'server'
+// (lihat aiProviderId di ai_key_store.dart).
 // MethodChannel 'completeWithImage' native juga tidak lagi dipakai —
 // gambar lewat 9router (vision) atau server (model vision).
 //
@@ -34,9 +35,6 @@ import 'supabase_config.dart';
 
 /// Nama provider Zen untuk tracking.
 const cliProviderName = 'zen-http';
-
-/// Nama provider lokal untuk tracking (label riwayat lama saja).
-const localProviderName = 'opencode-lokal';
 
 const cliTimeout = Duration(seconds: 60);
 
@@ -80,10 +78,8 @@ Future<({String text, String provider})> aiChatViaCli(
   String? dataContext,
   // System prompt kustom (mis. scan struk). null = default.
   String? system,
-  // Dulu: paksa provider lokal. Sejak 2.82.13+280 parameter ini berarti
-  // paksa jalur SERVER tanpa melihat prefs — nama parameter dipertahankan
-  // agar pemanggil lama tidak berubah, perilaku: true -> server.
-  bool forceLocal = false,
+  // Paksa jalur SERVER tanpa melihat prefs provider.
+  bool forceServer = false,
   // Jenis pemakaian untuk kuota server: 'chat' | 'receipt' | 'quick'.
   // Penerus: server (kuota) / nine (penentu prompt receipt).
   String kind = 'chat',
@@ -100,8 +96,8 @@ Future<({String text, String provider})> aiChatViaCli(
     throw const AiFailure('empty', 'prompt kosong');
   }
 
-  // forceLocal (nama lama) = PAKSA jalur SERVER, menang atas prefs.
-  if (forceLocal) {
+  // forceServer = PAKSA jalur SERVER, menang atas prefs.
+  if (forceServer) {
     return aiChatViaServer(
       prompt,
       imageBytes: imageBytes,

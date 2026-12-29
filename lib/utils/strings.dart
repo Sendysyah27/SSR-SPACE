@@ -3136,19 +3136,6 @@ const _t = <String, Map<String, String>>{
     'id': 'Mang AI Server (tanpa kunci)',
     'en': 'Mang AI Server (no key needed)',
   },
-  'ai_prov_local': {'id': 'OpenCode lokal', 'en': 'Local OpenCode'},
-  'ai_prov_url': {
-    'id': 'Base URL (cth. http://127.0.0.1:4096)',
-    'en': 'Base URL (e.g. http://127.0.0.1:4096)',
-  },
-  'ai_prov_pass': {
-    'id': 'Password opencode serve',
-    'en': 'opencode serve password',
-  },
-  'ai_prov_hint': {
-    'id': 'Password tersimpan terenkripsi, hanya dikirim ke server lokal.',
-    'en': 'Password stored encrypted, only sent to your local server.',
-  },
   'ai_prov_save': {'id': 'Simpan', 'en': 'Save'},
   'ai_prov_saved': {
     'id': 'Pengaturan provider tersimpan.',
@@ -3158,7 +3145,6 @@ const _t = <String, Map<String, String>>{
     'id': 'Gagal menyimpan. Coba lagi.',
     'en': 'Could not save. Try again.',
   },
-  'ai_prov_clear': {'id': 'Hapus password', 'en': 'Delete password'},
   'mode_title': {'id': 'Mode Input', 'en': 'Input Mode'},
   'mode_live': {'id': 'Input Live', 'en': 'Live Input'},
   'mode_live_s': {
@@ -3386,21 +3372,9 @@ const _t = <String, Map<String, String>>{
     'id': 'Model AI lagi sibuk, coba lagi sebentar.',
     'en': 'The AI model is busy, retry in a moment.',
   },
-  'ai_err_local_down': {
-    'id':
-        'Server OpenCode lokal tidak jalan. Jalankan `opencode serve` di Termux, lalu coba lagi.',
-    'en':
-        'The local OpenCode server is not running. Start `opencode serve` in Termux, then retry.',
-  },
   'ai_err_timeout': {
     'id': 'AI terlalu lama merespons. Coba lagi dengan kalimat lebih pendek.',
     'en': 'The AI took too long to respond. Retry with a shorter message.',
-  },
-  'ai_err_local_pass': {
-    'id':
-        'Belum ada password OpenCode lokal. Ketuk ikon kunci di Mang AI untuk mengisinya.',
-    'en':
-        'No local OpenCode password yet. Tap the key icon in Mang AI to fill it in.',
   },
   'ai_err_bad_response': {
     'id': 'Respons AI tidak valid. Coba lagi.',
