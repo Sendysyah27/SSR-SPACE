@@ -1,7 +1,13 @@
 // Default 9router publik (2.83.1+306): base, model, kunci efektif,
 // ikatan kunci-ke-base, migrasi base lokal lama. Murni (tanpa I/O).
 import 'package:flutter_test/flutter_test.dart';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:ssr_space/services/ai_key_store.dart';
+import 'package:ssr_space/services/ai_nine_client.dart';
+import 'package:ssr_space/services/firebase_ai_parser.dart' show AiFailure;
 
 void main() {
   group('defaultNineBaseUrl', () {
@@ -238,4 +244,68 @@ void main() {
       );
     });
   });
+
+group('fallback 401/403 per model (+374)', () {
+  http.Client mock(List<int> statuses, List<String> seen) {
+    var i = 0;
+    return MockClient((req) async {
+      final body = jsonDecode(req.body) as Map<String, dynamic>;
+      seen.add(body['model'] as String);
+      final status = statuses[i++];
+      if (status == 200) {
+        return http.Response(
+          jsonEncode({
+            'choices': [
+              {
+                'message': {'content': 'halo balik'},
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response('{"error":{"message":"denied"}}', status);
+    });
+  }
+
+  Future<({String text, String provider})> run(
+    http.Client client, {
+    String kind = 'chat',
+  }) => aiChatViaNine(
+    'halo',
+    kind: kind,
+    client: client,
+    keyOverride: 'k',
+    baseOverride: 'https://router.example.com',
+    modelOverride: 'ocz/mimo-v2.6-flash-free',
+  );
+
+  test('model pertama 401 -> model kedua sukses', () async {
+    final seen = <String>[];
+    final r = await run(mock([401, 200], seen));
+    expect(r.text, contains('halo balik'));
+    expect(seen, ['ocz/mimo-v2.6-flash-free', 'ocz/mimo-v2.5-free']);
+  });
+
+  test('scan 403 -> fallback vision berikutnya dicoba', () async {
+    final seen = <String>[];
+    final r = await run(mock([403, 200], seen), kind: 'receipt');
+    expect(r.text, isNotEmpty);
+    expect(seen.length, 2);
+  });
+
+  test('semua model 401 -> error denied jujur', () async {
+    final seen = <String>[];
+    await expectLater(
+      run(mock([401, 401, 401, 401], seen)),
+      throwsA(
+        isA<AiFailure>()
+            .having((e) => e.code, 'code', 'denied')
+            .having((e) => e.message, 'message', contains('API key ditolak')),
+      ),
+    );
+    expect(seen.length, 4);
+  });
+});
 }

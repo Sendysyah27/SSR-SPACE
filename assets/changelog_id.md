@@ -1,5 +1,13 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.54+374
+
+1. Perbaikan Mang AI jalur kunci 9router sendiri: bila model utama menolak permintaan (misalnya layanan model itu sedang mati), app kini benar-benar mencoba model cadangan berikutnya untuk chat dan scan struk, bukan langsung menyerah. Pesan "API key ditolak" hanya tampil bila semua model cadangan ikut menolak.
+
+## What's new in 2.88.54+374
+
+1. Mang AI fix for your own 9router key route: if the main model rejects a request (for example its service is down), the app now actually tries the next fallback models for chat and receipt scans instead of giving up immediately. The "API key rejected" message only appears if every fallback model rejects too.
+
 ## Yang baru di 2.88.53+373
 
 1. Model Mang AI diganti ke MiMo v2.6 Flash (gratis, bisa membaca gambar struk dan mendengar suara) untuk chat, scan struk, dan suara — berlaku di Mang AI Server maupun jalur kunci 9router sendiri. Model lama berhenti bekerja karena kredit layanannya habis, jadi Mang AI sempat menolak menjawab; model baru ini jalan tanpa kredit berbayar, dengan model cadangan gratis lain bila yang utama sedang ramai. Bila model tersimpanmu masih model lama, app otomatis pindah ke model baru — tidak perlu mengatur apa pun.
@@ -39,15 +47,3 @@
 1. Mang AI now remembers longer conversation context. Older messages beyond the last 10 are summarized automatically and carried along, so long conversations stay connected — on both Mang AI Server and your own 9router key route, in Record and Assistant modes.
 2. The memory sent to Mang AI with each chat is now neatly bounded: your persona, facts, and newest summaries are prioritized, so requests no longer bloat even when Mang AI remembers a lot about you.
 3. The conversation context summary is made locally on your phone, is not synced across phones, and is deleted along with the chat when you start a new conversation.
-
-## Yang baru di 2.88.49+369
-
-1. Memori Mang AI kini tersinkron antar HP untuk akun yang sama: fakta tentang kamu, ringkasan percakapan, persona, dan kebiasaan merchant mengikuti kamu pindah HP, tidak lagi tertinggal di satu perangkat.
-2. Menghapus memori di satu HP ikut menghapusnya di HP lain — termasuk bila penghapusan dilakukan saat offline, penghapusan itu menyusul terkirim begitu HP kembali online.
-3. Riwayat chat tetap tersimpan lokal di tiap HP saja dan tidak ikut tersinkron.
-
-## What's new in 2.88.49+369
-
-1. Mang AI memory now syncs across phones on the same account: facts about you, conversation summaries, persona, and merchant habits follow you when you switch phones instead of staying behind on one device.
-2. Deleting memory on one phone also deletes it on your other phones — including deletions made offline, which are sent as soon as the phone is back online.
-3. Chat history still stays stored locally on each phone only and is not synced.

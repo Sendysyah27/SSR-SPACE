@@ -78,19 +78,24 @@ Future<({String text, String provider})> aiChatViaNine(
   Duration? timeout,
   // Kabar progres saat pindah ke model cadangan (chat teks).
   void Function(String model)? onFallback,
+  // Injeksi tes: client HTTP + kunci/base/model tanpa I/O prefs.
+  http.Client? client,
+  String? keyOverride,
+  String? baseOverride,
+  String? modelOverride,
 }) async {
   if (prompt.trim().isEmpty) {
     throw const AiFailure('empty', 'prompt kosong');
   }
-  final key = await effectiveNineKey();
+  final key = keyOverride ?? await effectiveNineKey();
   if (key == null) {
     throw const AiFailure(
       'denied',
       '[9router] Belum ada API key 9router. Buka Provider AI untuk mengisi.',
     );
   }
-  final base = await nineBaseUrl();
-  final model = await nineModel();
+  final base = baseOverride ?? await nineBaseUrl();
+  final model = modelOverride ?? await nineModel();
   final hasImage = imageBytes != null && imageBytes.isNotEmpty;
 
   final isReceipt = kind == 'receipt';
@@ -136,13 +141,17 @@ Future<({String text, String provider})> aiChatViaNine(
 
   final effectiveTimeout =
       timeout ?? (hasImage ? nineVisionTimeout : nineTimeout);
+  final httpClient = client ?? http.Client();
   final uri = Uri.parse('$base/v1/chat/completions');
   // Rantai model (hotfix 328): model terpilih dulu, gagal/timeout/
   // kosong -> model cadangan benchmark berikutnya, BUKAN retry model
   // sama yang lambat. Chat teks: anggaran total ~75 dtk, satu
   // percobaan maks 25 dtk. Receipt/vision: 2 model pertama rantai
   // (semuanya vision), timeout per percobaan seperti sebelumnya.
-  // Kunci ditolak (401/403) tidak diulang: kunci sama untuk semua.
+  // 401/403 per model (+374): upstream per model bisa menolak
+  // sendiri (kredit/provider model itu mati) walau kunci router
+  // sama — catat lalu coba model cadangan berikutnya, sama
+  // seperti EF mang-ai-chat. Throw hanya setelah rantai habis.
   final chain = nineModelChain(model);
   final chatText = !isReceipt && !hasImage;
   final maxAttempts = chatText ? chain.length : 2;
@@ -173,7 +182,7 @@ Future<({String text, String provider})> aiChatViaNine(
       if (!isReceipt) 'max_tokens': aiAssistantMaxTokens,
     };
     try {
-      final res = await http
+      final res = await httpClient
           .post(
             uri,
             headers: <String, String>{
@@ -192,10 +201,13 @@ Future<({String text, String provider})> aiChatViaNine(
       }
 
       if (res.statusCode == 401 || res.statusCode == 403) {
-        throw const AiFailure(
+        // Bukan throw: model berikutnya bisa provider lain yang
+        // masih hidup. Pesan akhir tetap jujur bila semua ditolak.
+        lastFailure = const AiFailure(
           'denied',
           '[9router] API key ditolak. Periksa key di Provider AI.',
         );
+        continue;
       }
       if (res.statusCode == 429) {
         // Limit per model: model cadangan bisa tetap jalan.
@@ -238,7 +250,6 @@ Future<({String text, String provider})> aiChatViaNine(
       }
       return (text: text, provider: nineProviderName);
     } on AiFailure catch (e) {
-      if (e.code == 'denied') rethrow;
       lastFailure = e;
     } on TimeoutException {
       lastFailure = const AiFailure('timeout', '[9router] Timeout.');
