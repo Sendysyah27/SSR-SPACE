@@ -302,7 +302,7 @@ group('fallback 401/403 per model (+374)', () {
       throwsA(
         isA<AiFailure>()
             .having((e) => e.code, 'code', 'denied')
-            .having((e) => e.message, 'message', contains('API key ditolak')),
+            .having((e) => e.detail, 'detail', contains('API key ditolak')),
       ),
     );
     expect(seen.length, 4);
