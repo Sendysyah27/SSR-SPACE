@@ -198,8 +198,8 @@ const _kNineModel = 'ai_nine_model';
 /// Default 9router PUBLIK (sejak 2.83.1+306): router.pos-ssr.site milik
 /// user. Tanpa akhiran `/v1` (klien menambahkannya sendiri; dulu
 /// `.../v1` -> request `/v1/v1/...`, bug no-respons 2026-12-09).
-/// Model default (2.88.8+328): `sb/google/gemini-3.5-flash-lite` — pemenang
-/// benchmark 17 Des 2026 (median 1,6 dtk, vision jalan). Alias lama
+/// Model default (+373): `ocz/mimo-v2.6-flash-free` (vision+audio,
+/// menggantikan gemini SandBase yang kreditnya habis). Alias lama
 /// `fastest` (combo reasoning) timeout/kosong untuk chat pendek;
 /// nilai tersimpan `fastest` bermigrasi otomatis ke default baru,
 /// kunci API TIDAK berubah. Dulu lokal 127.0.0.1:20128.
@@ -208,7 +208,7 @@ const defaultNineModel = serverMangAiModel;
 
 /// P0-1 (2.88.6+326): kunci AI bawaan bersama DIHAPUS dari app.
 /// Jalur bawaan = server (EF mang-ai-chat, JWT + kuota, model
-/// SAMA sb/google/gemini-3.5-flash-lite sejak +365, kunci
+/// SAMA ocz/mimo-v2.6-flash-free sejak +373, kunci
 /// dipegang server). 9router = override kunci milik pengguna
 /// sendiri, bukan syarat.
 
@@ -280,7 +280,13 @@ Future<bool> setNineBaseUrl(String v) async {
 /// sengaja dipilih dipertahankan persis.
 String resolveNineModel(String stored) {
   final v = stored.trim();
-  if (v.isEmpty || v == _kOldNineModel || v == 'fastest') {
+  // +373: model tersimpan sb/* (SandBase, kredit habis) ikut
+  // default baru — 401 di klien berhenti tanpa fallback, jadi
+  // model mati tidak boleh tetap jadi utama.
+  if (v.isEmpty ||
+      v == _kOldNineModel ||
+      v == 'fastest' ||
+      v.startsWith('sb/')) {
     return defaultNineModel;
   }
   return v;

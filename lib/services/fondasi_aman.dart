@@ -65,11 +65,15 @@ bool shouldRetryAiChat({
   return code == 'timeout' || code == 'server';
 }
 
-/// Model Mang AI jalur SERVER (batch +365): SAMA dengan model
-/// default jalur kunci manual 9router. Kunci dipegang server
-/// (Edge Function secret), pengguna tidak perlu kunci apa pun;
-/// tempel kunci manual tetap jadi pilihan override.
-const serverMangAiModel = 'sb/google/gemini-3.5-flash-lite';
+/// Model Mang AI jalur SERVER: SAMA dengan model default jalur
+/// kunci manual 9router. Kunci dipegang server (Edge Function
+/// secret), pengguna tidak perlu kunci apa pun; tempel kunci
+/// manual tetap jadi pilihan override.
+/// +373: ganti dari sb/google/gemini-3.5-flash-lite (SandBase)
+/// ke MiMo v2.6 Flash free — kredit SandBase habis, model sb/*
+/// ditolak 401/403. MiMo free vision+audio+video, konteks 1M
+/// (metadata katalog 9router 30 Des 2026).
+const serverMangAiModel = 'ocz/mimo-v2.6-flash-free';
 
 /// Pesan error AI bahasa manusia (Indonesia). Teks mentah
 /// upstream (mis. "free usage limit") TIDAK PERNAH tampil ke
@@ -105,17 +109,31 @@ String humanAiError(String detail) {
   return d;
 }
 
-/// Model cadangan 9router (hotfix 2.88.8+328, hasil benchmark
-/// 17 Des 2026 di router.pos-ssr.site, prompt pendek ID):
-/// gemini-3.5-flash-lite median 1,6 dtk (default), cadangan di
-/// bawah 1,6-4,4 dtk, semuanya mendukung vision (scan struk aman).
-/// Alias lama `fastest` = combo reasoning: kosong/timeout untuk
-/// chat pendek. Urutan = kecepatan + keandalan terukur.
+/// Model cadangan 9router (+373, katalog free 9router 30 Des
+/// 2026): semuanya mendukung vision (scan struk aman); MiMo v2.5
+/// juga audio. Menggantikan cadangan sb/* lama yang mati
+/// bersama kredit SandBase. Alias lama `fastest` = combo
+/// reasoning: kosong/timeout untuk chat pendek.
 const nineFallbackModels = <String>[
-  'sb/google/gemini-3.1-flash-lite',
-  'sb/openai/gpt-4.1-mini',
-  'sb/openai/gpt-4o-mini',
+  'ocz/mimo-v2.5-free',
+  'ocz/muse-spark-1.3-contributor-free',
+  'tokenharbor/deepseek-v4.1-flash:free',
 ];
+
+/// Model suara cadangan (+373): hanya model audio-input.
+/// Utama = model terpilih (default MiMo v2.6), cadangan MiMo
+/// v2.5; sesudah itu pemanggil jatuh ke on-device.
+const nineVoiceFallbackModel = 'ocz/mimo-v2.5-free';
+
+/// Murni: rantai model suara — model terpilih dulu, lalu
+/// cadangan audio tanpa duplikat.
+List<String> nineVoiceModelChain(String primary) {
+  final chain = <String>[];
+  for (final m in [primary.trim(), nineVoiceFallbackModel]) {
+    if (m.isNotEmpty && !chain.contains(m)) chain.add(m);
+  }
+  return chain;
+}
 
 /// Anggaran total chat teks 9router: maks ~75 dtk lalu error jujur.
 /// Satu percobaan maks 25 dtk (model sehat menjawab 2-5 dtk);

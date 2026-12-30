@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../utils/org_prefs.dart';
 import 'ai_key_store.dart';
 import 'ai_merchant_alias.dart';
+import 'fondasi_aman.dart' show nineVoiceModelChain;
 import 'ai_soul.dart' show chatReplyText;
 import 'quick_input_parse.dart';
 import 'supabase_config.dart';
@@ -13,7 +14,7 @@ import 'supabase_config.dart';
 // Hasil akhir suara via model AI (hybrid 2.88.14+334): rekaman WAV
 // dikirim SEKALI saat user tap Stop & Proses, part `input_audio`
 // format OpenAI-compatible. Sejak +365 dua jalur model SAMA
-// (sb/google/gemini-3.5-flash-lite): provider server lewat Edge
+// (ocz/mimo-v2.6-flash-free sejak +373): provider server lewat Edge
 // Function mang-ai-chat kind 'voice' (tanpa kunci manual, kuota
 // plan berlaku) dan provider 9router kunci sendiri. Provider Zen
 // jatuh ke hasil on-device id-ID (lihat chooseVoiceResult).
@@ -297,32 +298,40 @@ Future<VoiceAiResult?> aiVoiceParse({
       final key = await effectiveNineKey();
       if (key == null) return null;
       final base = await nineBaseUrl();
-      final model = await nineModel();
-      final res = await http
-          .post(
-            Uri.parse('$base/v1/chat/completions'),
-            headers: <String, String>{
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $key',
-            },
-            body: jsonEncode(<String, dynamic>{
-              'model': model,
-              'stream': false,
-              'max_tokens': 600,
-              'messages': messages,
-            }),
-          )
-          .timeout(const Duration(seconds: 25));
-      if (res.statusCode < 200 || res.statusCode >= 300) return null;
-      final decoded = jsonDecode(res.body);
-      if (decoded is! Map) return null;
-      final choices = decoded['choices'];
-      if (choices is! List || choices.isEmpty) return null;
-      final first = choices.first;
-      if (first is! Map) return null;
-      final msg = first['message'];
-      if (msg is! Map) return null;
-      text = chatReplyText(msg['content'], msg['reasoning_content']);
+      // +373: rantai suara utama -> cadangan audio (MiMo v2.5);
+      // gagal semua = null, pemanggil jatuh ke on-device.
+      for (final model in nineVoiceModelChain(await nineModel())) {
+        try {
+          final res = await http
+              .post(
+                Uri.parse('$base/v1/chat/completions'),
+                headers: <String, String>{
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Bearer $key',
+                },
+                body: jsonEncode(<String, dynamic>{
+                  'model': model,
+                  'stream': false,
+                  'max_tokens': 600,
+                  'messages': messages,
+                }),
+              )
+              .timeout(const Duration(seconds: 25));
+          if (res.statusCode < 200 || res.statusCode >= 300) continue;
+          final decoded = jsonDecode(res.body);
+          if (decoded is! Map) continue;
+          final choices = decoded['choices'];
+          if (choices is! List || choices.isEmpty) continue;
+          final first = choices.first;
+          if (first is! Map) continue;
+          final msg = first['message'];
+          if (msg is! Map) continue;
+          text = chatReplyText(msg['content'], msg['reasoning_content']);
+          if (text.trim().isNotEmpty) break;
+        } catch (_) {
+          continue;
+        }
+      }
     }
     if (text.trim().isEmpty) return null;
     onRawText?.call(text);

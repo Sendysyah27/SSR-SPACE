@@ -8,23 +8,29 @@ void main() {
     test('publik router.pos-ssr.site tanpa /v1 (klien menambahkannya)', () {
       expect(defaultNineBaseUrl, 'https://router.pos-ssr.site');
     });
-    test('model default = gemini-3.5-flash-lite (benchmark 328)', () {
-      expect(defaultNineModel, 'sb/google/gemini-3.5-flash-lite');
+    test('model default = mimo-v2.6-flash-free (+373)', () {
+      expect(defaultNineModel, 'ocz/mimo-v2.6-flash-free');
     });
   });
 
   group('resolveNineModel', () {
     test('kosong -> default baru', () {
-      expect(resolveNineModel(''), 'sb/google/gemini-3.5-flash-lite');
-      expect(resolveNineModel('   '), 'sb/google/gemini-3.5-flash-lite');
+      expect(resolveNineModel(''), 'ocz/mimo-v2.6-flash-free');
+      expect(resolveNineModel('   '), 'ocz/mimo-v2.6-flash-free');
     });
     test('default lama + fastest -> default baru (migrasi 328)', () {
       expect(
         resolveNineModel('tokenharbor/deepseek-v4.1-flash:free'),
-        'sb/google/gemini-3.5-flash-lite',
+        'ocz/mimo-v2.6-flash-free',
       );
-      expect(resolveNineModel('fastest'), 'sb/google/gemini-3.5-flash-lite');
-      expect(resolveNineModel('  fastest  '), 'sb/google/gemini-3.5-flash-lite');
+      expect(resolveNineModel('fastest'), 'ocz/mimo-v2.6-flash-free');
+      expect(resolveNineModel('  fastest  '), 'ocz/mimo-v2.6-flash-free');
+    });
+    test('model sb/* lama -> default baru (migrasi +373)', () {
+      expect(resolveNineModel('sb/google/gemini-3.5-flash-lite'),
+          'ocz/mimo-v2.6-flash-free');
+      expect(resolveNineModel('sb/openai/gpt-4o-mini'),
+          'ocz/mimo-v2.6-flash-free');
     });
     test('model pilihan sendiri dipertahankan', () {
       expect(
@@ -32,8 +38,8 @@ void main() {
         'oc/mimo-v2.6-flash-free',
       );
       expect(
-        resolveNineModel('sb/openai/gpt-4o-mini'),
-        'sb/openai/gpt-4o-mini',
+        resolveNineModel('ocz/muse-spark-1.3-contributor-free'),
+        'ocz/muse-spark-1.3-contributor-free',
       );
     });
   });

@@ -120,21 +120,30 @@ void main() {
     });
   });
 
-  group('rantai fallback 9router (hotfix 328)', () {
+  group('rantai fallback 9router (+373 MiMo free)', () {
     test('model terpilih dulu, lalu cadangan tanpa duplikat', () {
-      expect(nineModelChain('sb/google/gemini-3.5-flash-lite'), [
-        'sb/google/gemini-3.5-flash-lite',
-        'sb/google/gemini-3.1-flash-lite',
-        'sb/openai/gpt-4.1-mini',
-        'sb/openai/gpt-4o-mini',
+      expect(nineModelChain('ocz/mimo-v2.6-flash-free'), [
+        'ocz/mimo-v2.6-flash-free',
+        'ocz/mimo-v2.5-free',
+        'ocz/muse-spark-1.3-contributor-free',
+        'tokenharbor/deepseek-v4.1-flash:free',
       ]);
       // Pilihan manual = salah satu cadangan: tidak dobel.
-      expect(nineModelChain('sb/openai/gpt-4o-mini'), [
-        'sb/openai/gpt-4o-mini',
-        'sb/google/gemini-3.1-flash-lite',
-        'sb/openai/gpt-4.1-mini',
+      expect(nineModelChain('ocz/muse-spark-1.3-contributor-free'), [
+        'ocz/muse-spark-1.3-contributor-free',
+        'ocz/mimo-v2.5-free',
+        'tokenharbor/deepseek-v4.1-flash:free',
       ]);
       expect(nineModelChain('model-manual').first, 'model-manual');
+    });
+    test('rantai suara: utama lalu cadangan audio MiMo v2.5', () {
+      expect(nineVoiceModelChain('ocz/mimo-v2.6-flash-free'), [
+        'ocz/mimo-v2.6-flash-free',
+        'ocz/mimo-v2.5-free',
+      ]);
+      expect(nineVoiceModelChain('ocz/mimo-v2.5-free'),
+          ['ocz/mimo-v2.5-free']);
+      expect(nineVoiceModelChain(''), ['ocz/mimo-v2.5-free']);
     });
     test('anggaran total 75 dtk, percobaan maks 25 dtk', () {
       expect(nineChatBudgetSeconds, 75);
@@ -171,7 +180,7 @@ void main() {
 
   group('model server sama + pesan manusia (+365)', () {
     test('model server == model default kunci manual', () {
-      expect(serverMangAiModel, 'sb/google/gemini-3.5-flash-lite');
+      expect(serverMangAiModel, 'ocz/mimo-v2.6-flash-free');
       expect(defaultNineModel, serverMangAiModel);
     });
     test('free usage limit mentah tidak tampil ke pengguna', () {

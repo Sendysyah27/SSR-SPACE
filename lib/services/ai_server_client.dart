@@ -15,7 +15,7 @@ import 'supabase_config.dart';
 // `mang-ai-chat` (Supabase) — JWT user + cek anggota org + kuota AI
 // per plan (Gratis 30, Pro 1.000/bulan) ditegakkan server-side.
 // Model SAMA dengan jalur kunci manual sejak +365:
-// sb/google/gemini-3.5-flash-lite lewat router, kunci dipegang
+// ocz/mimo-v2.6-flash-free lewat router (+373), kunci dipegang
 // server sebagai secret — pengguna TIDAK perlu kunci apa pun.
 // Tempel kunci 9router manual tetap override pilihan.
 //

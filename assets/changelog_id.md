@@ -1,5 +1,13 @@
 # Catatan Perubahan SSR SPACE
 
+## Yang baru di 2.88.53+373
+
+1. Model Mang AI diganti ke MiMo v2.6 Flash (gratis, bisa membaca gambar struk dan mendengar suara) untuk chat, scan struk, dan suara — berlaku di Mang AI Server maupun jalur kunci 9router sendiri. Model lama berhenti bekerja karena kredit layanannya habis, jadi Mang AI sempat menolak menjawab; model baru ini jalan tanpa kredit berbayar, dengan model cadangan gratis lain bila yang utama sedang ramai. Bila model tersimpanmu masih model lama, app otomatis pindah ke model baru — tidak perlu mengatur apa pun.
+
+## What's new in 2.88.53+373
+
+1. Mang AI's model has switched to MiMo v2.6 Flash (free, can read receipt images and hear voice) for chat, receipt scans, and voice — on both Mang AI Server and your own 9router key route. The old model stopped working because its service credit ran out, so Mang AI was refusing to answer; the new model runs without paid credit, with other free fallback models if the main one is busy. If your saved model was still the old one, the app moves you to the new model automatically — nothing to configure.
+
 ## Yang baru di 2.88.52+372
 
 1. Opsi provider AI lokal lama dibuang bersih dari Mang AI. Pilihan provider kini hanya Mang AI Server (tanpa kunci), kunci 9router sendiri, dan Zen. Bila pilihan tersimpanmu masih provider lokal lama, app otomatis pindah ke Mang AI Server — tidak perlu mengatur apa pun.
@@ -43,14 +51,3 @@
 1. Mang AI memory now syncs across phones on the same account: facts about you, conversation summaries, persona, and merchant habits follow you when you switch phones instead of staying behind on one device.
 2. Deleting memory on one phone also deletes it on your other phones — including deletions made offline, which are sent as soon as the phone is back online.
 3. Chat history still stays stored locally on each phone only and is not synced.
-
-## Yang baru di 2.88.48+368
-
-1. Mang AI kini mengingat kebiasaan merchant kamu di scan struk dan suara, bukan cuma chat. Merchant yang sama terdeteksi, kategori dan dompet pilihanmu sebelumnya langsung terisi sebagai saran awal — tetap bisa kamu ubah sebelum menyimpan, dan pilihan yang sudah kamu tentukan sendiri tidak ditimpa.
-2. Kebiasaan yang tersimpan bisa kamu lihat dan hapus di Pengaturan Asisten, bagian Kebiasaan merchant. Yang dihapus berhenti dipakai sebagai saran.
-
-## What's new in 2.88.48+368
-
-1. Mang AI now remembers your merchant habits in receipt scans and voice, not just chat. When the same merchant is detected, your previously chosen category and wallet are prefilled as a starting suggestion — you can still change them before saving, and choices you already made yourself are never overwritten.
-2. Saved habits can be viewed and deleted in Assistant Settings, under Merchant habits. Deleted habits stop being used as suggestions.
-

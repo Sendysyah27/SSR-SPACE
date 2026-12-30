@@ -3,8 +3,9 @@
 // anggota org. Kuota: RPC check_quota('ai') (Gratis 30/bulan,
 // Pro 1.000/bulan — migration_41). Pemakaian dicatat via
 // record_ai_usage SETELAH sukses.
-// Model server SAMA dengan jalur kunci manual (batch +365):
-// sb/google/gemini-3.5-flash-lite lewat router Sendy
+// Model server SAMA dengan jalur kunci manual (+373):
+// ocz/mimo-v2.6-flash-free lewat router Sendy (menggantikan
+// sb/google/gemini-3.5-flash-lite — kredit SandBase habis)
 // (router.pos-ssr.site), kunci dipegang server sebagai Edge
 // Function secret MANG_AI_ROUTER_KEY — TIDAK di APK, TIDAK
 // ditampilkan ke pengguna. Cadangan satu router yang sama bila
@@ -15,16 +16,16 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const SERVER_MODEL = "sb/google/gemini-3.5-flash-lite";
-// Cadangan benchmark yang sama dengan jalur 9router manual
+const SERVER_MODEL = "ocz/mimo-v2.6-flash-free";
+// Cadangan yang sama dengan jalur 9router manual
 // (fondasi_aman nineFallbackModels) — semuanya vision.
 const FALLBACK_MODELS = [
-  "sb/google/gemini-3.1-flash-lite",
-  "sb/openai/gpt-4.1-mini",
-  "sb/openai/gpt-4o-mini",
+  "ocz/mimo-v2.5-free",
+  "ocz/muse-spark-1.3-contributor-free",
+  "tokenharbor/deepseek-v4.1-flash:free",
 ];
-// Suara (input_audio WAV): hanya model Gemini yang terbukti.
-const VOICE_MODELS = [SERVER_MODEL, "sb/google/gemini-3.1-flash-lite"];
+// Suara (input_audio WAV): hanya model audio-input (MiMo).
+const VOICE_MODELS = [SERVER_MODEL, "ocz/mimo-v2.5-free"];
 
 // ===== Batch 284 tahap E: pipeline receipt server-side =====
 // Prompt receipt dirakit di sini (kategori org dibaca dari DB),
